@@ -1338,6 +1338,13 @@
       }
 
       @media (max-width: 440px) {
+        /* The shop's coin block repeats the HUD sitting right above it, and
+           on a portrait phone it takes the row Dive in could share with the
+           title. Dropping it gives the basket a whole line back. */
+        .dd-shop .shop-money {
+          display: none;
+        }
+
         .dd-hud {
           padding: 0.7rem 0.7rem;
         }
