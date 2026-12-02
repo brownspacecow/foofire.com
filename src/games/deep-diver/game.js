@@ -134,13 +134,15 @@ const SAVE_KEY = 'deepDiverAquarium.v1';
 const BANNER_MS = 2000;
 const GRAB_COOLDOWN = 0.7;
 
-const WORLD = { w: 2200, h: 1420 };
+/* The reef drops away for a very long way: the first light only reaches the top. */
+const WORLD = { w: 2200, h: 4200 };
 const BOUNDS = { minX: 48, maxX: WORLD.w - 48, minY: 78, maxY: WORLD.h - 58 };
 const FLOOR_Y = WORLD.h - 330;
 /* Surfacing is only offered in the light: you have to swim back up for it. */
 const SURFACE_RANGE = 320;
-const FIND_TARGET = 84;
-const CREATURE_TARGET = 24;
+/* A deeper reef needs more of everything down it to still feel alive. */
+const FIND_TARGET = 220;
+const CREATURE_TARGET = 64;
 
 // ------------------------------------------------------------------ sound
 const sound = (() => {
@@ -949,10 +951,29 @@ function depthBonus(y) {
   return clamp((y - 220) / (WORLD.h - 430), 0, 1);
 }
 
+/* The water tells you how far down you are without a gauge. */
+function depthZone(y) {
+  const metres = y / 16;
+  if (metres < 30) return 'sunlit';
+  if (metres < 85) return 'twilight';
+  if (metres < 150) return 'midnight';
+  return 'abyss';
+}
+
+/* Air does not last as long down in the dark: the pressure drinks it. */
+function pressureDrain(y) {
+  return 1 + depthBonus(y) * 1.5;
+}
+
+/* The deeper the water, the more it keeps the good stuff for itself. */
+function depthLuck(depth) {
+  return Math.pow(depth, 1.35) * 3.1;
+}
+
 function spawnFind() {
   for (let attempt = 0; attempt < 6; attempt += 1) {
-    const y = 210 + Math.pow(Math.random(), 0.72) * (WORLD.h - 420);
-    const luckBonus = levelOf('luck') * 0.28 + depthBonus(y) * 1.1;
+    const y = 210 + Math.pow(Math.random(), 0.85) * (WORLD.h - 420);
+    const luckBonus = levelOf('luck') * 0.28 + depthLuck(depthBonus(y));
     const roll = rollFind(luckBonus);
     if (!roll) continue;
     dive.items.push({
@@ -969,7 +990,7 @@ function spawnFind() {
 function spawnFriend() {
   for (let attempt = 0; attempt < 6; attempt += 1) {
     const y = rand(240, WORLD.h - 300);
-    const luckBonus = levelOf('luck') * 0.2 + depthBonus(y) * 0.8;
+    const luckBonus = levelOf('luck') * 0.2 + Math.pow(depthBonus(y), 1.3) * 2.6;
     const item = rollCreature(luckBonus);
     if (!item) continue;
     const speed = { common: 62, uncommon: 70, rare: 78, legendary: 86 }[item.rarity] || 62;
@@ -1202,7 +1223,7 @@ function updateDive(dt, now) {
   }
 
   // Air runs out: back up we go, with everything we found.
-  dive.oxy -= dt;
+  dive.oxy -= dt * pressureDrain(diver.y);
   if (dive.oxy <= 0) {
     dive.oxy = 0;
     surfaceDive('air');
@@ -1294,7 +1315,7 @@ function updateDive(dt, now) {
     setMessage('The air is going. Something down here noticed.');
   }
   airWrap.classList.toggle('empty', airRatio <= 0.08);
-  setText(depthLabel, `${Math.round(diver.y / 16)} m below`);
+  setText(depthLabel, `${Math.round(diver.y / 16)} m · ${depthZone(diver.y)}`);
 
   /* The way up only lights up near the surface, so the button follows the diver. */
   const near = nearTheLight();
@@ -1466,13 +1487,14 @@ function drawOcean(now) {
   const h = dive.view.h || 1;
   const left = dive.cam.x - w / 2;
   const top = dive.cam.y - h / 2;
-  const depthT = clamp(dive.cam.y / WORLD.h, 0, 1);
+  /* Down here the light gives up quickly: the first few metres are all there is. */
+  const depthT = Math.pow(clamp(dive.cam.y / WORLD.h, 0, 1), 1.18);
 
   ctx.clearRect(0, 0, w, h);
 
   const sky = ctx.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, rgb(mix([33, 61, 61], [3, 8, 12], depthT)));
-  sky.addColorStop(1, rgb(mix([8, 32, 38], [0, 2, 4], depthT)));
+  sky.addColorStop(0, rgb(mix([33, 61, 61], [1, 4, 6], depthT)));
+  sky.addColorStop(1, rgb(mix([8, 32, 38], [0, 1, 2], depthT)));
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
 
@@ -1635,13 +1657,15 @@ function drawOcean(now) {
     if (sx < -50 || sx > w + 50 || sy < -50 || sy > h + 50) return;
 
     const pulse = 0.75 + Math.sin(now * 0.003 + entry.phase) * 0.25;
-    const glow = ctx.createRadialGradient(sx, sy, 2, sx, sy, 30);
+    /* Deep finds glow harder so they can still be seen down in the dark. */
+    const glowT = clamp(dive.cam.y / WORLD.h, 0, 1);
+    const glow = ctx.createRadialGradient(sx, sy, 2, sx, sy, 30 + glowT * 16);
     glow.addColorStop(0, `${entry.item.color || '#8ee6ff'}`);
     glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.globalAlpha = 0.2 * pulse;
+    ctx.globalAlpha = (0.2 + glowT * 0.32) * pulse;
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(sx, sy, 30, 0, TAU);
+    ctx.arc(sx, sy, 30 + glowT * 16, 0, TAU);
     ctx.fill();
     ctx.globalAlpha = 1;
 
@@ -1694,11 +1718,18 @@ function drawOcean(now) {
   const flicker = prefersReducedMotion()
     ? 1
     : 0.9 + Math.sin(now * 0.009) * 0.035 + (Math.random() < 0.006 ? -0.2 : 0);
-  const lamp = ctx.createRadialGradient(lightX, lightY, 34, lightX, lightY, Math.max(w, h) * 0.68);
+  const lamp = ctx.createRadialGradient(
+    lightX,
+    lightY,
+    30,
+    lightX,
+    lightY,
+    Math.max(w, h) * (0.68 - depthT * 0.2)
+  );
   lamp.addColorStop(0, 'rgba(0, 0, 0, 0)');
-  lamp.addColorStop(0.32, 'rgba(1, 5, 7, 0.2)');
-  lamp.addColorStop(0.7, 'rgba(0, 3, 5, 0.6)');
-  lamp.addColorStop(1, 'rgba(0, 1, 3, 0.9)');
+  lamp.addColorStop(0.3, `rgba(1, 5, 7, ${0.2 + depthT * 0.36})`);
+  lamp.addColorStop(0.68, `rgba(0, 3, 5, ${0.6 + depthT * 0.32})`);
+  lamp.addColorStop(1, `rgba(0, 1, 3, ${Math.min(1, 0.9 + depthT * 0.1)})`);
   ctx.save();
   ctx.globalAlpha = flicker;
   ctx.fillStyle = lamp;
@@ -1714,6 +1745,12 @@ function drawOcean(now) {
   drawDiver(now, left, top);
   drawPops(left, top);
   ctx.restore();
+
+  /* The abyss swallows whatever the lamp does not keep hold of. */
+  if (depthT > 0.4) {
+    ctx.fillStyle = `rgba(0, 2, 4, ${((depthT - 0.4) * 0.42).toFixed(3)})`;
+    ctx.fillRect(0, 0, w, h);
+  }
 
   // Thin air stains the edges of the water red.
   const airRatio = dive.maxOxy > 0 ? clamp(dive.oxy / dive.maxOxy, 0, 1) : 1;

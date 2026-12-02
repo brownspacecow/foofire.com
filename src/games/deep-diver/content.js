@@ -252,7 +252,7 @@ export const UPGRADES = [
     emoji: '🫧',
     max: 5,
     costs: [60, 200, 650, 2000, 5200],
-    blurb: 'More air means longer dives and deeper water.',
+    blurb: 'More air means longer dives, and the deep is where it matters.',
     effect: (level) => `${airSeconds(level)} seconds of air`,
   },
   {
@@ -357,7 +357,8 @@ export function upgradeCost(upgrade, level) {
 /* ------------------------------------------------------ balance helpers */
 
 export const bagSize = (level) => 8 + level * 3;
-export const airSeconds = (level) => 45 + level * 15;
+/* Less air in the tank, and the pressure down deep drinks it faster. */
+export const airSeconds = (level) => 26 + level * 16;
 export const swimSpeed = (level) => 220 + level * 32;
 export const catchRadius = (level) => 30 + level * 9;
 export const tankSlots = (level) => 4 + level * 3;
