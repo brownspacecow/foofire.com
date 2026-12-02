@@ -2145,6 +2145,11 @@ function openShop(tab) {
   updateButtons();
   selectTab(tab || 'counter');
   renderAll();
+  /* A full basket makes a long list; make sure the sell button is in reach
+     without hunting for it first. */
+  if (sellAllButton && !sellAllButton.disabled) {
+    sellAllButton.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
 }
 
 function closeShop() {
