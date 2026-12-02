@@ -425,14 +425,19 @@ const sound = (() => {
       }
     },
     pickup: (worth) => {
-      tone(150, 0.09, { type: 'sine', gain: 0.05, slide: 70 });
-      noise(0.08, { gain: 0.02, freq: 1200, q: 0.8 });
-      if (worth > 100) tone(96, 0.5, { type: 'triangle', gain: 0.03, delay: 0.08, slide: 72 });
+      /* Bright and brief. The old 150 Hz thud sat under the water drone and
+         was all but inaudible on a phone speaker; these two rising notes
+         cut through it. The low body is still there for headphones. */
+      tone(760, 0.09, { type: 'triangle', gain: 0.055, slide: 1180 });
+      tone(1180, 0.16, { type: 'sine', gain: 0.038, delay: 0.055, slide: 1560 });
+      tone(150, 0.07, { type: 'sine', gain: 0.03, slide: 95 });
+      noise(0.05, { gain: 0.02, freq: 3200, type: 'highpass', q: 0.7 });
+      if (worth > 100) tone(560, 0.32, { type: 'triangle', gain: 0.03, delay: 0.1, slide: 880 });
     },
     friend: () => {
-      tone(320, 0.16, { type: 'sine', gain: 0.035, slide: 190 });
-      noise(0.18, { gain: 0.016, freq: 600, sweep: 2400 });
-      tone(140, 0.24, { type: 'triangle', gain: 0.022, delay: 0.05, slide: 90 });
+      tone(620, 0.12, { type: 'triangle', gain: 0.048, slide: 930 });
+      tone(1240, 0.2, { type: 'sine', gain: 0.032, delay: 0.06, slide: 1560 });
+      noise(0.14, { gain: 0.014, freq: 900, sweep: 2600 });
     },
     net: () => {
       noise(0.12, { gain: 0.02, freq: 500, sweep: 1800 });
@@ -489,6 +494,10 @@ muteButton.addEventListener('click', () => {
   refreshMute();
   if (!sound.isMuted()) sound.ui();
 });
+
+/* One gesture anywhere opens the audio, so a catch cannot land silent because
+   the player reached the water some other way than the Dive in button. */
+document.addEventListener('pointerdown', () => sound.unlock(), { once: true, passive: true });
 
 const canFullscreen = Boolean(
   fullscreenButton && gameShell && document.fullscreenEnabled && gameShell.requestFullscreen

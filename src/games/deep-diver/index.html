@@ -393,6 +393,11 @@
       }
 
       .shop-tab {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.3rem;
         padding: 0.42rem 0.5rem;
         border: 2px solid var(--ink);
         background: #16295a;
@@ -402,6 +407,11 @@
         line-height: 1.6;
         cursor: pointer;
         box-shadow: 2px 2px 0 var(--ink);
+      }
+
+      .tab-icon {
+        font-size: 0.95rem;
+        line-height: 1;
       }
 
       .shop-tab:hover {
@@ -460,7 +470,9 @@
       }
 
       /* The haul list can be long, so the sell button stays pinned to the
-         bottom of the counter pane instead of scrolling out of reach. */
+         bottom of the counter pane instead of scrolling out of reach. It is
+         painted solid: any alpha here let the rows scrolling underneath
+         ghost through the button and the note. */
       .pane-footer {
         display: flex;
         flex-wrap: wrap;
@@ -471,11 +483,11 @@
         bottom: -0.8rem;
         z-index: 1;
         padding: 0.6rem 0 calc(0.6rem + env(safe-area-inset-bottom, 0px));
-        background: rgba(8, 14, 30, 0.95);
+        background: #080e1e;
         /* The body's side padding is painted by the shadow instead of
            negative margins, so the footer looks full-bleed without being
            wider than the pane. */
-        box-shadow: 0 0 0 0.8rem rgba(8, 14, 30, 0.95), 0 -10px 16px rgba(0, 0, 0, 0.35);
+        box-shadow: 0 0 0 0.8rem #080e1e, 0 -10px 16px rgba(0, 0, 0, 0.5);
       }
 
       .panel-button {
@@ -1250,6 +1262,9 @@
 
         body.mobile-play-fit .dd-game {
           margin-top: 0.4rem;
+          /* The phone shell already sizes the playfield to the viewport; this
+             padding just left a dead band under the water. */
+          padding-bottom: 0;
         }
 
         .hint-wide {
@@ -1354,14 +1369,26 @@
           min-height: 40px;
         }
 
+        /* Five tabs on one row, icon over label: two rows of tabs used up
+           half of a short phone's shop before the list even started. */
         .shop-tabs {
           display: grid;
-          grid-template-columns: repeat(3, minmax(0, 1fr));
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          gap: 0.22rem;
         }
 
         .shop-tab {
-          min-height: 40px;
-          font-size: 0.42rem;
+          flex-direction: column;
+          gap: 0.08rem;
+          min-height: 44px;
+          padding: 0.3rem 0.1rem;
+          font-size: 0.33rem;
+          line-height: 1.25;
+          white-space: nowrap;
+        }
+
+        .tab-icon {
+          font-size: 0.9rem;
         }
 
         .controls-line,
@@ -1401,7 +1428,11 @@
         }
 
         .shop-tab {
-          min-height: 34px;
+          min-height: 40px;
+        }
+
+        .tab-icon {
+          font-size: 0.84rem;
         }
       }
 
@@ -2184,19 +2215,19 @@
 
             <nav class="shop-tabs" aria-label="Aquarium panels">
               <button class="shop-tab" type="button" data-tab="counter" aria-selected="true">
-                🧺 Counter
+                <span class="tab-icon" aria-hidden="true">🧺</span><span class="tab-label">Counter</span>
               </button>
               <button class="shop-tab" type="button" data-tab="tanks" aria-selected="false">
-                🐠 Tanks
+                <span class="tab-icon" aria-hidden="true">🐠</span><span class="tab-label">Tanks</span>
               </button>
               <button class="shop-tab" type="button" data-tab="display" aria-selected="false">
-                🏆 Display
+                <span class="tab-icon" aria-hidden="true">🏆</span><span class="tab-label">Display</span>
               </button>
               <button class="shop-tab" type="button" data-tab="upgrades" aria-selected="false">
-                🛍️ Upgrades
+                <span class="tab-icon" aria-hidden="true">🛍️</span><span class="tab-label">Upgrades</span>
               </button>
               <button class="shop-tab" type="button" data-tab="dex" aria-selected="false">
-                📖 Collection
+                <span class="tab-icon" aria-hidden="true">📖</span><span class="tab-label">Collection</span>
               </button>
             </nav>
 
@@ -2213,7 +2244,7 @@
                   <button class="panel-button" id="sell-all-button" type="button">
                     Sell everything
                   </button>
-                  <span class="pane-note">Progress saves automatically in this browser.</span>
+                  <span class="pane-note">Progress saves automatically.</span>
                 </div>
               </section>
 
