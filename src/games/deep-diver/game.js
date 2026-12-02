@@ -1471,6 +1471,15 @@ function resetDiveScene() {
   fillOcean();
 }
 
+/* Dense phone panels hand us a big backing store. A slow compositor cannot
+   fill it at 60, so the render scale steps down until frames come back;
+   it never steps back up during a session, which keeps it from hunting. */
+let renderDpr = 0;
+let perfClock = 0;
+let perfFrames = 0;
+let perfWindows = 0;
+const nativeRenderDpr = () => Math.min(window.devicePixelRatio || 1, 2);
+
 function resizeOcean() {
   if (!container) return;
   const cssW = Math.max(240, Math.round(container.clientWidth || 0));
@@ -1480,7 +1489,8 @@ function resizeOcean() {
   dive.zoom = zoom;
   dive.view.w = Math.round(cssW / zoom);
   dive.view.h = Math.round(cssH / zoom);
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  if (!renderDpr) renderDpr = nativeRenderDpr();
+  const dpr = renderDpr;
   const width = Math.round(cssW * dpr);
   const height = Math.round(cssH * dpr);
   /* Resizing a canvas wipes it, and phones fire resize a lot: only resize when it moved. */
@@ -3379,6 +3389,21 @@ let goalClock = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
+
+  /* Watch how fast frames actually arrive; a window that averages slower
+     than ~51 fps means the backing store is too big for this device. */
+  perfClock += dt;
+  perfFrames += 1;
+  if (perfFrames >= 45) {
+    const average = perfClock / perfFrames;
+    perfClock = 0;
+    perfFrames = 0;
+    perfWindows += 1;
+    if (perfWindows > 2 && average > 0.0195 && renderDpr > 1.32) {
+      renderDpr = Math.max(1.3, renderDpr - 0.35);
+      resizeOcean();
+    }
+  }
 
   if (state.started) accrueIncome(dt);
 
