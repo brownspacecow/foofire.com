@@ -1695,20 +1695,43 @@ function drawOcean(now) {
     if (sx < -50 || sx > w + 50 || sy < -50 || sy > h + 50) return;
 
     const pulse = 0.75 + Math.sin(now * 0.003 + entry.phase) * 0.25;
-    /* Deep finds glow harder so they can still be seen down in the dark. */
+    /* Deep finds glow harder so they can still be seen down in the dark, and
+       the rare ones burn through the haze that much more. */
     const glowT = clamp(dive.cam.y / WORLD.h, 0, 1);
-    const glow = ctx.createRadialGradient(sx, sy, 2, sx, sy, 30 + glowT * 16);
+    const rare = entry.item.rarity === 'rare' || entry.item.rarity === 'legendary';
+    const legendary = entry.item.rarity === 'legendary';
+    const radius = (rare ? 44 : 30) + glowT * (rare ? 30 : 16);
+    const strength = (rare ? 0.4 : 0.2) + glowT * (rare ? 0.46 : 0.32);
+    const glow = ctx.createRadialGradient(sx, sy, 2, sx, sy, radius);
     glow.addColorStop(0, `${entry.item.color || '#8ee6ff'}`);
+    glow.addColorStop(0.45, `${entry.item.color || '#8ee6ff'}55`);
     glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.globalAlpha = (0.2 + glowT * 0.32) * pulse;
+    ctx.globalAlpha = strength * pulse;
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(sx, sy, 30 + glowT * 16, 0, TAU);
+    ctx.arc(sx, sy, radius, 0, TAU);
     ctx.fill();
     ctx.globalAlpha = 1;
 
+    if (rare) {
+      ctx.save();
+      ctx.strokeStyle = entry.item.color || '#8ee6ff';
+      ctx.globalAlpha = (0.42 + glowT * 0.3) * pulse;
+      ctx.lineWidth = legendary ? 2.4 : 1.6;
+      ctx.beginPath();
+      ctx.arc(sx, sy, radius * 0.5, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.save();
     ctx.font = `24px ${EMOJI}`;
+    if (rare) {
+      ctx.shadowColor = entry.item.color || '#8ee6ff';
+      ctx.shadowBlur = legendary ? 26 : 16;
+    }
     ctx.fillText(entry.item.emoji, sx, sy + Math.sin(now * 0.002 + entry.phase) * 3);
+    ctx.restore();
   });
 
   // Sea friends, with a soft ring on the good ones.
