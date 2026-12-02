@@ -251,7 +251,7 @@ export const UPGRADES = [
     name: 'Air Tank',
     emoji: '🫧',
     max: 5,
-    costs: [250, 650, 1600, 3600, 7500],
+    costs: [250, 450, 1100, 2600, 5500],
     blurb: 'More air means longer dives, and the deep is where it matters.',
     effect: (level) => `${airSeconds(level)} seconds of air`,
   },

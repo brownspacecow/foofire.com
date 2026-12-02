@@ -976,7 +976,11 @@ function spawnFind() {
     /* The surface is picked over: the good water is further down. */
     const y = 260 + Math.pow(Math.random(), 0.5) * (WORLD.h - 480);
     const luckBonus = levelOf('luck') * 0.28 + depthLuck(depthBonus(y));
-    const roll = rollFind(luckBonus);
+    let roll = rollFind(luckBonus);
+    /* The really big finds only wait down in the dark, not in the shallows. */
+    for (let reroll = 0; reroll < 3 && roll && roll.item.rarity === 'legendary' && y < 2400; reroll += 1) {
+      roll = rollFind(luckBonus * 0.4);
+    }
     if (!roll) continue;
     dive.items.push({
       item: roll.item,
