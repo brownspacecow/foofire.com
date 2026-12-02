@@ -962,7 +962,7 @@ function depthZone(y) {
 
 /* Air does not last as long down in the dark: the pressure drinks it. */
 function pressureDrain(y) {
-  return 1 + depthBonus(y) * 1.15;
+  return 1 + depthBonus(y);
 }
 
 /* The deeper the water, the more it keeps the good stuff for itself. */
@@ -1323,6 +1323,16 @@ function updateDive(dt, now) {
   airWrap.classList.toggle('empty', airRatio <= 0.08);
   setText(depthLabel, `${Math.round(diver.y / 16)} m · ${depthZone(diver.y)}`);
 
+  /* Warn while there is still time to swim home, not after the tank is dry. */
+  const ascentSeconds = Math.max(1.5, (diver.y - 300) / swimSpeed(levelOf('fins')));
+  const airHome = ascentSeconds * pressureDrain(diver.y) * 1.15 + 2;
+  airWrap.classList.toggle('home', dive.oxy <= airHome && dive.oxy > 0);
+  if (!dive.turnWarned && diver.y > 480 && dive.oxy <= airHome) {
+    dive.turnWarned = true;
+    sound.sting();
+    setMessage('That is the air you need to get home — swim for the light.');
+  }
+
   /* Say it once: down here the pressure is what empties the tank. */
   if (diver.y > 960 && !dive.pressureWarned) {
     dive.pressureWarned = true;
@@ -1409,6 +1419,7 @@ function startDive() {
   dive.lastGrab = 0;
   dive.warnedAt = 0;
   dive.airWarned = false;
+  dive.turnWarned = false;
   dive.diver.x = WORLD.w / 2;
   dive.diver.y = 210;
   dive.diver.vx = 0;
