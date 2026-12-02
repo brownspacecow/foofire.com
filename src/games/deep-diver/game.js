@@ -345,7 +345,7 @@ const sound = (() => {
     if (ambience) {
       ambience.bus.gain.cancelScheduledValues(ac.currentTime);
       ambience.bus.gain.setTargetAtTime(0.9, ac.currentTime, 1.2);
-      ambience.musicBus.gain.setTargetAtTime(0.8, ac.currentTime, 1.2);
+      ambience.musicBus.gain.setTargetAtTime(0.95, ac.currentTime, 1.2);
       startMusicClock();
       return;
     }
@@ -660,7 +660,7 @@ const sound = (() => {
     };
 
     bus.gain.setTargetAtTime(0.9, ac.currentTime, 1.8);
-    musicBus.gain.setTargetAtTime(0.8, ac.currentTime, 2.4);
+    musicBus.gain.setTargetAtTime(0.95, ac.currentTime, 2.4);
     startMusicClock();
   };
 
@@ -724,7 +724,7 @@ const sound = (() => {
       ambience.waterGain.gain.setTargetAtTime(0.035 - depthRatio * 0.015, now, 2);
       /* Running out of air pulls the music back, so the heartbeat and the
          tank warning are what the player hears. */
-      ambience.musicBus.gain.setTargetAtTime(airRatio < 0.3 ? 0.42 : 0.8, now, 1.2);
+      ambience.musicBus.gain.setTargetAtTime(airRatio < 0.3 ? 0.5 : 0.95, now, 1.2);
 
       ambience.nextDrip -= dt;
       if (ambience.nextDrip <= 0) {
