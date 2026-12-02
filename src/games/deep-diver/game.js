@@ -1366,8 +1366,12 @@ function depthLuck(depth) {
 
 function spawnFind() {
   for (let attempt = 0; attempt < 6; attempt += 1) {
-    /* The surface is picked over: the good water is further down. */
-    const y = 260 + Math.pow(Math.random(), 0.5) * (WORLD.h - 480);
+    /* Spread finds evenly down the whole water column. This used to lean
+       hard into the deep end, which left the reachable half of a 24s dive
+       with 0.7 finds on screen and the nearest 460 world px away, while the
+       dark below (past the air budget) held most of the 220. Rarity is still
+       gated by depth below, so the good stuff still waits in the dark. */
+    const y = 260 + Math.random() * (WORLD.h - 480);
     const luckBonus = levelOf('luck') * 0.28 + depthLuck(depthBonus(y));
     let roll = rollFind(luckBonus);
     /* The really big finds only wait down in the dark, not in the shallows. */
