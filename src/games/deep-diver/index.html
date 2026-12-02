@@ -105,7 +105,8 @@
         box-shadow: 1px 1px 0 var(--ink);
       }
 
-      .ghost-button:disabled {
+      .ghost-button:disabled,
+      .ghost-button.is-locked {
         opacity: 0.45;
         cursor: not-allowed;
       }
@@ -1892,6 +1893,7 @@
       }
 
       .ghost-button:disabled,
+      .ghost-button.is-locked,
       .panel-button:disabled {
         opacity: 0.35;
       }

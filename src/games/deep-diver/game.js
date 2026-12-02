@@ -1859,9 +1859,14 @@ function nearTheLight() {
 function updateButtons() {
   const overlayOpen = !overlay.hidden;
   shopButton.disabled = overlayOpen || dive.active || !shopView.hidden;
-  surfaceButton.disabled = !nearTheLight();
+  /* Surfacing is the only way out of a dive, so the button stays live even
+     when the diver is out of range: a tap then says why instead of being
+     swallowed by a disabled control. */
+  const canSurface = nearTheLight();
+  surfaceButton.disabled = !dive.active;
+  surfaceButton.classList.toggle('is-locked', dive.active && !canSurface);
   surfaceButton.title =
-    dive.active && surfaceButton.disabled
+    dive.active && !canSurface
       ? 'Surface — swim back up into the light first'
       : 'Surface and see what came with you';
 }
@@ -1912,6 +1917,7 @@ function startDive() {
 function surfaceDive(reason) {
   if (!dive.active) return;
   if (reason === 'manual' && !nearTheLight()) {
+    sound.deny();
     setMessage('Too deep to surface — swim back up into the light.');
     return;
   }
