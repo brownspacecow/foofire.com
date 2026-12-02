@@ -3402,15 +3402,15 @@ function frame(now) {
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
 
-  /* Judge the last ~45 frames by how many missed their slot and how fast
-     they arrived. Wide dead band: two bad windows step the scale down, four
-     spotless ones step it back up, everything between holds. A notch that
+  /* Judge the last ~60 frames by how many missed their slot and how fast
+     they arrived. Wide dead band: three bad windows step the scale down,
+     four good ones step it back up, everything between holds. A notch that
      fails within a few seconds of being climbed into becomes the session's
      ceiling; a stall much later is just a stall and may recover. */
   perfClock += dt;
   perfFrames += 1;
   if (dt > 0.021) perfLong += 1;
-  if (perfFrames >= 45) {
+  if (perfFrames >= 60) {
     const span = perfClock;
     const average = span / perfFrames;
     const longRatio = perfLong / perfFrames;
@@ -3420,8 +3420,8 @@ function frame(now) {
     adaptWait = Math.max(0, adaptWait - span);
     if (upSettleWindows >= 0) upSettleWindows += 1;
 
-    const struggling = longRatio > 0.1 || average > 0.021;
-    const spotless = longRatio <= 0.02 && average < 0.0186;
+    const struggling = longRatio > 0.15 || average > 0.0205;
+    const headroom = longRatio <= 0.08 && average < 0.0184;
 
     if (struggling) {
       fastWindows = 0;
@@ -3439,7 +3439,7 @@ function frame(now) {
         adaptWait = 2;
         resizeOcean();
       }
-    } else if (spotless) {
+    } else if (headroom) {
       slowWindows = 0;
       fastWindows += 1;
       if (
