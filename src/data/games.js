@@ -226,4 +226,16 @@ export const games = [
     image: './public/screenshots/survive-thanksgiving.svg',
     path: './src/games/survive-thanksgiving/index.html',
   },
+
+  {
+    id: 'deep-diver',
+    category: 'cozy',
+    title: 'Deep Diver Aquarium',
+    description:
+      'Dive a very big reef for sunken treasure and an upsetting amount of rubbish. Catch sea friends and coral for the tanks, show off rare finds in the display case, then run a tiny aquarium where the visitors pay at the door.',
+    image: './public/screenshots/deep-diver.svg',
+    path: './src/games/deep-diver/index.html',
+    /** Tracks the collection, so its board shows progress, not a best. */
+    progress: { total: 59, unit: 'discoveries' },
+  },
 ];

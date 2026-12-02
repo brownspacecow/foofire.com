@@ -7,7 +7,7 @@ Tagline: **Games for kids.**
 ## Features
 
 - Three.js games that run entirely in the browser
-- Game portal with a library of 24 playable games, with search and category filters
+- Game portal with a library of 25 playable games, with search and category filters
 - Dark, mobile-first responsive UI
 - Local high scores saved in the browser (top five per game)
 - Dedicated legal disclaimer page
@@ -18,7 +18,7 @@ Tagline: **Games for kids.**
 src/
   main.js          # Portal: latest games + Games-page search/filter
   scores.js        # High-scores page
-  data/games.js    # The 24 games: id, category, title, description, image, path
+  data/games.js    # The 25 games: id, category, title, description, image, path
   utils/           # Shared scores, audio prefs, auto-pause, reduced-motion helpers
   vendor/
     three.module.js  # Shared Three.js r169, used by Earwarts + Keep.
@@ -49,6 +49,7 @@ src/
     phrase-pad/     # Phrase Pad: pocket touch synth, no wrong notes
     rhythm-break/   # Soft Reset: two-minute rhythm break
     drum-quest/     # Drum Quest: kid-sized 3D drum kit, Free Play, Learn with Jack
+    deep-diver/     # Deep Diver Aquarium: dive the reef, run the aquarium shop
 public/
   data/
     muddle-keep/   # rooms, creatures, spells, traps, heroes, levels (JSON)
@@ -283,6 +284,34 @@ Rooms, creatures, spells, traps and the arena are data changes rather than engin
 code. The best wave, the current run snapshot and settings live in
 `localStorage`; settings include volume, mute and a low-quality mode for slower
 phones.
+
+### Deep Diver Aquarium
+
+A cosy ocean game in two halves. Dive a very big reef from above: swim into
+trash, sunken treasure, coral and sea friends, and get back to the boat before
+the air runs out. Then run the aquarium upstairs — place friends and coral in the
+tanks, show the rare finds off in the display case, buy upgrades for the water
+and for the shop, and let the visitors pay at the door while you dive again.
+
+Plain HTML, CSS, canvas and ES modules — no build step and no three.js. Serve the
+repo root as above and open:
+
+```text
+http://localhost:8080/src/games/deep-diver/
+```
+
+Controls: WASD or the arrow keys (or drag on the water) to swim, Space to net a
+nearby find, E to surface. Coins, the tanks, the display case and the collection
+save in localStorage.
+
+Folder layout:
+
+```text
+src/games/deep-diver/
+  index.html
+  content.js   # rarities, finds, coral, sea friends, shop upgrades and balance
+  game.js      # dive loop, ocean, aquarium view, shop panels and saves
+```
 
 ## Adding a New Game
 

@@ -1,0 +1,1529 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Deep Diver Aquarium | Foofire Games</title>
+    <meta
+      name="description"
+      content="Play Deep Diver Aquarium, a cosy ocean game for kids. Dive a big reef for lost treasure and sea creatures, fill your tanks, open a display case for your rarest finds and run a tiny aquarium shop."
+    />
+    <meta property="og:title" content="Deep Diver Aquarium | Foofire Games" />
+    <meta
+      property="og:description"
+      content="Dive for sunken treasure, catch sea friends for the tanks, and turn a small aquarium into the best shop on the pier."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://foofire.com/src/games/deep-diver/index.html" />
+    <meta property="og:site_name" content="Foofire Games" />
+    <meta name="theme-color" content="#120a2a" />
+    <link rel="stylesheet" href="../../../styles.css" />
+    <style>
+      .dd-game {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 0 1rem 3.5rem;
+      }
+
+      .dd-hud {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.7rem 1.2rem;
+        padding: 0.85rem 1rem;
+        background: linear-gradient(180deg, #10254d 0%, #0b1533 100%);
+        border: 4px solid var(--ink);
+        border-bottom: none;
+      }
+
+      .hud-stat {
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+        min-width: 4.2rem;
+      }
+
+      .hud-label {
+        font-family: var(--font-pixel);
+        font-size: 0.42rem;
+        letter-spacing: 0.07em;
+        color: #7fd4ff;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .hud-stat strong {
+        font-family: var(--font-pixel);
+        font-size: 0.68rem;
+        font-weight: 400;
+        line-height: 1.5;
+        color: #fff3cf;
+        overflow-wrap: anywhere;
+      }
+
+      .dd-message {
+        flex: 1 1 12rem;
+        min-height: 1.6rem;
+        margin: 0;
+        color: var(--text);
+        font-size: 0.9rem;
+        font-weight: 700;
+        line-height: 1.4;
+      }
+
+      .hud-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin-left: auto;
+      }
+
+      .ghost-button,
+      .icon-button,
+      .panel-button {
+        border: 3px solid var(--ink);
+        background: #1b2f5e;
+        color: var(--text);
+        font-family: var(--font-pixel);
+        cursor: pointer;
+        box-shadow: 3px 3px 0 var(--ink);
+      }
+
+      .ghost-button {
+        padding: 0.58rem 0.72rem;
+        font-size: 0.44rem;
+        line-height: 1.6;
+      }
+
+      .ghost-button:hover:not(:disabled) {
+        background: #27458a;
+      }
+
+      .ghost-button:active:not(:disabled) {
+        transform: translate(2px, 2px);
+        box-shadow: 1px 1px 0 var(--ink);
+      }
+
+      .ghost-button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .icon-button {
+        width: 2.6rem;
+        height: 2.6rem;
+        padding: 0;
+        font-family: var(--font-body);
+        font-size: 1.05rem;
+        line-height: 1;
+      }
+
+      .icon-button:hover {
+        background: #27458a;
+      }
+
+      .icon-button[aria-pressed="true"] {
+        background: var(--accent-soft);
+        color: var(--ink);
+      }
+
+      #game-container {
+        position: relative;
+        width: 100%;
+        height: clamp(430px, 68vh, 700px);
+        overflow: hidden;
+        background: #062033;
+        border: 4px solid var(--ink);
+        box-shadow: 6px 6px 0 var(--ink);
+        touch-action: none;
+        cursor: crosshair;
+      }
+
+      #game-container:focus-visible {
+        outline: 4px dashed var(--accent-soft);
+        outline-offset: 3px;
+      }
+
+      #ocean {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .dd-air {
+        position: absolute;
+        top: 0.7rem;
+        left: 0.7rem;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.28rem 0.45rem;
+        border: 2px solid var(--ink);
+        background: rgba(6, 20, 40, 0.82);
+        pointer-events: none;
+      }
+
+      .dd-air-label {
+        font-family: var(--font-pixel);
+        font-size: 0.38rem;
+        letter-spacing: 0.1em;
+        color: #7fd4ff;
+      }
+
+      .dd-air-track {
+        width: 7.5rem;
+        height: 0.7rem;
+        border: 2px solid #bfe9ff;
+        background: #0b2b42;
+      }
+
+      #air-fill {
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, #8ee6ff, #2ec4ff);
+        transition: width 0.1s linear;
+      }
+
+      .dd-air.low #air-fill {
+        background: linear-gradient(90deg, #ffd93d, #ff8a00);
+      }
+
+      .dd-air.empty #air-fill {
+        background: linear-gradient(90deg, #ff8a8a, #ff2e63);
+      }
+
+      .dd-air.low .dd-air-label {
+        color: #ffd93d;
+      }
+
+      .dd-depth {
+        position: absolute;
+        top: 0.7rem;
+        right: 0.7rem;
+        z-index: 2;
+        margin: 0;
+        padding: 0.32rem 0.5rem;
+        border: 2px solid var(--ink);
+        background: rgba(6, 20, 40, 0.82);
+        color: #bfe9ff;
+        font-family: var(--font-pixel);
+        font-size: 0.4rem;
+        line-height: 1.6;
+        pointer-events: none;
+      }
+
+      .dd-banner {
+        position: absolute;
+        top: 3.1rem;
+        left: 50%;
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.15rem;
+        max-width: min(94%, 24rem);
+        padding: 0.55rem 1rem;
+        border: 3px solid var(--ink);
+        background: linear-gradient(135deg, #8ee6ff, #2ec4ff);
+        color: var(--ink);
+        text-align: center;
+        opacity: 0;
+        transform: translate(-50%, -0.8rem) scale(0.85);
+        transition: opacity 0.2s steps(2), transform 0.25s cubic-bezier(0.2, 1.5, 0.4, 1);
+        pointer-events: none;
+        box-shadow: 4px 4px 0 var(--ink);
+      }
+
+      .dd-banner.show {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+      }
+
+      .dd-banner strong {
+        font-family: var(--font-pixel);
+        font-size: 0.6rem;
+        line-height: 1.7;
+      }
+
+      .dd-banner small {
+        font-size: 0.8rem;
+        font-weight: 800;
+      }
+
+      .dd-banner.rare {
+        background: linear-gradient(135deg, #c084fc, #7c3aed);
+        color: #fff8e7;
+      }
+
+      .dd-banner.legendary {
+        background: linear-gradient(135deg, #ffd93d, #ff8fc7 55%, #2ec4ff);
+        box-shadow: 0 0 0 3px #fff8e7, 4px 4px 0 var(--ink);
+      }
+
+      .dd-banner.friend {
+        background: linear-gradient(135deg, #3ddc84, #8ee6ff);
+      }
+
+      .dd-banner.surface {
+        background: linear-gradient(135deg, #ffd93d, #8ee6ff);
+      }
+
+      .dd-hint {
+        position: absolute;
+        left: 0.7rem;
+        bottom: 0.7rem;
+        z-index: 2;
+        max-width: 92%;
+        margin: 0;
+        padding: 0.35rem 0.55rem;
+        border: 2px solid var(--ink);
+        background: rgba(6, 20, 40, 0.82);
+        color: var(--text);
+        font-size: 0.68rem;
+        font-weight: 700;
+        line-height: 1.4;
+        pointer-events: none;
+      }
+
+      /* ------------------------------------------------------- the shop */
+      .dd-shop {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        display: flex;
+        flex-direction: column;
+        background: linear-gradient(180deg, #12244b 0%, #0a1330 100%);
+        cursor: default;
+      }
+
+      .dd-shop[hidden],
+      .dd-overlay[hidden],
+      .shop-pane[hidden],
+      .add-bar[hidden] {
+        display: none;
+      }
+
+      .shop-topline {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 0.8rem;
+        padding: 0.6rem 0.7rem;
+        background: #0d1c3d;
+        border-bottom: 3px solid var(--ink);
+      }
+
+      .shop-title {
+        margin: 0;
+        color: #8ee6ff;
+        font-family: var(--font-pixel);
+        font-size: 0.62rem;
+        line-height: 1.6;
+      }
+
+      .shop-sub {
+        margin: 0.1rem 0 0;
+        color: var(--muted);
+        font-size: 0.7rem;
+        line-height: 1.35;
+      }
+
+      .shop-money {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.05rem;
+        margin-left: auto;
+      }
+
+      .shop-money strong {
+        color: #fff3cf;
+        font-family: var(--font-pixel);
+        font-size: 0.62rem;
+        font-weight: 400;
+        line-height: 1.5;
+      }
+
+      .shop-money span {
+        color: #7dffb0;
+        font-size: 0.66rem;
+        font-weight: 800;
+        line-height: 1.3;
+      }
+
+      .shop-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        padding: 0.5rem 0.7rem;
+        background: #0a1733;
+        border-bottom: 3px solid var(--ink);
+      }
+
+      .shop-tab {
+        padding: 0.42rem 0.5rem;
+        border: 2px solid var(--ink);
+        background: #16295a;
+        color: var(--text);
+        font-family: var(--font-pixel);
+        font-size: 0.4rem;
+        line-height: 1.6;
+        cursor: pointer;
+        box-shadow: 2px 2px 0 var(--ink);
+      }
+
+      .shop-tab:hover {
+        background: #21407d;
+      }
+
+      .shop-tab[aria-selected="true"] {
+        background: var(--accent-soft);
+        color: var(--ink);
+      }
+
+      .shop-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 0.8rem;
+        touch-action: pan-y;
+      }
+
+      .pane-hint {
+        margin: 0 0 0.7rem;
+        color: var(--muted);
+        font-size: 0.84rem;
+        line-height: 1.45;
+      }
+
+      .pane-heading {
+        margin: 0.9rem 0 0.55rem;
+        color: var(--text);
+        font-family: var(--font-pixel);
+        font-size: 0.55rem;
+        line-height: 1.7;
+      }
+
+      .pane-heading::before {
+        content: "★ ";
+        color: var(--accent-soft);
+      }
+
+      .pane-empty {
+        margin: 0.5rem 0;
+        padding: 0.8rem;
+        border: 2px dashed var(--border);
+        color: var(--muted);
+        font-size: 0.84rem;
+        text-align: center;
+      }
+
+      .pane-empty[hidden] {
+        display: none;
+      }
+
+      .pane-footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 0.9rem;
+      }
+
+      .panel-button {
+        padding: 0.55rem 0.7rem;
+        font-size: 0.44rem;
+        line-height: 1.6;
+      }
+
+      .panel-button:hover:not(:disabled) {
+        background: #27458a;
+      }
+
+      .panel-button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .pane-note {
+        margin-left: auto;
+        color: var(--muted);
+        font-size: 0.7rem;
+        line-height: 1.4;
+      }
+
+      /* ------------------------------------------------------ the counter */
+      .haul-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 0.55rem;
+      }
+
+      .haul-row {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0.5rem 0.55rem;
+        background: #16295a;
+        border: 3px solid var(--border);
+      }
+
+      .haul-row.rare {
+        border-color: #c9a0ff;
+      }
+
+      .haul-row.legendary {
+        border-color: var(--accent-soft);
+        background: linear-gradient(180deg, #3a2d6b, #241a4d);
+      }
+
+      .haul-emoji {
+        font-size: 1.55rem;
+        line-height: 1;
+      }
+
+      .haul-info {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .haul-name {
+        margin: 0;
+        color: var(--text);
+        font-size: 0.84rem;
+        font-weight: 800;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+      }
+
+      .haul-meta {
+        margin: 0.06rem 0 0;
+        color: var(--muted);
+        font-size: 0.68rem;
+        line-height: 1.35;
+      }
+
+      .rarity-tag {
+        color: var(--accent-soft);
+        font-family: var(--font-pixel);
+        font-size: 0.34rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .haul-value {
+        color: #7dffb0;
+        font-family: var(--font-pixel);
+        font-size: 0.46rem;
+        line-height: 1.6;
+        white-space: nowrap;
+      }
+
+      .row-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+        flex: 0 0 auto;
+      }
+
+      .row-button {
+        padding: 0.32rem 0.45rem;
+        border: 2px solid var(--ink);
+        background: var(--accent-soft);
+        color: var(--ink);
+        font-family: var(--font-pixel);
+        font-size: 0.34rem;
+        line-height: 1.5;
+        cursor: pointer;
+      }
+
+      .row-button:hover {
+        filter: brightness(1.1);
+      }
+
+      .row-button.ghost {
+        background: #22385f;
+        color: var(--text);
+      }
+
+      /* -------------------------------------------------------- the tanks */
+      .tanks-canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 3px solid var(--ink);
+        background: #0b1a36;
+        box-shadow: 3px 3px 0 var(--ink);
+      }
+
+      .tank-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 0.6rem;
+        margin-top: 0.8rem;
+      }
+
+      .tank-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+        padding: 0.6rem;
+        background: #12224a;
+        border: 3px solid var(--border);
+      }
+
+      .tank-card.selected {
+        border-color: var(--accent-soft);
+      }
+
+      .tank-head {
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+      }
+
+      .tank-title {
+        margin: 0;
+        color: var(--text);
+        font-family: var(--font-pixel);
+        font-size: 0.5rem;
+        line-height: 1.6;
+      }
+
+      .tank-count {
+        margin-left: auto;
+        color: #8ee6ff;
+        font-size: 0.7rem;
+        font-weight: 800;
+      }
+
+      .tank-slots {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+        gap: 0.35rem;
+      }
+
+      .tank-slot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.1rem;
+        min-height: 3.6rem;
+        padding: 0.25rem;
+        border: 2px solid #3d6fae;
+        background: radial-gradient(circle at 50% 20%, #1d4f7a, #0b2544);
+        color: var(--text);
+        cursor: pointer;
+      }
+
+      .tank-slot:hover {
+        border-color: var(--accent-soft);
+      }
+
+      .tank-slot.empty {
+        border-style: dashed;
+        border-color: #3d6fae;
+        color: #7fb0d8;
+        font-family: var(--font-pixel);
+        font-size: 0.5rem;
+        line-height: 1.4;
+      }
+
+      .slot-emoji {
+        font-size: 1.35rem;
+        line-height: 1;
+      }
+
+      .slot-name {
+        max-width: 100%;
+        color: #bfe6ff;
+        font-size: 0.52rem;
+        font-weight: 700;
+        line-height: 1.2;
+        text-align: center;
+        overflow-wrap: anywhere;
+      }
+
+      .add-bar {
+        margin-top: 0.8rem;
+        padding: 0.6rem;
+        border: 3px solid var(--accent-soft);
+        background: #172c56;
+      }
+
+      .add-title {
+        margin: 0 0 0.45rem;
+        color: var(--accent-soft);
+        font-family: var(--font-pixel);
+        font-size: 0.44rem;
+        line-height: 1.6;
+      }
+
+      .add-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 0.4rem;
+      }
+
+      .add-chip {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.4rem;
+        border: 2px solid var(--border);
+        background: #0f1d3f;
+        color: var(--text);
+        font-size: 0.72rem;
+        font-weight: 700;
+        line-height: 1.3;
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .add-chip:hover {
+        border-color: var(--accent-soft);
+        background: #1a2f60;
+      }
+
+      .add-chip .chip-emoji {
+        font-size: 1.1rem;
+        line-height: 1;
+      }
+
+      .add-chip .chip-appeal {
+        margin-left: auto;
+        color: #7dffb0;
+        font-family: var(--font-pixel);
+        font-size: 0.34rem;
+      }
+
+      .add-empty {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.76rem;
+      }
+
+      /* ------------------------------------------------------ display case */
+      .case-frame {
+        padding: 0.75rem;
+        border: 4px solid var(--accent-soft);
+        background: linear-gradient(180deg, #22366a, #0d1836);
+        box-shadow: inset 0 0 0 3px #0a0518;
+      }
+
+      .case-slots {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+        gap: 0.55rem;
+      }
+
+      .case-slot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.15rem;
+        min-height: 7.5rem;
+        padding: 0.5rem;
+        border: 3px solid var(--accent-soft);
+        background: radial-gradient(circle at 50% 15%, #33518f, #0c1837);
+        text-align: center;
+      }
+
+      .case-slot.empty {
+        border-style: dashed;
+        border-color: var(--border);
+        color: var(--muted);
+        font-size: 0.78rem;
+      }
+
+      .case-emoji {
+        font-size: 2rem;
+        line-height: 1.1;
+      }
+
+      .case-name {
+        margin: 0;
+        color: var(--text);
+        font-size: 0.8rem;
+        font-weight: 800;
+        line-height: 1.3;
+      }
+
+      .case-rarity {
+        margin: 0;
+        color: var(--accent-soft);
+        font-family: var(--font-pixel);
+        font-size: 0.34rem;
+        line-height: 1.6;
+      }
+
+      .case-remove {
+        margin-top: 0.2rem;
+        padding: 0.28rem 0.4rem;
+        border: 2px solid var(--ink);
+        background: #22385f;
+        color: var(--text);
+        font-family: var(--font-pixel);
+        font-size: 0.32rem;
+        line-height: 1.5;
+        cursor: pointer;
+      }
+
+      .case-picker {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 0.45rem;
+      }
+
+      .case-pick {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.45rem;
+        background: #16295a;
+        border: 2px solid var(--border);
+      }
+
+      .case-pick-info {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .case-pick-name {
+        margin: 0;
+        color: var(--text);
+        font-size: 0.8rem;
+        font-weight: 800;
+        line-height: 1.3;
+      }
+
+      .case-pick-meta {
+        margin: 0.05rem 0 0;
+        color: var(--muted);
+        font-size: 0.66rem;
+        line-height: 1.35;
+      }
+
+      .case-toggle {
+        padding: 0.36rem 0.45rem;
+        border: 2px solid var(--ink);
+        background: var(--accent-soft);
+        color: var(--ink);
+        font-family: var(--font-pixel);
+        font-size: 0.34rem;
+        line-height: 1.5;
+        cursor: pointer;
+      }
+
+      .case-toggle:hover:not(:disabled) {
+        filter: brightness(1.1);
+      }
+
+      .case-toggle:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      /* -------------------------------------------------------- upgrades */
+      .shop-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+        gap: 0.65rem;
+      }
+
+      .upgrade-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        padding: 0.7rem 0.75rem 0.75rem;
+        background: #16295a;
+        border: 3px solid var(--border);
+      }
+
+      .upgrade-card.maxed {
+        border-color: var(--accent-soft);
+        background: linear-gradient(180deg, #2c3f78, #1b2b52);
+      }
+
+      .upgrade-head {
+        display: flex;
+        align-items: baseline;
+        gap: 0.45rem;
+      }
+
+      .upgrade-emoji {
+        font-size: 1.35rem;
+        line-height: 1;
+      }
+
+      .upgrade-name {
+        margin: 0;
+        color: var(--text);
+        font-size: 0.9rem;
+        font-weight: 800;
+        line-height: 1.3;
+      }
+
+      .upgrade-pips {
+        display: flex;
+        gap: 3px;
+        margin-left: auto;
+      }
+
+      .upgrade-pips .pip {
+        width: 8px;
+        height: 8px;
+        border: 1px solid var(--muted);
+        background: transparent;
+        transform: rotate(45deg);
+      }
+
+      .upgrade-pips .pip.on {
+        background: var(--accent-soft);
+        border-color: #fff6d6;
+        box-shadow: 0 0 5px var(--accent-soft);
+      }
+
+      .upgrade-blurb {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.78rem;
+        line-height: 1.45;
+      }
+
+      .upgrade-effect {
+        margin: 0;
+        color: #8ee6ff;
+        font-size: 0.74rem;
+        font-weight: 700;
+        line-height: 1.4;
+      }
+
+      .upgrade-buy {
+        margin-top: auto;
+        padding: 0.52rem 0.65rem;
+        border: 3px solid var(--ink);
+        background: var(--accent-soft);
+        color: var(--ink);
+        font-family: var(--font-pixel);
+        font-size: 0.44rem;
+        line-height: 1.6;
+        cursor: pointer;
+        box-shadow: 3px 3px 0 var(--ink);
+      }
+
+      .upgrade-buy:hover:not(:disabled) {
+        filter: brightness(1.1);
+        transform: translate(-1px, -1px);
+      }
+
+      .upgrade-buy:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+        background: #22385f;
+        color: var(--text);
+        box-shadow: none;
+      }
+
+      .upgrade-buy.maxed {
+        background: var(--green);
+        color: var(--ink);
+        opacity: 1;
+      }
+
+      /* ------------------------------------------------------ collection */
+      .dex-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 0.5rem;
+      }
+
+      .dex-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+        padding: 0.5rem;
+        background: #14264e;
+        border: 2px solid var(--border);
+        text-align: center;
+      }
+
+      .dex-card.locked {
+        opacity: 0.62;
+        border-style: dashed;
+      }
+
+      .dex-emoji {
+        font-size: 1.7rem;
+        line-height: 1.1;
+      }
+
+      .dex-name {
+        margin: 0;
+        color: var(--text);
+        font-size: 0.78rem;
+        font-weight: 800;
+        line-height: 1.3;
+      }
+
+      .dex-rarity {
+        margin: 0;
+        color: var(--accent-soft);
+        font-family: var(--font-pixel);
+        font-size: 0.32rem;
+        line-height: 1.6;
+      }
+
+      .dex-blurb {
+        margin: 0.15rem 0 0;
+        color: var(--muted);
+        font-size: 0.66rem;
+        line-height: 1.35;
+      }
+
+      /* -------------------------------------------------------- overlays */
+      .dd-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 7;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        background: rgba(4, 14, 28, 0.72);
+        cursor: default;
+      }
+
+      .dd-card {
+        width: min(94%, 40rem);
+        max-height: 100%;
+        overflow: auto;
+        padding: 1.2rem 1.3rem 1.4rem;
+        background: linear-gradient(180deg, #f4fbff 0%, #d7ecf9 100%);
+        border: 4px solid var(--ink);
+        box-shadow: 8px 8px 0 var(--ink);
+        color: #15354d;
+        text-align: center;
+      }
+
+      .card-kicker {
+        margin: 0;
+        color: #16688f;
+        font-family: var(--font-pixel);
+        font-size: 0.4rem;
+        line-height: 1.8;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .dd-card h2 {
+        margin: 0.45rem 0 0;
+        color: #0f4c6e;
+        font-family: var(--font-pixel);
+        font-size: clamp(0.85rem, 3.2vw, 1.3rem);
+        font-weight: 400;
+        line-height: 1.6;
+        text-shadow: 2px 2px 0 #bfe6f7;
+      }
+
+      .dd-card p {
+        margin: 0.5rem 0;
+        color: #28546f;
+        font-size: 0.9rem;
+        line-height: 1.55;
+      }
+
+      .rules {
+        display: grid;
+        gap: 0.4rem;
+        margin: 0.8rem 0;
+        padding: 0;
+        font-size: 0.86rem;
+        line-height: 1.45;
+        list-style: none;
+        text-align: left;
+      }
+
+      .rules li {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+      }
+
+      .rules li span:first-child {
+        flex: 0 0 auto;
+      }
+
+      .controls-line {
+        margin: 0.6rem 0 0;
+        font-size: 0.78rem;
+        color: #3c6d88;
+      }
+
+      kbd {
+        display: inline-block;
+        padding: 0.05rem 0.3rem;
+        background: #fbfeff;
+        border: 2px solid #8cc0d8;
+        box-shadow: 0 2px 0 #8cc0d8;
+        color: #16435c;
+        font-family: var(--font-body);
+        font-size: 0.74rem;
+        font-weight: 700;
+      }
+
+      .dd-stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.45rem;
+        margin: 0.8rem 0 0;
+      }
+
+      .stat-cell {
+        padding: 0.4rem 0.45rem;
+        background: #fbfeff;
+        border: 2px solid #a4cfe2;
+        text-align: left;
+      }
+
+      .stat-cell span {
+        display: block;
+        color: #3f7791;
+        font-family: var(--font-pixel);
+        font-size: 0.36rem;
+        line-height: 1.8;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      .stat-cell strong {
+        display: block;
+        color: #0f4c6e;
+        font-family: var(--font-pixel);
+        font-size: 0.62rem;
+        font-weight: 400;
+        line-height: 1.6;
+      }
+
+      #start-button {
+        margin-top: 0.8rem;
+        padding: 0.8rem 1.05rem;
+        border: 3px solid var(--ink);
+        background: var(--accent-soft);
+        color: var(--ink);
+        font-family: var(--font-pixel);
+        font-size: 0.56rem;
+        line-height: 1.7;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 4px 4px 0 var(--ink);
+      }
+
+      #start-button:hover {
+        background: #ffe95c;
+        transform: translate(-1px, -1px);
+        box-shadow: 5px 5px 0 var(--ink);
+      }
+
+      #start-button:active {
+        transform: translate(3px, 3px);
+        box-shadow: 1px 1px 0 var(--ink);
+      }
+
+      .overlay-fine {
+        margin: 0.7rem 0 0 !important;
+        color: #4e7d95 !important;
+        font-size: 0.72rem !important;
+      }
+
+      .game-tip {
+        max-width: 46rem;
+        margin: 0.95rem auto 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+        text-align: center;
+      }
+
+      .back-link {
+        display: block;
+        width: fit-content;
+        margin: 1.4rem auto 0;
+        color: var(--text);
+        font-weight: 600;
+        text-decoration: underline;
+      }
+
+      /* Full screen: HUD, water and shop fill the display. */
+      .dd-game:fullscreen {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        background: #071a2c;
+      }
+
+      .dd-game:fullscreen .dd-hud {
+        border-top: none;
+        border-left: none;
+        border-right: none;
+        box-shadow: none;
+      }
+
+      .dd-game:fullscreen #game-container {
+        flex: 1 1 auto;
+        height: auto;
+        min-height: 0;
+        border: none;
+        box-shadow: none;
+      }
+
+      .dd-game:fullscreen .game-tip,
+      .dd-game:fullscreen .back-link {
+        display: none;
+      }
+
+      @media (max-width: 700px) {
+        .dd-message {
+          order: 3;
+          flex-basis: 100%;
+        }
+
+        .hud-actions .ghost-button {
+          flex: 1 1 auto;
+        }
+
+        #game-container {
+          height: clamp(400px, 64vh, 580px);
+        }
+      }
+
+      @media (max-width: 440px) {
+        .dd-hud {
+          padding: 0.7rem 0.7rem;
+        }
+
+        .hud-stat {
+          min-width: 3.6rem;
+        }
+
+        .dd-air-track {
+          width: 5.2rem;
+        }
+
+        .haul-list,
+        .shop-grid,
+        .tank-grid,
+        .shop-body {
+          padding-left: 0.6rem;
+          padding-right: 0.6rem;
+        }
+
+        .haul-list,
+        .shop-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .shop-topline {
+          padding: 0.5rem 0.6rem;
+        }
+
+        .shop-tabs {
+          padding: 0.4rem 0.6rem;
+        }
+
+        .shop-tab {
+          flex: 1 1 auto;
+        }
+
+        .shop-money {
+          margin-left: 0;
+          align-items: flex-start;
+        }
+
+        .pane-note {
+          margin-left: 0;
+        }
+
+        .dd-card {
+          padding: 0.8rem 0.9rem 1rem;
+        }
+
+        .controls-line,
+        .overlay-fine {
+          display: none;
+        }
+
+        .dd-hint {
+          font-size: 0.58rem;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .dd-banner {
+          transition-duration: 0.01ms;
+        }
+      }
+    </style>
+    <link rel="icon" href="../../../public/favicon.svg" type="image/svg+xml" />
+    <script src="../../utils/mobile-play.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="../../../index.html" class="logo">Foofire Games</a>
+        <nav class="nav-links">
+          <a href="../../../index.html">Home</a>
+          <a href="../../../games.html">Games</a>
+          <a href="../../../scores.html">Scores</a>
+          <a href="../../../disclaimer.html">Legal</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="page-header">
+        <h1>Deep Diver Aquarium</h1>
+        <p>
+          The ocean out the back is enormous, and people keep throwing things into it. Dive down,
+          pick up the trash, and scoop up whatever the sea is hiding — rings, crowns and one
+          suspiciously dry phone. Catch sea friends and coral on the way, swim back up, then fill
+          the tanks, put the best finds in the display case and open the little aquarium shop.
+          Visitors pay at the door, and the more there is to see, the more of them come.
+        </p>
+      </section>
+
+      <section class="dd-game" id="dd-game" aria-label="Deep Diver Aquarium">
+        <div class="dd-hud">
+          <div class="hud-stat">
+            <span class="hud-label">Coins</span>
+            <strong id="coin-count">0</strong>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">Visitors</span>
+            <strong id="visitor-count">0</strong>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">Takings</span>
+            <strong id="income-rate">0.0/s</strong>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">Haul</span>
+            <strong id="bag-count">0 / 8</strong>
+          </div>
+          <p class="dd-message" id="message" role="status" aria-live="polite">
+            Dive in and see what the ocean hid.
+          </p>
+          <div class="hud-actions">
+            <button class="ghost-button" id="shop-button" type="button">🐠 Aquarium</button>
+            <button class="ghost-button" id="surface-button" type="button" disabled>
+              ⬆ Surface
+            </button>
+            <button
+              class="icon-button"
+              id="fullscreen-button"
+              type="button"
+              aria-label="Play in full screen"
+              aria-pressed="false"
+            >
+              ⛶
+            </button>
+            <button
+              class="icon-button"
+              id="mute-button"
+              type="button"
+              aria-label="Mute sounds"
+              aria-pressed="false"
+            >
+              🔊
+            </button>
+          </div>
+        </div>
+
+        <div
+          id="game-container"
+          tabindex="0"
+          role="application"
+          aria-label="A big reef seen from above. Swim with WASD, the arrow keys, or by dragging on the water, and swim into things to pick them up."
+        >
+          <canvas id="ocean"></canvas>
+
+          <div class="dd-air" id="air-wrap">
+            <span class="dd-air-label">AIR</span>
+            <span class="dd-air-track"><span id="air-fill"></span></span>
+          </div>
+          <p class="dd-depth" id="depth-label">0 m deep</p>
+
+          <div class="dd-banner" id="banner" aria-hidden="true">
+            <strong id="banner-title">Gold Ring</strong>
+            <small id="banner-meta">worth 63 coins</small>
+          </div>
+
+          <p class="dd-hint" id="hint">
+            WASD / arrows swim · drag to steer · Space nets a friend · the deeper you go, the
+            better the loot
+          </p>
+
+          <div class="dd-shop" id="shop-view" hidden>
+            <header class="shop-topline">
+              <div>
+                <h2 class="shop-title">Reefside Aquarium</h2>
+                <p class="shop-sub" id="shop-sub">2 visitors a day · 0 appeal</p>
+              </div>
+              <div class="shop-money">
+                <span class="hud-label">Coins</span>
+                <strong id="shop-coins">0</strong>
+                <span id="shop-income">+0.0 a second</span>
+              </div>
+              <button class="ghost-button" id="dive-button" type="button">🤿 Dive in</button>
+              <button class="icon-button" id="shop-close" type="button" aria-label="Back to the water">
+                ✕
+              </button>
+            </header>
+
+            <nav class="shop-tabs" aria-label="Aquarium panels">
+              <button class="shop-tab" type="button" data-tab="counter" aria-selected="true">
+                🧺 Counter
+              </button>
+              <button class="shop-tab" type="button" data-tab="tanks" aria-selected="false">
+                🐠 Tanks
+              </button>
+              <button class="shop-tab" type="button" data-tab="display" aria-selected="false">
+                🏆 Display
+              </button>
+              <button class="shop-tab" type="button" data-tab="upgrades" aria-selected="false">
+                🛍️ Upgrades
+              </button>
+              <button class="shop-tab" type="button" data-tab="dex" aria-selected="false">
+                📖 Collection
+              </button>
+            </nav>
+
+            <div class="shop-body">
+              <section class="shop-pane" data-pane="counter">
+                <p class="pane-hint">
+                  Sell what you dragged up, or move the really good stuff into the display case
+                  by the door.
+                </p>
+                <div class="haul-list" id="haul-list" role="list"></div>
+                <p class="pane-empty" id="haul-empty">Nothing in the basket — dive back in.</p>
+                <div class="pane-footer">
+                  <button class="panel-button" id="sell-all-button" type="button">
+                    Sell everything
+                  </button>
+                  <span class="pane-note">Progress saves automatically in this browser.</span>
+                </div>
+              </section>
+
+              <section class="shop-pane" data-pane="tanks" hidden>
+                <p class="pane-hint">
+                  Every friend and every coral you place makes the aquarium more exciting, and
+                  visitors pay more at the door.
+                </p>
+                <canvas
+                  class="tanks-canvas"
+                  id="tanks-canvas"
+                  width="900"
+                  height="250"
+                  aria-hidden="true"
+                ></canvas>
+                <div class="tank-grid" id="tank-grid"></div>
+                <div class="add-bar" id="add-bar" hidden>
+                  <p class="add-title" id="add-title">Add to Tank 1</p>
+                  <div class="add-list" id="add-list"></div>
+                </div>
+                <div class="pane-footer">
+                  <button class="panel-button" id="sell-extras-button" type="button">
+                    Sell unplaced finds
+                  </button>
+                  <span class="pane-note"
+                    >Tap a friend in a tank to take them out again.</span
+                  >
+                </div>
+              </section>
+
+              <section class="shop-pane" data-pane="display" hidden>
+                <p class="pane-hint">
+                  Rare finds go in the glass case by the door. Every visitor stops to look, and
+                  you can always take one out and sell it.
+                </p>
+                <div class="case-frame">
+                  <div class="case-slots" id="case-slots"></div>
+                </div>
+                <h3 class="pane-heading">Ready to show off</h3>
+                <div class="case-picker" id="case-picker"></div>
+                <p class="pane-empty" id="case-empty" hidden>
+                  Find something rare and it can go in the case.
+                </p>
+              </section>
+
+              <section class="shop-pane" data-pane="upgrades" hidden>
+                <p class="pane-hint">
+                  Spend your coins on better gear for the water, and on more reasons for
+                  visitors to come inside.
+                </p>
+                <div class="shop-grid" id="upgrade-list"></div>
+              </section>
+
+              <section class="shop-pane" data-pane="dex" hidden>
+                <p class="pane-hint" id="dex-count">0 discoveries</p>
+                <div class="dex-grid" id="dex-grid"></div>
+              </section>
+            </div>
+          </div>
+
+          <div class="dd-overlay" id="overlay">
+            <div class="dd-card">
+              <p class="card-kicker">A very small aquarium with a very big ocean</p>
+              <h2 id="overlay-title">Deep Diver Aquarium</h2>
+              <p id="overlay-text">
+                Out the back, the reef drops away into deep blue water. There is treasure down
+                there, and an upsetting amount of rubbish. Bring up what you can carry, then turn
+                it into the best little aquarium on the pier.
+              </p>
+              <ul class="rules">
+                <li><span aria-hidden="true">🤿</span><span>Dive in, and swim until your air runs out.</span></li>
+                <li><span aria-hidden="true">🪙</span><span>Swim into finds to pick them up. The deeper you go, the better they get.</span></li>
+                <li><span aria-hidden="true">🐠</span><span>Sea friends and coral go straight into tanks for the visitors to see.</span></li>
+                <li><span aria-hidden="true">🏆</span><span>Really rare finds go in the display case by the door.</span></li>
+                <li><span aria-hidden="true">🎟️</span><span>Visitors pay at the door, all day, even while you dive.</span></li>
+              </ul>
+              <p class="controls-line">
+                Swim with <kbd>WASD</kbd> / <kbd>arrows</kbd>, or drag on the water.
+                <kbd>Space</kbd> nets a nearby friend. Surface with <kbd>E</kbd>.
+              </p>
+              <div class="dd-stats" id="overlay-stats"></div>
+              <button id="start-button" type="button">Dive in</button>
+              <p class="overlay-fine">No downloads. No accounts. Bring your own towel.</p>
+            </div>
+          </div>
+        </div>
+
+        <p class="game-tip" id="game-tip">
+          Collect trash and treasure in the water, catch sea friends and coral for the tanks,
+          show off rare finds in the display case, and buy upgrades so more visitors come in.
+        </p>
+
+        <a href="../../../games.html" class="back-link">&larr; Back to games</a>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        Foofire Games is a hobby project built for kids — free to play, with no ads and no
+        accounts.
+      </p>
+      <a href="../../../disclaimer.html">Legal disclaimer</a>
+    </footer>
+
+    <script type="module" src="game.js"></script>
+  </body>
+</html>

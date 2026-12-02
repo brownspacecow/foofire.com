@@ -1,0 +1,365 @@
+/* ------------------------------------------------------------------ *
+ * Deep Diver Aquarium — ocean content
+ * Everything hiding in the sea lives here: trash to clear up, treasure
+ * to sell, coral and sea creatures for the tanks, and the shop
+ * upgrades that turn a little aquarium into a very good day out.
+ * ------------------------------------------------------------------ */
+
+export const GAME_ID = 'deep-diver';
+
+export const STARTING_COINS = 30;
+
+/** The tank you open with, so the shop is never empty on day one. */
+export const STARTER_TANK = ['guppy'];
+
+export const RARITIES = {
+  trash: {
+    id: 'trash',
+    label: 'Trash',
+    weight: 44,
+    luckBoost: -0.34,
+    color: '#9fb0c0',
+  },
+  common: {
+    id: 'common',
+    label: 'Common',
+    weight: 30,
+    luckBoost: 0.06,
+    color: '#8ee6ff',
+  },
+  uncommon: {
+    id: 'uncommon',
+    label: 'Uncommon',
+    weight: 15,
+    luckBoost: 0.3,
+    color: '#7dffb0',
+  },
+  rare: {
+    id: 'rare',
+    label: 'Rare',
+    weight: 8,
+    luckBoost: 0.9,
+    color: '#c9a0ff',
+  },
+  legendary: {
+    id: 'legendary',
+    label: 'Legendary',
+    weight: 3,
+    luckBoost: 2.2,
+    color: '#ffd93d',
+  },
+};
+
+/** What a sea friend is worth to the tanks. Coral is a little quieter. */
+const CREATURE_APPEAL = { common: 2, uncommon: 5, rare: 12, legendary: 30 };
+const CORAL_APPEAL = { common: 2, uncommon: 4, rare: 8 };
+
+/** Display cases hold the really good finds, and everyone stops to look. */
+const DISPLAY_APPEAL = { rare: 18, legendary: 48 };
+
+/* id, name, emoji, kind, rarity, low value, high value, blurb */
+const FIND_ROWS = [
+  // ---------------------------------------------------------- the trash
+  ['plastic-bottle', 'Plastic Bottle', '🧴', 'trash', 'trash', 1, 3, 'Somebody’s picnic, now a very small flat for a fish.'],
+  ['rusty-can', 'Rusty Can', '🥫', 'trash', 'trash', 1, 3, 'It rolled down here in 1998 and stayed.'],
+  ['floating-bag', 'Floating Bag', '🛍️', 'trash', 'trash', 1, 2, 'It drifted for a thousand kilometres to be here.'],
+  ['sunken-boot', 'Sunken Boot', '🥾', 'trash', 'trash', 2, 4, 'One boot. The other one is still out there somewhere.'],
+  ['lost-tire', 'Lost Tire', '🛞', 'trash', 'trash', 2, 4, 'A crab has been living in it for years.'],
+  ['soggy-newspaper', 'Soggy Newspaper', '📰', 'trash', 'trash', 1, 2, 'The headline still says SUNNY.'],
+  ['straw-cup', 'Cup With Straw', '🥤', 'trash', 'trash', 1, 3, 'The straw is the only bit a fish can use.'],
+  ['single-sandal', 'Single Sandal', '🩴', 'trash', 'trash', 2, 4, 'Somebody hopped home barefoot.'],
+
+  // ------------------------------------------------------ common treasure
+  ['sea-glass', 'Sea Glass', '💠', 'treasure', 'common', 4, 9, 'The ocean sanded it round and blue.'],
+  ['barnacled-coin', 'Barnacled Coin', '🪙', 'treasure', 'common', 6, 12, 'It buys you absolutely nothing now.'],
+  ['silver-spoon', 'Silver Spoon', '🥄', 'treasure', 'common', 8, 16, 'Someone dropped it off a party boat.'],
+  ['brass-key', 'Brass Key', '🔑', 'treasure', 'common', 7, 14, 'Nobody knows what it opens. Still nice.'],
+  ['spiral-shell', 'Spiral Shell', '🐚', 'treasure', 'common', 5, 11, 'Hold it to your ear and the sea is in there.'],
+  ['message-bottle', 'Message Bottle', '🍾', 'treasure', 'common', 9, 18, 'The note just says “hi :)” in very good handwriting.'],
+
+  // ---------------------------------------------------- uncommon treasure
+  ['gold-ring', 'Gold Ring', '💍', 'treasure', 'uncommon', 40, 85, 'Somebody is going to be very happy about this.'],
+  ['pearl-string', 'String of Pearls', '📿', 'treasure', 'uncommon', 55, 115, 'Still tied, still pearly, still lost.'],
+  ['pocket-watch', 'Pocket Watch', '⌚', 'treasure', 'uncommon', 60, 130, 'It stopped at 4:20. On a Tuesday, probably.'],
+  ['little-idol', 'Little Idol', '🗿', 'treasure', 'uncommon', 50, 105, 'It hums quietly when you pick it up.'],
+  ['fish-fossil', 'Fish Fossil', '🦴', 'treasure', 'uncommon', 45, 95, 'This fish was having a much worse day than you.'],
+  ['music-box', 'Sunken Music Box', '🎶', 'treasure', 'uncommon', 65, 140, 'It still plays three notes of something lovely.'],
+
+  // -------------------------------------------------------- rare treasure
+  ['diamond-ring', 'Diamond Ring', '💎', 'treasure', 'rare', 260, 520, 'It sparkles even in the deep, where there is no light.'],
+  ['tiny-crown', 'Tiny Crown', '👑', 'treasure', 'rare', 320, 640, 'A king of somewhere small, probably a crab.'],
+  ['huge-emerald', 'Huge Emerald', '💚', 'treasure', 'rare', 300, 610, 'Green enough to glow through the whole case.'],
+  ['deep-sapphire', 'Deep Sapphire', '🔷', 'treasure', 'rare', 280, 560, 'It is the exact colour of the water down here.'],
+  ['captains-compass', 'Captain’s Compass', '🧭', 'treasure', 'rare', 300, 650, 'It points straight down. Not useful. Very pretty.'],
+  ['treasure-map', 'Waterlogged Map', '🗺️', 'treasure', 'rare', 240, 480, 'X marks the spot. The spot is now underwater.'],
+
+  // --------------------------------------------------- legendary treasure
+  ['heart-of-the-ocean', 'Heart of the Ocean', '💗', 'treasure', 'legendary', 1400, 3200, 'The big blue stone from the very last scene.'],
+  ['captains-chest', 'Captain’s Chest', '🧰', 'treasure', 'legendary', 1100, 2600, 'The lock rusted shut. Bring the whole chest up.'],
+  ['golden-anchor', 'Golden Anchor', '⚓', 'treasure', 'legendary', 1600, 3600, 'It held a ship. Now it holds a place in the case.'],
+  ['old-phone', 'Phone From 2009', '📱', 'treasure', 'legendary', 900, 2000, 'Still at 41%. Somebody is still texting it.'],
+  ['time-capsule', 'Time Capsule', '📦', 'treasure', 'legendary', 1000, 2400, 'Sealed until 2098. Sorry, opening it anyway.'],
+
+  // ---------------------------------------------------------- the coral
+  ['sea-fan', 'Sea Fan', '🌿', 'coral', 'common', 6, 14, 'It waves in the current like it is saying hello.'],
+  ['tube-sponge', 'Tube Sponge', '🧽', 'coral', 'common', 5, 12, 'A small blue tube with big opinions.'],
+  ['kelp-sprig', 'Kelp Sprig', '🌾', 'coral', 'common', 4, 10, 'It grows about a metre a day. Show-off.'],
+  ['brain-coral', 'Brain Coral', '🧠', 'coral', 'uncommon', 30, 70, 'It looks like it is thinking very hard.'],
+  ['pink-anemone', 'Pink Anemone', '🌺', 'coral', 'uncommon', 30, 65, 'Clownfish move in within a week.'],
+  ['glow-coral', 'Glow Coral', '🪸', 'coral', 'uncommon', 40, 90, 'It glows a little at night, all by itself.'],
+  ['star-coral', 'Star Coral', '⭐', 'coral', 'rare', 180, 400, 'Every arm has a tiny arm of its own.'],
+  ['bubble-coral', 'Bubble Coral', '🫧', 'coral', 'rare', 160, 360, 'It is full of bubbles and it is not sorry.'],
+];
+
+export const FINDS = FIND_ROWS.map(([id, name, emoji, kind, rarity, min, max, blurb]) => {
+  const displayable = kind !== 'coral' && (rarity === 'rare' || rarity === 'legendary');
+  return {
+    id,
+    name,
+    emoji,
+    kind,
+    rarity,
+    min,
+    max,
+    blurb,
+    rarityLabel: RARITIES[rarity].label,
+    color: RARITIES[rarity].color,
+    displayable,
+    placeable: kind === 'coral',
+    appeal: displayable
+      ? DISPLAY_APPEAL[rarity] || 0
+      : kind === 'coral'
+        ? CORAL_APPEAL[rarity] || 0
+        : 0,
+  };
+});
+
+/* id, name, emoji, rarity, low value, high value, blurb */
+const CREATURE_ROWS = [
+  ['guppy', 'Guppy', '🐟', 'common', 10, 20, 'The friendliest fish in the whole ocean.'],
+  ['clownfish', 'Clownfish', '🐠', 'common', 12, 24, 'Hides in anemones and waves at visitors.'],
+  ['rock-crab', 'Rock Crab', '🦀', 'common', 10, 22, 'Walks sideways. On purpose.'],
+  ['cleaner-shrimp', 'Cleaner Shrimp', '🦐', 'common', 12, 26, 'Tidies the other fish for free.'],
+  ['sea-snail', 'Sea Snail', '🐌', 'common', 8, 18, 'Slow, shiny and extremely relaxed.'],
+
+  ['starfish', 'Starfish', '⭐', 'uncommon', 35, 70, 'It can grow a whole new arm if it loses one.'],
+  ['moon-jelly', 'Moon Jelly', '🪼', 'uncommon', 38, 76, 'It glows softly and has no bones at all.'],
+  ['pufferfish', 'Pufferfish', '🐡', 'uncommon', 40, 80, 'It puffs up whenever somebody takes a photo.'],
+  ['blue-lobster', 'Blue Lobster', '🦞', 'uncommon', 45, 90, 'One in two million, and he absolutely knows it.'],
+  ['reef-squid', 'Reef Squid', '🦑', 'uncommon', 42, 84, 'It changes colour when it gets excited.'],
+
+  ['sea-turtle', 'Sea Turtle', '🐢', 'rare', 120, 240, 'It has been swimming since the dinosaurs.'],
+  ['octopus', 'Octopus', '🐙', 'rare', 130, 260, 'It can open a jar. It will open a jar.'],
+  ['harbour-seal', 'Harbour Seal', '🦭', 'rare', 140, 280, 'It does laps along the glass and steals the show.'],
+  ['sea-otter', 'Sea Otter', '🦦', 'rare', 150, 300, 'It floats on its back and holds hands with a friend.'],
+  ['dolphin', 'Dolphin', '🐬', 'rare', 160, 320, 'It follows the visitors from one end of the tank to the other.'],
+
+  ['manatee', 'Manatee', '🐋', 'legendary', 420, 900, 'The gentlest giant in the ocean. Loves a good lettuce.'],
+  ['baby-whale', 'Baby Whale', '🐳', 'legendary', 480, 1000, 'Enormous. Still growing. Very polite.'],
+  ['leafy-seadragon', 'Leafy Sea Dragon', '🐉', 'legendary', 400, 850, 'Looks like seaweed, swims like a small dragon.'],
+  ['axolotl', 'Axolotl', '🦎', 'legendary', 380, 820, 'Smiles at everyone. It never stops smiling.'],
+  ['giant-clam', 'Giant Clam', '🦪', 'legendary', 420, 880, 'Opens up once a day just to say hello.'],
+];
+
+export const CREATURES = CREATURE_ROWS.map(([id, name, emoji, rarity, min, max, blurb]) => ({
+  id,
+  name,
+  emoji,
+  kind: 'creature',
+  rarity,
+  min,
+  max,
+  blurb,
+  rarityLabel: RARITIES[rarity].label,
+  color: RARITIES[rarity].color,
+  displayable: false,
+  placeable: true,
+  appeal: CREATURE_APPEAL[rarity] || 0,
+}));
+
+/* Coral was mapped above; give it its tank appeal too. */
+export const CORAL = FINDS.filter((item) => item.kind === 'coral');
+export const PLACEABLES = [...CREATURES, ...CORAL];
+export const DISPLAYABLES = FINDS.filter((item) => item.displayable);
+
+const ITEM_BY_ID = new Map([...FINDS, ...CREATURES].map((item) => [item.id, item]));
+
+export const itemById = (id) => ITEM_BY_ID.get(id) || null;
+
+export const TOTAL_DISCOVERIES = FINDS.length + CREATURES.length;
+
+/** Rarity weights for one luck bonus, normalised into a 0..1 table. */
+export function rarityTable(luckBonus = 0) {
+  const entries = Object.values(RARITIES).map((rarity) => ({
+    rarity,
+    weight: Math.max(0.02, rarity.weight * (1 + rarity.luckBoost * luckBonus)),
+  }));
+  const total = entries.reduce((sum, entry) => sum + entry.weight, 0) || 1;
+  return entries.map((entry) => ({ ...entry, chance: entry.weight / total }));
+}
+
+/** Pick a rarity tier. `allowTrash` is false for things that live. */
+export function rollRarity(luckBonus = 0, random = Math.random, allowTrash = true) {
+  const table = rarityTable(luckBonus).filter((entry) => allowTrash || entry.rarity.id !== 'trash');
+  const total = table.reduce((sum, entry) => sum + entry.chance, 0) || 1;
+  let roll = random() * total;
+  for (const entry of table) {
+    roll -= entry.chance;
+    if (roll <= 0) return entry.rarity.id;
+  }
+  return table[table.length - 1].rarity.id;
+}
+
+/** A whole coin value inside the item's range. */
+export function rollValue(item, random = Math.random) {
+  if (!item) return 0;
+  const span = item.max - item.min + 1;
+  return item.min + Math.floor(random() * span);
+}
+
+/** A piece of trash or treasure, with the value of this particular find. */
+export function rollFind(luckBonus = 0, random = Math.random) {
+  const rarity = rollRarity(luckBonus, random, true);
+  const pool = FINDS.filter((item) => item.rarity === rarity);
+  if (!pool.length) return null;
+  const item = pool[Math.floor(random() * pool.length)];
+  return { item, value: rollValue(item, random) };
+}
+
+/** A sea friend. Nothing that lives counts as trash. */
+export function rollCreature(luckBonus = 0, random = Math.random) {
+  const rarity = rollRarity(luckBonus, random, false);
+  const pool = CREATURES.filter((item) => item.rarity === rarity);
+  if (!pool.length) return null;
+  return pool[Math.floor(random() * pool.length)];
+}
+
+/* ------------------------------------------------------- shop upgrades */
+
+export const UPGRADES = [
+  {
+    id: 'fins',
+    name: 'Flippers',
+    emoji: '🤿',
+    max: 5,
+    costs: [40, 120, 320, 800, 1600],
+    blurb: 'Swim faster so the quick friends stop getting away.',
+    effect: (level) => `${swimSpeed(level)} swim speed`,
+  },
+  {
+    id: 'air',
+    name: 'Air Tank',
+    emoji: '🫧',
+    max: 5,
+    costs: [50, 160, 420, 1000, 2200],
+    blurb: 'More air means longer dives and deeper water.',
+    effect: (level) => `${airSeconds(level)} seconds of air`,
+  },
+  {
+    id: 'bag',
+    name: 'Dive Bag',
+    emoji: '🎒',
+    max: 4,
+    costs: [35, 110, 300, 700],
+    blurb: 'Carry more finds before you have to swim back up.',
+    effect: (level) => `${bagSize(level)} finds per dive`,
+  },
+  {
+    id: 'luck',
+    name: 'Lucky Charm',
+    emoji: '🍀',
+    max: 5,
+    costs: [60, 200, 550, 1300, 2800],
+    blurb: 'Better odds of the good stuff, even in shallow water.',
+    effect: (level) => `Rarity luck ${level === 0 ? 'normal' : `+${level * 20}%`}`,
+  },
+  {
+    id: 'net',
+    name: 'Butterfly Net',
+    emoji: '🥅',
+    max: 4,
+    costs: [70, 240, 700, 1500],
+    blurb: 'Scoop up sea friends from further away.',
+    effect: (level) => `${catchRadius(level)} cm net`,
+  },
+  {
+    id: 'tanks',
+    name: 'Fish Tanks',
+    emoji: '🐠',
+    max: 4,
+    costs: [150, 500, 1400, 3200],
+    blurb: 'Build another tank on the wall for another friend.',
+    effect: (level) => `${tankCount(level)} tanks on the wall`,
+  },
+  {
+    id: 'tankSize',
+    name: 'Bigger Tanks',
+    emoji: '🐳',
+    max: 2,
+    costs: [180, 700],
+    blurb: 'Stretch every tank so more friends fit inside.',
+    effect: (level) => `${tankSlots(level)} spots per tank`,
+  },
+  {
+    id: 'display',
+    name: 'Display Case',
+    emoji: '🏆',
+    max: 3,
+    costs: [180, 600, 1800],
+    blurb: 'Another glass shelf for the really rare finds.',
+    effect: (level) => `${displaySlots(level)} display shelves`,
+  },
+  {
+    id: 'lights',
+    name: 'Reef Lights',
+    emoji: '💡',
+    max: 4,
+    costs: [90, 280, 750, 1700],
+    blurb: 'Soft lights make every tank look its very best.',
+    effect: (level) => `Appeal +${level * 6}%`,
+  },
+  {
+    id: 'sign',
+    name: 'Neon Sign',
+    emoji: '🪧',
+    max: 4,
+    costs: [90, 260, 700, 1600],
+    blurb: 'A big glowing sign brings more people off the street.',
+    effect: (level) => `Visitors +${level * 10}%`,
+  },
+  {
+    id: 'ticket',
+    name: 'Ticket Price',
+    emoji: '🎟️',
+    max: 4,
+    costs: [100, 350, 900, 2000],
+    blurb: 'Ask a little more at the door. Everyone still comes.',
+    effect: (level) => `${1 + level} coins a ticket`,
+  },
+  {
+    id: 'snacks',
+    name: 'Snack Bar',
+    emoji: '🍿',
+    max: 3,
+    costs: [200, 650, 1600],
+    blurb: 'Popcorn and juice by the exit, earning all day long.',
+    effect: (level) => `+${(level * 0.3).toFixed(1)} coins a second`,
+  },
+];
+
+export const UPGRADE_BY_ID = new Map(UPGRADES.map((upgrade) => [upgrade.id, upgrade]));
+
+/** Cost of the next level, or null when that track is maxed out. */
+export function upgradeCost(upgrade, level) {
+  return level >= upgrade.max ? null : upgrade.costs[level];
+}
+
+/* ------------------------------------------------------ balance helpers */
+
+export const bagSize = (level) => 8 + level * 3;
+export const airSeconds = (level) => 45 + level * 15;
+export const swimSpeed = (level) => 220 + level * 32;
+export const catchRadius = (level) => 30 + level * 9;
+export const tankSlots = (level) => 4 + level * 3;
+export const tankCount = (level) => 1 + level;
+export const displaySlots = (level) => 1 + level;
