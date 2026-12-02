@@ -1484,7 +1484,7 @@ let perfLong = 0;
 let slowWindows = 0;
 let fastWindows = 0;
 let adaptWait = 0;
-let justSteppedUp = false;
+let upSettleWindows = -1;
 const RENDER_STEP = 0.35;
 const RENDER_FLOOR = 1.3;
 const nativeRenderDpr = () => Math.min(window.devicePixelRatio || 1, 2);
@@ -3402,9 +3402,11 @@ function frame(now) {
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
 
-  /* Judge the last ~45 frames: how fast they arrived, and how many missed
-     their slot. Two bad windows step the scale down, three clean ones step
-     it back up. Anything in between holds, which is the hysteresis. */
+  /* Judge the last ~45 frames by how many missed their slot and how fast
+     they arrived. Wide dead band: two bad windows step the scale down, four
+     spotless ones step it back up, everything between holds. A notch that
+     fails within a few seconds of being climbed into becomes the session's
+     ceiling; a stall much later is just a stall and may recover. */
   perfClock += dt;
   perfFrames += 1;
   if (dt > 0.021) perfLong += 1;
@@ -3416,35 +3418,35 @@ function frame(now) {
     perfFrames = 0;
     perfLong = 0;
     adaptWait = Math.max(0, adaptWait - span);
+    if (upSettleWindows >= 0) upSettleWindows += 1;
 
-    const struggling = average > 0.019 || longRatio > 0.08;
-    const headroom = average < 0.0182 && longRatio <= 0.04;
+    const struggling = longRatio > 0.1 || average > 0.021;
+    const spotless = longRatio <= 0.02 && average < 0.0186;
 
     if (struggling) {
       fastWindows = 0;
       slowWindows += 1;
       if (slowWindows >= 2 && renderDpr > RENDER_FLOOR + 0.01) {
-        /* A notch we just climbed into that does not hold is the ceiling. */
-        if (justSteppedUp) {
+        if (upSettleWindows >= 0 && upSettleWindows < 6) {
           renderCeiling = Math.max(RENDER_FLOOR, renderDpr - RENDER_STEP);
         }
         renderDpr = Math.max(RENDER_FLOOR, renderDpr - RENDER_STEP);
         slowWindows = 0;
-        justSteppedUp = false;
+        upSettleWindows = -1;
         adaptWait = 2;
         resizeOcean();
       }
-    } else if (headroom) {
+    } else if (spotless) {
       slowWindows = 0;
       fastWindows += 1;
       if (
-        fastWindows >= 3 &&
+        fastWindows >= 4 &&
         adaptWait <= 0 &&
         renderDpr < renderCeiling - 0.01
       ) {
         renderDpr = Math.min(renderCeiling, renderDpr + RENDER_STEP);
         fastWindows = 0;
-        justSteppedUp = true;
+        upSettleWindows = 0;
         adaptWait = 1.5;
         resizeOcean();
       }
