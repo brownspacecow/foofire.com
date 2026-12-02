@@ -972,7 +972,8 @@ function depthLuck(depth) {
 
 function spawnFind() {
   for (let attempt = 0; attempt < 6; attempt += 1) {
-    const y = 240 + Math.pow(Math.random(), 0.7) * (WORLD.h - 460);
+    /* The surface is picked over: the good water is further down. */
+    const y = 260 + Math.pow(Math.random(), 0.5) * (WORLD.h - 480);
     const luckBonus = levelOf('luck') * 0.28 + depthLuck(depthBonus(y));
     const roll = rollFind(luckBonus);
     if (!roll) continue;
