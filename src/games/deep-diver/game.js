@@ -1008,7 +1008,7 @@ function spawnFriend() {
       vy: rand(-1, 1),
       phase: rand(0, TAU),
       speed,
-      fleeSpeed: speed * 2.1,
+      fleeSpeed: speed * 1.7,
     });
     return;
   }
