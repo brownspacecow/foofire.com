@@ -142,7 +142,7 @@ const FLOOR_Y = WORLD.h - 330;
 const SURFACE_RANGE = 320;
 /* A deeper reef needs more of everything down it to still feel alive. */
 const FIND_TARGET = 220;
-const CREATURE_TARGET = 64;
+const CREATURE_TARGET = 90;
 
 // ------------------------------------------------------------------ sound
 const sound = (() => {

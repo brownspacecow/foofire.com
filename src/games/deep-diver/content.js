@@ -361,7 +361,7 @@ export const bagSize = (level) => 10 + level * 3;
 export const airSeconds = (level) => 20 + level * 17;
 export const swimSpeed = (level) => 220 + level * 32;
 /* The net should feel like the upgrade that finally makes friends catchable. */
-export const catchRadius = (level) => 34 + level * 14;
+export const catchRadius = (level) => 40 + level * 18;
 export const tankSlots = (level) => 4 + level * 3;
 export const tankCount = (level) => 1 + level;
 export const displaySlots = (level) => 1 + level;
