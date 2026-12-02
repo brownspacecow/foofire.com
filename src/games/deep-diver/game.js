@@ -126,6 +126,8 @@ const shopPanes = [...document.querySelectorAll('.shop-pane')];
 const haulList = document.querySelector('#haul-list');
 const haulEmpty = document.querySelector('#haul-empty');
 const sellAllButton = document.querySelector('#sell-all-button');
+const counterFooter = document.querySelector('.shop-pane[data-pane="counter"] .pane-footer');
+const addClose = document.querySelector('#add-close');
 const sellExtrasButton = document.querySelector('#sell-extras-button');
 const tankGrid = document.querySelector('#tank-grid');
 const addBar = document.querySelector('#add-bar');
@@ -2216,6 +2218,10 @@ function selectTab(tab) {
   shopPanes.forEach((pane) => {
     pane.hidden = pane.dataset.pane !== tab;
   });
+  /* Every tab opens at its top: the scroller is shared, so the old tab's
+     position used to leave the next one scrolled into the middle. */
+  const shopScroller = shopView && shopView.querySelector('.shop-body');
+  if (shopScroller) shopScroller.scrollTop = 0;
   if (tab === 'tanks') {
     state.selectedTank = state.selectedTank != null ? state.selectedTank : 0;
     renderTanks();
@@ -2229,9 +2235,13 @@ function renderHud() {
   setText(coinCount, formatCoins(state.coins));
   setText(visitorCount, String(stats.visitors));
   setText(incomeRate, `${stats.perSecond.toFixed(1)}/s`);
+  /* In the shop the basket is the haul waiting to be sold, which can be
+     larger than one dive's bag; the capacity only belongs on a dive. */
   setText(
     bagCount,
-    `${dive.active ? dive.bag : state.haul.length} / ${bagSize(levelOf('bag'))}`
+    dive.active
+      ? `${dive.bag} / ${bagSize(levelOf('bag'))}`
+      : String(state.haul.length)
   );
   renderGoals();
   setText(shopCoins, formatCoins(state.coins));
@@ -2321,6 +2331,9 @@ function renderCounter() {
 
   haulEmpty.hidden = state.haul.length > 0;
   sellAllButton.disabled = state.haul.length === 0;
+  /* An empty basket has nothing to sell, and a dead bar floating over the
+     blank pane looked like a broken panel. */
+  if (counterFooter) counterFooter.hidden = state.haul.length === 0;
 }
 
 function renderTanks() {
@@ -2392,6 +2405,8 @@ function renderTanks() {
   if (sellExtrasButton) sellExtrasButton.disabled = state.collection.length === 0;
 }
 
+let addBarVisible = false;
+
 function renderAddBar() {
   if (!addBar) return;
   const index = state.selectedTank;
@@ -2399,10 +2414,20 @@ function renderAddBar() {
 
   if (!tank) {
     addBar.hidden = true;
+    addBarVisible = false;
     return;
   }
 
+  /* Opening the list from a slot deep in the pane used to leave the chips
+     below the fold, so the pane jumps to the list instead. */
+  const justOpened = !addBarVisible;
   addBar.hidden = false;
+  addBarVisible = true;
+  if (justOpened) {
+    /* Start, not centre: on a short phone the list is taller than the pane,
+       and the title and the close button must stay in view. */
+    requestAnimationFrame(() => addBar.scrollIntoView({ block: 'start' }));
+  }
   addTitle.textContent = `Add to Tank ${index + 1} · ${tank.length} / ${tankSlots(
     levelOf('tankSize')
   )}`;
@@ -2925,6 +2950,14 @@ shopTabs.forEach((button) => {
 });
 
 sellAllButton.addEventListener('click', sellAllHaul);
+if (addClose) {
+  addClose.addEventListener('click', () => {
+    state.selectedTank = null;
+    sound.ui();
+    renderTanks();
+    saveSoon();
+  });
+}
 if (sellExtrasButton) sellExtrasButton.addEventListener('click', sellExtras);
 
 window.addEventListener('resize', () => {
