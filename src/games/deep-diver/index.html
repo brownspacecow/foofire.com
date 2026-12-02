@@ -1376,6 +1376,9 @@
         .shop-pane[data-pane="counter"]:not([hidden]) {
           display: flex;
           flex-direction: column;
+          /* Fill the pane so the sell bar docks at the bottom even when the
+             basket is short; on a tall phone it used to float mid-shop. */
+          min-height: 100%;
         }
 
         .shop-pane[data-pane="counter"] .pane-hint {
@@ -1397,6 +1400,7 @@
 
         .shop-pane[data-pane="counter"] .pane-footer {
           order: 5;
+          margin-top: auto;
         }
 
         .dex-grid {

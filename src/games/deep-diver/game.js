@@ -985,7 +985,17 @@ function checkGoals() {
     const track = trackById(goal.track);
     state.coins += goal.reward;
     state.goalsDone += 1;
-    const next = GOAL_TRACKS[(GOAL_TRACKS.indexOf(track) + state.goalsDone + 1) % GOAL_TRACKS.length];
+    /* Rotate onto a track the dive log is not already showing. */
+    const active = new Set(state.goals.filter((_, i) => i !== index).map((entry) => entry.track));
+    const start = (GOAL_TRACKS.indexOf(track) + state.goalsDone + 1) % GOAL_TRACKS.length;
+    let next = GOAL_TRACKS[start];
+    for (let step = 0; step < GOAL_TRACKS.length; step += 1) {
+      const candidate = GOAL_TRACKS[(start + step) % GOAL_TRACKS.length];
+      if (!active.has(candidate.id)) {
+        next = candidate;
+        break;
+      }
+    }
     state.goals[index] = {
       track: next.id,
       n: Math.round(goal.n * 1.5) + 2,
@@ -1192,7 +1202,25 @@ function loadGame() {
           return { track: track.id, n: clamp(n, 1, 99_999), reward: Number.isFinite(reward) ? clamp(reward, 1, 99_999) : track.reward };
         })
         .filter(Boolean);
-      if (loaded.length) state.goals = loaded;
+      if (loaded.length) {
+        /* Older saves could log the same track twice; give the spare row a
+           track the log is not already showing. */
+        const present = new Set(loaded.map((goal) => goal.track));
+        const used = new Set();
+        state.goals = loaded
+          .map((goal) => {
+            if (!used.has(goal.track)) {
+              used.add(goal.track);
+              return goal;
+            }
+            const spare = GOAL_TRACKS.find((track) => !present.has(track.id));
+            if (!spare) return null;
+            present.add(spare.id);
+            used.add(spare.id);
+            return { track: spare.id, n: goal.n, reward: goal.reward };
+          })
+          .filter(Boolean);
+      }
     }
     if (Number.isFinite(Number(data.goalsDone))) state.goalsDone = clamp(Math.round(Number(data.goalsDone)), 0, 99_999);
 
