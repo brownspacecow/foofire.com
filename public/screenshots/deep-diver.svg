@@ -1,26 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-label="A diver swimming over a sandy reef with a treasure chest, a gold ring and sea friends, beside three glowing aquarium tanks full of fish">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-label="A diver swimming through dark water over a black reef, with a treasure chest and a ring barely lit, two dim aquarium tanks, and eyes watching from the murk">
   <defs>
     <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#3aa9dd"/>
-      <stop offset="46%" stop-color="#15639a"/>
-      <stop offset="100%" stop-color="#062038"/>
+      <stop offset="0%" stop-color="#16323a"/>
+      <stop offset="46%" stop-color="#0a1c24"/>
+      <stop offset="100%" stop-color="#010305"/>
     </linearGradient>
     <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#e3c993"/>
-      <stop offset="100%" stop-color="#b98f5e"/>
+      <stop offset="0%" stop-color="#34392f"/>
+      <stop offset="100%" stop-color="#1c211a"/>
     </linearGradient>
     <linearGradient id="tank" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#2f93c6"/>
-      <stop offset="100%" stop-color="#0b3352"/>
+      <stop offset="0%" stop-color="#1d4a4a"/>
+      <stop offset="100%" stop-color="#05181c"/>
     </linearGradient>
     <radialGradient id="gold" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#fff3b0"/>
-      <stop offset="60%" stop-color="#ffd93d"/>
-      <stop offset="100%" stop-color="#c98a1a"/>
+      <stop offset="0%" stop-color="#d8c98a"/>
+      <stop offset="60%" stop-color="#b98f2a"/>
+      <stop offset="100%" stop-color="#6f4c10"/>
+    </radialGradient>
+    <radialGradient id="night" cx="46%" cy="42%" r="72%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="55%" stop-color="#000000" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.82"/>
     </radialGradient>
     <radialGradient id="ray" cx="50%" cy="0%" r="80%">
-      <stop offset="0%" stop-color="#d8f6ff" stop-opacity="0.5"/>
-      <stop offset="100%" stop-color="#d8f6ff" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#bfe6cf" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#bfe6cf" stop-opacity="0"/>
     </radialGradient>
   </defs>
 
@@ -32,7 +37,7 @@
   </g>
 
   <path d="M0 560 Q 200 520 420 556 T 820 548 T 1200 566 L1200 675 L0 675 Z" fill="url(#sand)"/>
-  <g stroke="#8f6a3f" stroke-width="4" fill="none" opacity="0.55">
+  <g stroke="#2a2f26" stroke-width="4" fill="none" opacity="0.55">
     <path d="M60 612 q 40 -14 84 0"/>
     <path d="M220 640 q 46 -14 92 0"/>
     <path d="M470 604 q 40 -12 82 0"/>
@@ -40,45 +45,45 @@
   </g>
 
   <g>
-    <path d="M120 560 q -14 -70 6 -118" stroke="#2c7a63" stroke-width="12" fill="none" stroke-linecap="round"/>
-    <path d="M146 560 q 12 -54 40 -86" stroke="#1f6b5a" stroke-width="10" fill="none" stroke-linecap="round"/>
-    <path d="M96 566 q -22 -44 -42 -62" stroke="#2c7a63" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <path d="M120 560 q -14 -70 6 -118" stroke="#173b33" stroke-width="12" fill="none" stroke-linecap="round"/>
+    <path d="M146 560 q 12 -54 40 -86" stroke="#1e4a3e" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M96 566 q -22 -44 -42 -62" stroke="#173b33" stroke-width="9" fill="none" stroke-linecap="round"/>
   </g>
   <g>
-    <ellipse cx="1010" cy="596" rx="66" ry="30" fill="#31434f"/>
-    <ellipse cx="1002" cy="584" rx="44" ry="16" fill="#3d5a66" opacity="0.7"/>
-    <ellipse cx="330" cy="610" rx="40" ry="18" fill="#3c4a52"/>
+    <ellipse cx="1010" cy="596" rx="66" ry="30" fill="#162024"/>
+    <ellipse cx="1002" cy="584" rx="44" ry="16" fill="#1b2a2a" opacity="0.7"/>
+    <ellipse cx="330" cy="610" rx="40" ry="18" fill="#1a2529"/>
   </g>
 
   <g transform="translate(560 560)">
-    <rect x="-56" y="-58" width="112" height="58" rx="8" fill="#7a4a26"/>
-    <path d="M-56 -58 q 56 -76 112 0" fill="#8f5a30"/>
-    <rect x="-58" y="-30" width="116" height="10" fill="#c9a24a"/>
+    <rect x="-56" y="-58" width="112" height="58" rx="8" fill="#3a2a1c"/>
+    <path d="M-56 -58 q 56 -76 112 0" fill="#452f1e"/>
+    <rect x="-58" y="-30" width="116" height="10" fill="#6f5a2a"/>
     <rect x="-12" y="-34" width="24" height="20" rx="4" fill="url(#gold)"/>
-    <circle cx="0" cy="-24" r="4" fill="#7a5210"/>
+    <circle cx="0" cy="-24" r="4" fill="#2a1c08"/>
   </g>
   <g transform="translate(712 584)">
     <circle r="24" fill="url(#gold)"/>
-    <circle r="13" fill="#15639a"/>
-    <circle cx="-6" cy="-9" r="5" fill="#fff8e7" opacity="0.85"/>
+    <circle r="13" fill="#0a1c24"/>
+    <circle cx="-6" cy="-9" r="5" fill="#d6d2c0" opacity="0.85"/>
   </g>
-  <g fill="#ffd93d" opacity="0.9">
+  <g fill="#7c8f74" opacity="0.9">
     <path d="M432 528 l 8 18 20 2 -15 13 4 20 -17 -10 -17 10 4 -20 -15 -13 20 -2 z"/>
     <path d="M672 500 l 5 11 12 1 -9 8 3 12 -11 -6 -11 6 3 -12 -9 -8 12 -1 z" opacity="0.8"/>
   </g>
 
   <g transform="translate(300 300) rotate(-12)">
-    <path d="M-44 0 l -52 -26 l -10 26 l 52 26 z" fill="#ffd93d"/>
-    <path d="M-44 12 l -52 30 l -8 -24 l 50 -30 z" fill="#ffd93d"/>
-    <ellipse cx="0" cy="0" rx="64" ry="34" fill="#ff8a00"/>
+    <path d="M-44 0 l -52 -26 l -10 26 l 52 26 z" fill="#7c8f74"/>
+    <path d="M-44 12 l -52 30 l -8 -24 l 50 -30 z" fill="#7c8f74"/>
+    <ellipse cx="0" cy="0" rx="64" ry="34" fill="#8f3a2c"/>
     <ellipse cx="-26" cy="0" rx="14" ry="28" fill="#2ec4ff"/>
-    <rect x="-64" y="-46" width="52" height="30" rx="14" fill="#b9c6d4"/>
-    <circle cx="54" cy="-4" r="30" fill="#ffd9b0"/>
-    <circle cx="64" cy="-8" r="20" fill="#bfe9ff"/>
-    <circle cx="64" cy="-8" r="20" fill="none" stroke="#fff8e7" stroke-width="7"/>
-    <path d="M62 -30 q 26 -20 24 -44" stroke="#ffd93d" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <rect x="-64" y="-46" width="52" height="30" rx="14" fill="#6d7b78"/>
+    <circle cx="54" cy="-4" r="30" fill="#c2a88f"/>
+    <circle cx="64" cy="-8" r="20" fill="#b4dcd2"/>
+    <circle cx="64" cy="-8" r="20" fill="none" stroke="#d6d2c0" stroke-width="7"/>
+    <path d="M62 -30 q 26 -20 24 -44" stroke="#7c8f74" stroke-width="9" fill="none" stroke-linecap="round"/>
   </g>
-  <g fill="none" stroke="#dff6ff" stroke-width="5" opacity="0.75">
+  <g fill="none" stroke="#7f9f96" stroke-width="5" opacity="0.75">
     <circle cx="370" cy="240" r="8"/>
     <circle cx="392" cy="214" r="6"/>
     <circle cx="406" cy="188" r="11"/>
@@ -86,7 +91,7 @@
     <circle cx="356" cy="206" r="4"/>
   </g>
 
-  <g font-size="46" font-family="'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif">
+  <g font-size="46" opacity="0.55" font-family="'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif">
     <text x="800" y="430">🐠</text>
     <text x="880" y="360">🐟</text>
     <text x="726" y="374">🐢</text>
@@ -98,8 +103,8 @@
 
   <g transform="translate(740 120)">
     <rect x="0" y="0" width="300" height="200" rx="12" fill="url(#tank)"/>
-    <path d="M0 178 q 150 -34 300 0 l0 22 l-300 0 z" fill="#e3c993"/>
-    <rect x="0" y="0" width="300" height="200" rx="12" fill="none" stroke="#bfe9ff" stroke-width="8" opacity="0.7"/>
+    <path d="M0 178 q 150 -34 300 0 l0 22 l-300 0 z" fill="#34392f"/>
+    <rect x="0" y="0" width="300" height="200" rx="12" fill="none" stroke="#b4dcd2" stroke-width="8" opacity="0.7"/>
     <g font-size="46" font-family="'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif">
       <text x="62" y="116">🐋</text>
       <text x="176" y="92">🐠</text>
@@ -110,17 +115,24 @@
   </g>
   <g transform="translate(1058 318)">
     <rect x="0" y="0" width="120" height="160" rx="10" fill="url(#tank)"/>
-    <rect x="0" y="0" width="120" height="160" rx="10" fill="none" stroke="#bfe9ff" stroke-width="6" opacity="0.65"/>
+    <rect x="0" y="0" width="120" height="160" rx="10" fill="none" stroke="#b4dcd2" stroke-width="6" opacity="0.65"/>
     <text x="26" y="96" font-size="52" font-family="'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif">🐟</text>
   </g>
 
   <g opacity="0.85">
-    <circle cx="140" cy="170" r="3" fill="#dff6ff"/>
-    <circle cx="520" cy="120" r="2" fill="#dff6ff"/>
-    <circle cx="900" cy="480" r="3" fill="#dff6ff"/>
-    <circle cx="1110" cy="560" r="2" fill="#dff6ff"/>
-    <circle cx="60" cy="420" r="2" fill="#dff6ff"/>
+    <circle cx="140" cy="170" r="3" fill="#7f9f96"/>
+    <circle cx="520" cy="120" r="2" fill="#7f9f96"/>
+    <circle cx="900" cy="480" r="3" fill="#7f9f96"/>
+    <circle cx="1110" cy="560" r="2" fill="#7f9f96"/>
+    <circle cx="60" cy="420" r="2" fill="#7f9f96"/>
   </g>
 
-  <rect width="1200" height="675" fill="none" stroke="#0a0518" stroke-width="16" opacity="0.55"/>
+  <rect width="1200" height="675" fill="url(#night)" opacity="0.9"/>
+  <g fill="#c3223a">
+    <circle cx="1116" cy="506" r="6"/>
+    <circle cx="1152" cy="512" r="6"/>
+    <circle cx="86" cy="592" r="5"/>
+    <circle cx="118" cy="596" r="5"/>
+  </g>
+  <rect width="1200" height="675" fill="none" stroke="#0a0518" stroke-width="16" opacity="0.7"/>
 </svg>

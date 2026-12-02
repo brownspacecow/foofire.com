@@ -229,10 +229,10 @@ export const games = [
 
   {
     id: 'deep-diver',
-    category: 'cozy',
+    category: 'adventure',
     title: 'Deep Diver Aquarium',
     description:
-      'Dive a very big reef for sunken treasure and an upsetting amount of rubbish. Catch sea friends and coral for the tanks, show off rare finds in the display case, then run a tiny aquarium where the visitors pay at the door.',
+      'The pier is closed and the water is black. Dive for treasure, rubbish and things that were better left down there, then keep a small aquarium lit so the visitors keep paying.',
     image: './public/screenshots/deep-diver.svg',
     path: './src/games/deep-diver/index.html',
     /** Tracks the collection, so its board shows progress, not a best. */

@@ -115,16 +115,35 @@ const CREATURE_TARGET = 24;
 const sound = (() => {
   let audio = null;
   let muted = false;
+  let ambience = null;
 
   const ensure = () => {
     if (muted) return null;
     if (!audio) {
       const Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) return null;
-      audio = new Ctx();
+      try {
+        audio = new Ctx();
+      } catch (error) {
+        /* Some browsers refuse audio outright; the game stays playable. */
+        return null;
+      }
     }
     if (audio.state === 'suspended') audio.resume();
     return audio;
+  };
+
+  /* Brown-ish noise for water and sudden sounds. */
+  const noiseBuffer = (ac, seconds) => {
+    const buffer = ac.createBuffer(1, Math.max(1, Math.ceil(ac.sampleRate * seconds)), ac.sampleRate);
+    const data = buffer.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < data.length; i += 1) {
+      const white = Math.random() * 2 - 1;
+      last = 0.985 * last + 0.015 * white;
+      data[i] = last * 4.2;
+    }
+    return buffer;
   };
 
   const tone = (freq, duration, options = {}) => {
@@ -136,54 +155,276 @@ const sound = (() => {
     const amp = ac.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, start);
-    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slide), start + duration);
+    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(24, slide), start + duration);
     amp.gain.setValueAtTime(0.0001, start);
-    amp.gain.exponentialRampToValueAtTime(gain, start + 0.008);
+    amp.gain.exponentialRampToValueAtTime(gain, start + 0.012);
     amp.gain.exponentialRampToValueAtTime(0.0001, start + duration);
     osc.connect(amp);
     amp.connect(ac.destination);
     osc.start(start);
-    osc.stop(start + duration + 0.04);
+    osc.stop(start + duration + 0.05);
+  };
+
+  const noise = (duration, options = {}) => {
+    const ac = ensure();
+    if (!ac) return;
+    const { gain = 0.03, type = 'bandpass', freq = 700, q = 1.1, delay = 0, sweep = null } = options;
+    const start = ac.currentTime + delay;
+    const src = ac.createBufferSource();
+    src.buffer = noiseBuffer(ac, duration + 0.15);
+    const filter = ac.createBiquadFilter();
+    filter.type = type;
+    filter.frequency.setValueAtTime(freq, start);
+    filter.Q.value = q;
+    if (sweep) filter.frequency.exponentialRampToValueAtTime(Math.max(60, sweep), start + duration);
+    const amp = ac.createGain();
+    amp.gain.setValueAtTime(0.0001, start);
+    amp.gain.exponentialRampToValueAtTime(gain, start + 0.03);
+    amp.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    src.connect(filter);
+    filter.connect(amp);
+    amp.connect(ac.destination);
+    src.start(start);
+    src.stop(start + duration + 0.1);
+  };
+
+  /* Ambience lives on its own bus so the whole soundscape can fade at once. */
+  const ambTone = (freq, duration, options = {}) => {
+    const ac = ensure();
+    if (!ac || !ambience) return;
+    const { type = 'sine', gain = 0.02, slide = null, delay = 0 } = options;
+    const start = ac.currentTime + delay;
+    const osc = ac.createOscillator();
+    const amp = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slide), start + duration);
+    amp.gain.setValueAtTime(0.0001, start);
+    amp.gain.exponentialRampToValueAtTime(gain, start + 0.05);
+    amp.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    osc.connect(amp);
+    amp.connect(ambience.bus);
+    osc.start(start);
+    osc.stop(start + duration + 0.1);
+  };
+
+  const ambNoise = (duration, options = {}) => {
+    const ac = ensure();
+    if (!ac || !ambience) return;
+    const { gain = 0.02, type = 'lowpass', freq = 500, q = 0.7, delay = 0, sweep = null } = options;
+    const start = ac.currentTime + delay;
+    const src = ac.createBufferSource();
+    src.buffer = noiseBuffer(ac, duration + 0.2);
+    const filter = ac.createBiquadFilter();
+    filter.type = type;
+    filter.frequency.setValueAtTime(freq, start);
+    filter.Q.value = q;
+    if (sweep) filter.frequency.exponentialRampToValueAtTime(Math.max(60, sweep), start + duration);
+    const amp = ac.createGain();
+    amp.gain.setValueAtTime(0.0001, start);
+    amp.gain.exponentialRampToValueAtTime(gain, start + duration * 0.4);
+    amp.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    src.connect(filter);
+    filter.connect(amp);
+    amp.connect(ambience.bus);
+    src.start(start);
+    src.stop(start + duration + 0.15);
+  };
+
+  const startAmbience = () => {
+    const ac = ensure();
+    if (!ac) return;
+    if (ambience) {
+      ambience.bus.gain.cancelScheduledValues(ac.currentTime);
+      ambience.bus.gain.setTargetAtTime(0.85, ac.currentTime, 1.4);
+      return;
+    }
+
+    const bus = ac.createGain();
+    bus.gain.value = 0.0001;
+    bus.connect(ac.destination);
+
+    const droneFilter = ac.createBiquadFilter();
+    droneFilter.type = 'lowpass';
+    droneFilter.frequency.value = 280;
+    droneFilter.Q.value = 2.4;
+    const droneGain = ac.createGain();
+    droneGain.gain.value = 0.085;
+    droneFilter.connect(droneGain);
+    droneGain.connect(bus);
+
+    const oscA = ac.createOscillator();
+    oscA.type = 'sine';
+    oscA.frequency.value = 43.65;
+    const oscB = ac.createOscillator();
+    oscB.type = 'sine';
+    oscB.frequency.value = 55;
+    oscB.detune.value = -11;
+    oscA.connect(droneFilter);
+    oscB.connect(droneFilter);
+    oscA.start();
+    oscB.start();
+
+    const wobble = ac.createOscillator();
+    wobble.frequency.value = 0.06;
+    const wobbleGain = ac.createGain();
+    wobbleGain.gain.value = 0.028;
+    wobble.connect(wobbleGain);
+    wobbleGain.connect(droneGain.gain);
+    wobble.start();
+
+    const water = ac.createBufferSource();
+    water.buffer = noiseBuffer(ac, 3);
+    water.loop = true;
+    const waterFilter = ac.createBiquadFilter();
+    waterFilter.type = 'lowpass';
+    waterFilter.frequency.value = 400;
+    const waterGain = ac.createGain();
+    waterGain.gain.value = 0.05;
+    water.connect(waterFilter);
+    waterFilter.connect(waterGain);
+    waterGain.connect(bus);
+    water.start();
+
+    const swell = ac.createOscillator();
+    swell.frequency.value = 0.045;
+    const swellGain = ac.createGain();
+    swellGain.gain.value = 0.026;
+    swell.connect(swellGain);
+    swellGain.connect(waterGain.gain);
+    swell.start();
+
+    bus.gain.setTargetAtTime(0.85, ac.currentTime, 1.8);
+
+    ambience = {
+      bus,
+      droneFilter,
+      droneGain,
+      waterGain,
+      nextDrip: 1.6,
+      nextMoan: 14,
+      beat: 0.4,
+      warned: false,
+    };
+  };
+
+  const stopAmbience = () => {
+    if (!audio || !ambience) return;
+    ambience.bus.gain.cancelScheduledValues(audio.currentTime);
+    ambience.bus.gain.setTargetAtTime(0.0001, audio.currentTime, 0.25);
+    if (audio.state === 'running') {
+      window.setTimeout(() => {
+        if (audio && muted && audio.state === 'running') audio.suspend();
+      }, 450);
+    }
   };
 
   return {
-    unlock: () => ensure(),
+    unlock: () => {
+      const ac = ensure();
+      if (ac) startAmbience();
+      return ac;
+    },
     isMuted: () => muted,
     setMuted: (value) => {
       muted = value;
+      if (muted) {
+        stopAmbience();
+      } else {
+        ensure();
+        startAmbience();
+      }
+    },
+    /* Called every frame: keeps the water breathing and the heart beating. */
+    tick: (dt, airRatio = 1, depthRatio = 0) => {
+      if (!ambience || muted || !audio) return;
+      const now = audio.currentTime;
+
+      ambience.droneFilter.frequency.setTargetAtTime(300 - depthRatio * 170, now, 1.4);
+      ambience.droneGain.gain.setTargetAtTime(0.085 + depthRatio * 0.045, now, 2);
+      ambience.waterGain.gain.setTargetAtTime(0.05 - depthRatio * 0.022, now, 2);
+
+      ambience.nextDrip -= dt;
+      if (ambience.nextDrip <= 0) {
+        ambience.nextDrip = rand(2.4, 8);
+        ambTone(rand(520, 880), 0.1, { gain: rand(0.012, 0.028), slide: rand(150, 240) });
+        if (Math.random() < 0.4) {
+          ambNoise(0.16, { gain: 0.012, freq: rand(900, 1600), type: 'bandpass', q: 2 });
+        }
+      }
+
+      ambience.nextMoan -= dt;
+      if (ambience.nextMoan <= 0) {
+        ambience.nextMoan = rand(22, 46);
+        if (!prefersReducedMotion()) {
+          const base = rand(56, 72);
+          ambTone(base, rand(2.6, 4.4), { gain: 0.03, slide: base * 0.62 });
+          ambTone(base * 1.48, 3.6, { gain: 0.012, slide: base * 0.9 });
+        }
+      }
+
+      if (airRatio < 0.3) {
+        if (!ambience.warned) {
+          ambience.warned = true;
+          ambTone(72, 1.8, { gain: 0.055, slide: 44 });
+          ambNoise(1.4, { gain: 0.02, freq: 220, sweep: 90 });
+        }
+        ambience.beat -= dt;
+        if (ambience.beat <= 0) {
+          const tension = (0.3 - airRatio) / 0.3;
+          ambience.beat = Math.max(0.4, 0.5 + airRatio * 2.6);
+          const gain = 0.045 + tension * 0.06;
+          ambTone(58, 0.17, { gain, slide: 38 });
+          ambTone(51, 0.2, { gain: gain * 0.75, delay: 0.21, slide: 34 });
+        }
+      } else {
+        ambience.warned = false;
+        ambience.beat = 0.4;
+      }
     },
     pickup: (worth) => {
-      tone(660, 0.07, { type: 'triangle', gain: 0.035 });
-      tone(990, 0.1, { type: 'triangle', gain: 0.03, delay: 0.05 });
-      if (worth > 100) tone(1320, 0.16, { type: 'triangle', gain: 0.03, delay: 0.12 });
+      tone(150, 0.09, { type: 'sine', gain: 0.05, slide: 70 });
+      noise(0.08, { gain: 0.02, freq: 1200, q: 0.8 });
+      if (worth > 100) tone(96, 0.5, { type: 'triangle', gain: 0.03, delay: 0.08, slide: 72 });
     },
     friend: () => {
-      tone(520, 0.08, { type: 'sine', gain: 0.045 });
-      tone(700, 0.1, { type: 'sine', gain: 0.04, delay: 0.06 });
-      tone(950, 0.14, { type: 'sine', gain: 0.035, delay: 0.13 });
+      tone(320, 0.16, { type: 'sine', gain: 0.035, slide: 190 });
+      noise(0.18, { gain: 0.016, freq: 600, sweep: 2400 });
+      tone(140, 0.24, { type: 'triangle', gain: 0.022, delay: 0.05, slide: 90 });
     },
     net: () => {
-      tone(300, 0.1, { type: 'square', gain: 0.02, slide: 620 });
+      noise(0.12, { gain: 0.02, freq: 500, sweep: 1800 });
+      tone(260, 0.1, { type: 'square', gain: 0.015, slide: 130 });
     },
     sell: (worth) => {
-      tone(880, 0.06, { type: 'square', gain: 0.025 });
-      tone(1180, 0.1, { type: 'square', gain: 0.025, delay: 0.05 });
-      if (worth > 150) tone(1560, 0.15, { type: 'square', gain: 0.02, delay: 0.1 });
+      tone(560, 0.05, { type: 'square', gain: 0.02, slide: 420 });
+      tone(430, 0.08, { type: 'square', gain: 0.017, delay: 0.07, slide: 300 });
+      if (worth > 150) tone(180, 0.3, { type: 'sine', gain: 0.03, delay: 0.12, slide: 120 });
     },
     buy: () => {
-      [523, 659, 784, 1046].forEach((freq, index) => {
-        tone(freq, 0.16, { type: 'triangle', gain: 0.035, delay: index * 0.07 });
-      });
+      tone(72, 0.7, { type: 'sine', gain: 0.045, slide: 110 });
+      tone(38, 0.9, { type: 'sine', gain: 0.04, delay: 0.05 });
+      noise(0.4, { gain: 0.014, freq: 300, sweep: 900 });
     },
     deny: () => {
-      tone(180, 0.16, { type: 'square', gain: 0.03 });
-      tone(140, 0.2, { type: 'square', gain: 0.02, delay: 0.1 });
+      tone(105, 0.24, { type: 'square', gain: 0.025, slide: 62 });
+      tone(84, 0.3, { type: 'square', gain: 0.018, delay: 0.14, slide: 48 });
     },
     surface: () => {
-      tone(420, 0.16, { type: 'sine', gain: 0.035, slide: 900 });
+      noise(0.5, { gain: 0.035, freq: 260, sweep: 2400 });
+      noise(0.35, { gain: 0.03, freq: 700, type: 'bandpass', q: 0.7, delay: 0.4, sweep: 180 });
+      tone(220, 0.3, { type: 'sine', gain: 0.02, slide: 90 });
+    },
+    sting: () => {
+      tone(46, 2.2, { type: 'sine', gain: 0.05, slide: 30 });
+      noise(1.6, { gain: 0.02, freq: 180, sweep: 70 });
+    },
+    shadow: () => {
+      tone(34, 2.6, { type: 'sine', gain: 0.035, slide: 26 });
+      noise(1.8, { gain: 0.012, freq: 240, sweep: 120 });
     },
     ui: () => {
-      tone(360, 0.05, { type: 'square', gain: 0.02 });
+      tone(240, 0.045, { type: 'square', gain: 0.016, slide: 200 });
     },
   };
 })();
@@ -867,8 +1108,13 @@ function updateDive(dt, now) {
   const airRatio = dive.maxOxy > 0 ? dive.oxy / dive.maxOxy : 0;
   airFill.style.width = `${Math.max(0, airRatio * 100).toFixed(1)}%`;
   airWrap.classList.toggle('low', airRatio <= 0.3 && airRatio > 0.08);
+  if (airRatio <= 0.25 && !dive.airWarned) {
+    dive.airWarned = true;
+    sound.sting();
+    setMessage('The air is going. Something down here noticed.');
+  }
   airWrap.classList.toggle('empty', airRatio <= 0.08);
-  setText(depthLabel, `${Math.round(diver.y / 16)} m deep`);
+  setText(depthLabel, `${Math.round(diver.y / 16)} m below`);
 }
 
 function grabNearby() {
@@ -932,6 +1178,7 @@ function startDive() {
   dive.maxOxy = dive.oxy;
   dive.lastGrab = 0;
   dive.warnedAt = 0;
+  dive.airWarned = false;
   dive.diver.x = WORLD.w / 2;
   dive.diver.y = 210;
   dive.diver.vx = 0;
@@ -951,8 +1198,8 @@ function startDive() {
   updateButtons();
   setMessage(
     window.matchMedia('(max-width: 760px)').matches
-      ? 'Swim into anything shiny. Swim close to catch a friend.'
-      : 'Swim into anything shiny. Space nets a friend nearby.',
+      ? 'Take what the reef gives you. Swim close to catch a friend.'
+      : 'Take what the reef gives you. Space nets a friend nearby.',
   );
   sound.unlock();
   sound.surface();
@@ -978,12 +1225,12 @@ function surfaceDive(reason) {
   saveNow();
   openShop('counter');
   if (reason === 'air') {
-    setMessage('Out of air! Back on the boat — look what came up with you.');
+    setMessage('Out of air! Something brought you back up. Look what came with you.');
     showBanner('Out of air!', 'Everything you found came back up', 'surface');
   } else if (count === 0) {
-    setMessage('Back on the boat with empty pockets. The tanks still look good.');
+    setMessage('Back on the boat with empty hands. The tanks are still watching.');
   } else {
-    setMessage(`Back on the boat with ${count} ${count === 1 ? 'find' : 'finds'}.`);
+    setMessage(`Back on the boat with ${count} ${count === 1 ? 'find' : 'finds'}. Nothing followed you.`);
     showBanner(`Back up with ${count}`, count === 1 ? 'find in the basket' : 'finds in the basket', 'surface');
   }
 }
@@ -1025,8 +1272,8 @@ function drawOcean(now) {
   ctx.clearRect(0, 0, w, h);
 
   const sky = ctx.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, rgb(mix([60, 186, 234], [5, 44, 68], depthT)));
-  sky.addColorStop(1, rgb(mix([22, 122, 182], [2, 16, 32], depthT)));
+  sky.addColorStop(0, rgb(mix([33, 61, 61], [3, 8, 12], depthT)));
+  sky.addColorStop(1, rgb(mix([8, 32, 38], [0, 2, 4], depthT)));
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
 
@@ -1034,8 +1281,8 @@ function drawOcean(now) {
   const shore = clamp(1 - top / 520, 0, 1);
   if (shore > 0) {
     ctx.save();
-    ctx.globalAlpha = shore * 0.16;
-    ctx.fillStyle = '#d6f6ff';
+    ctx.globalAlpha = shore * 0.07;
+    ctx.fillStyle = '#bfe6cf';
     for (let i = 0; i < 8; i += 1) {
       const base = ((i * 271 + 90 - left * 0.35) % (w + 300) + w + 300) % (w + 300) - 150;
       const sway = Math.sin(now * 0.0004 + i * 1.7) * 36;
@@ -1054,13 +1301,13 @@ function drawOcean(now) {
   const surfaceY = -top;
   if (surfaceY > -90) {
     const glow = ctx.createLinearGradient(0, surfaceY - 90, 0, surfaceY + 70);
-    glow.addColorStop(0, 'rgba(220, 250, 255, 0.85)');
-    glow.addColorStop(0.55, 'rgba(150, 230, 255, 0.35)');
+    glow.addColorStop(0, 'rgba(198, 226, 198, 0.45)');
+    glow.addColorStop(0.55, 'rgba(120, 170, 150, 0.16)');
     glow.addColorStop(1, 'rgba(150, 230, 255, 0)');
     ctx.fillStyle = glow;
     ctx.fillRect(0, surfaceY - 90, w, 160);
 
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+    ctx.strokeStyle = 'rgba(186, 214, 202, 0.24)';
     ctx.lineWidth = 3;
     for (let i = 0; i < 3; i += 1) {
       ctx.beginPath();
@@ -1112,12 +1359,12 @@ function drawOcean(now) {
   const floorScreen = FLOOR_Y - top;
   if (floorScreen < h) {
     const sand = ctx.createLinearGradient(0, floorScreen, 0, h);
-    sand.addColorStop(0, 'rgba(226, 198, 145, 0.92)');
-    sand.addColorStop(1, 'rgba(178, 143, 96, 0.98)');
+    sand.addColorStop(0, 'rgba(34, 40, 34, 0.95)');
+    sand.addColorStop(1, 'rgba(15, 19, 17, 0.98)');
     ctx.fillStyle = sand;
     ctx.fillRect(0, floorScreen, w, h - floorScreen);
 
-    ctx.strokeStyle = 'rgba(255, 244, 214, 0.22)';
+    ctx.strokeStyle = 'rgba(120, 152, 132, 0.13)';
     ctx.lineWidth = 2;
     for (let i = 0; i < 26; i += 1) {
       const wx = ((i * 173) % WORLD.w) - left;
@@ -1137,7 +1384,7 @@ function drawOcean(now) {
 
     if (piece.kind === 'weed') {
       const height = 46 * piece.size;
-      ctx.strokeStyle = piece.tone > 0.5 ? '#1f6b5a' : '#2c7a63';
+      ctx.strokeStyle = piece.tone > 0.5 ? '#163a31' : '#1d473b';
       ctx.lineWidth = 3 * piece.size;
       ctx.lineCap = 'round';
       for (let strand = -1; strand <= 1; strand += 1) {
@@ -1154,11 +1401,11 @@ function drawOcean(now) {
       }
     } else {
       const radius = 13 * piece.size;
-      ctx.fillStyle = piece.tone > 0.5 ? '#3c4a52' : '#31434f';
+      ctx.fillStyle = piece.tone > 0.5 ? '#1a2529' : '#151e22';
       ctx.beginPath();
       ctx.ellipse(sx, sy, radius, radius * 0.7, piece.phase, 0, TAU);
       ctx.fill();
-      ctx.fillStyle = 'rgba(190, 220, 230, 0.18)';
+      ctx.fillStyle = 'rgba(150, 182, 178, 0.07)';
       ctx.beginPath();
       ctx.ellipse(sx - radius * 0.2, sy - radius * 0.25, radius * 0.55, radius * 0.34, 0, 0, TAU);
       ctx.fill();
@@ -1166,12 +1413,12 @@ function drawOcean(now) {
   });
 
   // Plankton drifting in the water.
-  ctx.fillStyle = 'rgba(220, 248, 255, 0.4)';
+  ctx.fillStyle = 'rgba(168, 200, 186, 0.3)';
   plankton.forEach((speck) => {
     const sx = speck.x - left + Math.sin(now * 0.0004 + speck.phase) * 14;
     const sy = speck.y - top + Math.cos(now * 0.0003 + speck.phase) * 10;
     if (sx < 0 || sx > w || sy < 0 || sy > h) return;
-    ctx.globalAlpha = 0.25 + (speck.size - 0.7) * 0.3;
+    ctx.globalAlpha = 0.1 + (speck.size - 0.7) * 0.22;
     ctx.fillRect(sx, sy, speck.size, speck.size);
   });
   ctx.globalAlpha = 1;
@@ -1188,7 +1435,7 @@ function drawOcean(now) {
     const glow = ctx.createRadialGradient(sx, sy, 2, sx, sy, 30);
     glow.addColorStop(0, `${entry.item.color || '#8ee6ff'}`);
     glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.globalAlpha = 0.32 * pulse;
+    ctx.globalAlpha = 0.2 * pulse;
     ctx.fillStyle = glow;
     ctx.beginPath();
     ctx.arc(sx, sy, 30, 0, TAU);
@@ -1223,19 +1470,113 @@ function drawOcean(now) {
     ctx.restore();
   });
 
+  // Silt hanging in the water in long, slow bands.
+  for (let i = 0; i < 3; i += 1) {
+    const bandY = ((i * 0.34 + 0.16) * h + Math.sin(now * 0.00013 + i * 2.1) * 46) % h;
+    const band = ctx.createLinearGradient(0, bandY - 80, 0, bandY + 80);
+    band.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    band.addColorStop(0.5, `rgba(10, 24, 26, ${0.1 + depthT * 0.1})`);
+    band.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = band;
+    ctx.fillRect(0, bandY - 80, w, 160);
+  }
+
+  drawShadows(left, top);
   drawBubbles(left, top);
+
+  // The lamp, and how little of the reef it actually reaches.
+  const lightX = dive.diver.x - left;
+  const lightY = dive.diver.y - top;
+  const flicker = prefersReducedMotion()
+    ? 1
+    : 0.9 + Math.sin(now * 0.009) * 0.035 + (Math.random() < 0.006 ? -0.2 : 0);
+  const lamp = ctx.createRadialGradient(lightX, lightY, 34, lightX, lightY, Math.max(w, h) * 0.68);
+  lamp.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  lamp.addColorStop(0.32, 'rgba(1, 5, 7, 0.2)');
+  lamp.addColorStop(0.7, 'rgba(0, 3, 5, 0.6)');
+  lamp.addColorStop(1, 'rgba(0, 1, 3, 0.9)');
+  ctx.save();
+  ctx.globalAlpha = flicker;
+  ctx.fillStyle = lamp;
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+
+  const halo = ctx.createRadialGradient(lightX, lightY, 8, lightX, lightY, 130);
+  halo.addColorStop(0, 'rgba(255, 214, 150, 0.12)');
+  halo.addColorStop(1, 'rgba(255, 214, 150, 0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(0, 0, w, h);
+
   drawDiver(now, left, top);
   drawPops(left, top);
 
-  // Deep water gets darker at the edges.
-  if (depthT > 0.45) {
-    const vignette = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75);
-    vignette.addColorStop(0, 'rgba(0, 6, 14, 0)');
-    vignette.addColorStop(1, `rgba(0, 6, 14, ${(depthT - 0.45) * 1.2})`);
-    ctx.fillStyle = vignette;
+  // Thin air stains the edges of the water red.
+  const airRatio = dive.maxOxy > 0 ? clamp(dive.oxy / dive.maxOxy, 0, 1) : 1;
+  if (dive.active && airRatio < 0.3) {
+    const pulse = 0.55 + Math.sin(now * 0.008) * 0.45;
+    const fear = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.22, w / 2, h / 2, Math.max(w, h) * 0.7);
+    fear.addColorStop(0, 'rgba(80, 0, 10, 0)');
+    fear.addColorStop(1, `rgba(${120 + pulse * 40}, 4, 12, ${(0.3 - airRatio) * 2.2})`);
+    ctx.fillStyle = fear;
     ctx.fillRect(0, 0, w, h);
   }
 
+}
+
+const shadows = [];
+
+function buildShadows() {
+  for (let i = 0; i < 3; i += 1) {
+    shadows.push({
+      x: rand(0, WORLD.w),
+      y: rand(320, WORLD.h - 320),
+      size: rand(0.7, 1.5),
+      speed: rand(16, 40) * (Math.random() < 0.5 ? -1 : 1),
+      phase: rand(0, TAU),
+      cooldown: rand(6, 20),
+    });
+  }
+}
+
+function updateShadows(dt, now) {
+  shadows.forEach((shade) => {
+    shade.x += shade.speed * dt;
+    shade.y += Math.sin(now * 0.0002 + shade.phase) * 7 * dt;
+    if (shade.x < -300) shade.x = WORLD.w + 240;
+    if (shade.x > WORLD.w + 300) shade.x = -240;
+
+    shade.cooldown -= dt;
+    if (shade.cooldown <= 0) {
+      const near = Math.hypot(shade.x - dive.diver.x, shade.y - dive.diver.y);
+      if (dive.active && near < 420) {
+        shade.cooldown = rand(18, 40);
+        sound.shadow();
+      }
+    }
+  });
+}
+
+function drawShadows(left, top) {
+  shadows.forEach((shade) => {
+    const sx = shade.x - left;
+    const sy = shade.y - top;
+    if (sx < -340 || sx > dive.view.w + 340 || sy < -180 || sy > dive.view.h + 180) return;
+
+    ctx.save();
+    ctx.translate(sx, sy);
+    if (shade.speed < 0) ctx.scale(-1, 1);
+    ctx.fillStyle = '#01050a';
+    ctx.globalAlpha = 0.55;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 150 * shade.size, 24 * shade.size, 0, 0, TAU);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-108 * shade.size, 0);
+    ctx.quadraticCurveTo(-190 * shade.size, -46 * shade.size, -260 * shade.size, -8 * shade.size);
+    ctx.quadraticCurveTo(-186 * shade.size, 40 * shade.size, -108 * shade.size, 12 * shade.size);
+    ctx.fill();
+    ctx.restore();
+  });
 }
 
 function drawBubbles(left, top) {
@@ -1266,7 +1607,7 @@ function drawDiver(now, left, top) {
   ctx.rotate(tilt);
 
   // Flippers.
-  ctx.fillStyle = '#ffd93d';
+  ctx.fillStyle = '#7c8f74';
   ctx.beginPath();
   ctx.moveTo(-8, -2);
   ctx.lineTo(-30, -12);
@@ -1281,40 +1622,40 @@ function drawDiver(now, left, top) {
   ctx.fill();
 
   // Air tank.
-  ctx.fillStyle = '#b9c6d4';
+  ctx.fillStyle = '#6d7b78';
   ctx.beginPath();
   ctx.roundRect ? ctx.roundRect(-14, -14, 14, 15, 5) : ctx.rect(-14, -14, 14, 15);
   ctx.fill();
-  ctx.fillStyle = '#ffd93d';
+  ctx.fillStyle = '#8e2a30';
   ctx.fillRect(-13, -16, 11, 3);
 
   // Wetsuit.
-  ctx.fillStyle = '#ff8a00';
+  ctx.fillStyle = '#8f3a2c';
   ctx.beginPath();
   ctx.ellipse(0, 0, 14, 9, 0, 0, TAU);
   ctx.fill();
-  ctx.fillStyle = '#2ec4ff';
+  ctx.fillStyle = '#39555a';
   ctx.beginPath();
   ctx.ellipse(-6, 0, 3.4, 8, 0, 0, TAU);
   ctx.fill();
 
   // Head and mask.
-  ctx.fillStyle = '#ffd9b0';
+  ctx.fillStyle = '#c2a88f';
   ctx.beginPath();
   ctx.arc(12, -1, 7, 0, TAU);
   ctx.fill();
-  ctx.fillStyle = 'rgba(190, 235, 255, 0.85)';
+  ctx.fillStyle = 'rgba(180, 220, 210, 0.8)';
   ctx.beginPath();
   ctx.arc(14, -2, 4.6, 0, TAU);
   ctx.fill();
-  ctx.strokeStyle = '#fff8e7';
+  ctx.strokeStyle = '#d6d2c0';
   ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.arc(14, -2, 4.6, 0, TAU);
   ctx.stroke();
 
   // Snorkel.
-  ctx.strokeStyle = '#ffd93d';
+  ctx.strokeStyle = '#7c8f74';
   ctx.lineWidth = 2.4;
   ctx.beginPath();
   ctx.moveTo(13, -8);
@@ -1345,17 +1686,17 @@ function drawAquariums(now) {
   tankCtx.clearRect(0, 0, W, H);
 
   const wall = tankCtx.createLinearGradient(0, 0, 0, H);
-  wall.addColorStop(0, '#12234a');
-  wall.addColorStop(1, '#081027');
+  wall.addColorStop(0, '#0a1114');
+  wall.addColorStop(1, '#030506');
   tankCtx.fillStyle = wall;
   tankCtx.fillRect(0, 0, W, H);
 
-  tankCtx.fillStyle = '#1b2b4c';
+  tankCtx.fillStyle = '#0b1214';
   tankCtx.fillRect(0, H - 42, W, 42);
-  tankCtx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+  tankCtx.fillStyle = 'rgba(160, 200, 190, 0.04)';
   for (let x = 0; x < W; x += 60) tankCtx.fillRect(x, H - 42, 34, 42);
 
-  tankCtx.fillStyle = '#8ee6ff';
+  tankCtx.fillStyle = '#8fb8ad';
   tankCtx.font = '700 12px "Courier New", monospace';
   tankCtx.textAlign = 'left';
   tankCtx.textBaseline = 'alphabetic';
@@ -1363,8 +1704,15 @@ function drawAquariums(now) {
 
   const stats = aquariumStats();
   tankCtx.textAlign = 'right';
-  tankCtx.fillStyle = '#bfe6ff';
+  tankCtx.fillStyle = '#7d938c';
   tankCtx.fillText(`${stats.visitors} visitors today`, W - 20, 24);
+
+  // One bad red light over the gallery.
+  const lamp = tankCtx.createRadialGradient(W / 2, 0, 20, W / 2, 0, 470);
+  lamp.addColorStop(0, 'rgba(170, 34, 48, 0.22)');
+  lamp.addColorStop(1, 'rgba(170, 34, 48, 0)');
+  tankCtx.fillStyle = lamp;
+  tankCtx.fillRect(0, 0, W, H);
 
   const tanks = state.tanks;
   const count = Math.max(1, tanks.length);
@@ -1378,8 +1726,8 @@ function drawAquariums(now) {
     const x = margin + index * (tankW + gap);
 
     const glass = tankCtx.createLinearGradient(0, tankY, 0, tankY + tankH);
-    glass.addColorStop(0, '#2f93c6');
-    glass.addColorStop(1, '#0b3352');
+    glass.addColorStop(0, '#123a37');
+    glass.addColorStop(1, '#030d11');
     tankCtx.fillStyle = glass;
     tankCtx.beginPath();
     if (tankCtx.roundRect) tankCtx.roundRect(x, tankY, tankW, tankH, 6);
@@ -1387,13 +1735,13 @@ function drawAquariums(now) {
     tankCtx.fill();
 
     // Sand.
-    tankCtx.fillStyle = '#d9c08a';
+    tankCtx.fillStyle = '#2a3129';
     tankCtx.beginPath();
     tankCtx.ellipse(x + tankW / 2, tankY + tankH, tankW * 0.56, 16, 0, Math.PI, TAU);
     tankCtx.fill();
 
     // Waterline shimmer.
-    tankCtx.strokeStyle = 'rgba(220, 248, 255, 0.35)';
+    tankCtx.strokeStyle = 'rgba(150, 190, 175, 0.18)';
     tankCtx.lineWidth = 2;
     tankCtx.beginPath();
     for (let px = 0; px <= tankW; px += 10) {
@@ -1431,14 +1779,14 @@ function drawAquariums(now) {
       }
     });
 
-    tankCtx.strokeStyle = 'rgba(190, 235, 255, 0.5)';
+    tankCtx.strokeStyle = 'rgba(120, 160, 150, 0.4)';
     tankCtx.lineWidth = 3;
     tankCtx.beginPath();
     if (tankCtx.roundRect) tankCtx.roundRect(x, tankY, tankW, tankH, 6);
     else tankCtx.rect(x, tankY, tankW, tankH);
     tankCtx.stroke();
 
-    tankCtx.fillStyle = '#bfe6ff';
+    tankCtx.fillStyle = '#7d938c';
     tankCtx.font = '700 10px "Courier New", monospace';
     tankCtx.textAlign = 'center';
     tankCtx.textBaseline = 'alphabetic';
@@ -1447,22 +1795,26 @@ function drawAquariums(now) {
 
   // Visitors walking along the gallery floor, paying as they go.
   const people = Math.min(9, stats.visitors);
-  const palette = ['#ff8a00', '#3ddc84', '#ff2e63', '#a855f7', '#ffd93d', '#2ec4ff'];
+  const palette = ['#2c3a38', '#3a2f33', '#29343f', '#3b3a2d', '#2f2a38', '#233b3a'];
   for (let i = 0; i < people; i += 1) {
     const goingRight = Math.floor(now / 9000 + i) % 2 === 0;
     const phase = ((now * 0.00006 * (0.7 + (i % 3) * 0.2) + i * 0.29) % 1 + 1) % 1;
     const px = goingRight ? 44 + phase * (W - 88) : W - 44 - phase * (W - 88);
     const py = H - 30 - (i % 3) * 4;
 
-    tankCtx.fillStyle = '#ffd9b0';
+    tankCtx.fillStyle = palette[i % palette.length];
+    tankCtx.fillRect(px - 4, py - 9, 8, 14);
+
+    tankCtx.fillStyle = '#b6ad9c';
     tankCtx.beginPath();
-    tankCtx.arc(px, py - 14, 4.5, 0, TAU);
+    tankCtx.arc(px, py - 13, 4.2, 0, TAU);
     tankCtx.fill();
 
-    tankCtx.fillStyle = palette[i % palette.length];
-    tankCtx.fillRect(px - 4, py - 9, 8, 13);
+    // A glint where the eyes should be.
+    tankCtx.fillStyle = 'rgba(190, 40, 55, 0.8)';
+    tankCtx.fillRect(px + (goingRight ? 0 : -2), py - 14, 2, 1.4);
 
-    tankCtx.strokeStyle = '#ffd9b0';
+    tankCtx.strokeStyle = '#a8a294';
     tankCtx.lineWidth = 2;
     tankCtx.beginPath();
     tankCtx.moveTo(px - 2, py + 4);
@@ -1481,7 +1833,7 @@ function drawAquariums(now) {
       continue;
     }
     tankCtx.globalAlpha = clamp(pop.life, 0, 1);
-    tankCtx.fillStyle = '#ffd93d';
+    tankCtx.fillStyle = '#9fe8c8';
     tankCtx.font = '700 13px "Courier New", monospace';
     tankCtx.textAlign = 'center';
     tankCtx.fillText(pop.text, pop.x, pop.y);
@@ -1987,7 +2339,7 @@ function showOff(index) {
   if (!entry || !item || !item.displayable) return;
 
   if (displayFree() <= 0) {
-    setMessage('The display case is full — buy another shelf, or sell something.');
+    setMessage('The glass case is full. Buy another shelf, or let something go.');
     sound.deny();
     return;
   }
@@ -2019,7 +2371,7 @@ function addToTank(index, id) {
   if (!tank || !item) return;
 
   if (tank.length >= tankSlots(levelOf('tankSize'))) {
-    setMessage('That tank is full — buy Bigger Tanks, or sell the extras.');
+    setMessage('That tank is full. Buy Bigger Tanks, or sell the extras.');
     sound.deny();
     return;
   }
@@ -2076,7 +2428,7 @@ function buyUpgrade(id) {
 
   if (state.coins < cost) {
     sound.deny();
-    setMessage(`Not enough coins for ${upgrade.name} yet — sell a few more finds.`);
+    setMessage(`Not enough coins for ${upgrade.name}. The reef owes you more.`);
     return;
   }
 
@@ -2084,7 +2436,7 @@ function buyUpgrade(id) {
   state.levels[id] = level + 1;
   ensureTanks();
   sound.buy();
-  setMessage(`${upgrade.name} is now level ${level + 1}.`);
+  setMessage(`${upgrade.name} is now level ${level + 1}. It helps. Probably.`);
   renderAll();
   saveSoon();
 }
@@ -2212,6 +2564,13 @@ function frame(now) {
 
   if (state.started) accrueIncome(dt);
 
+  sound.tick(
+    dt,
+    dive.active ? clamp(dive.oxy / (dive.maxOxy || 1), 0, 1) : 1,
+    dive.active ? clamp(dive.cam.y / WORLD.h, 0, 1) : 0,
+  );
+  updateShadows(dt, now);
+
   if (dive.active) {
     updateDive(dt, now);
     drawOcean(now);
@@ -2276,12 +2635,13 @@ function boot() {
   submitScore(GAME_ID, state.discovered.size);
 
   buildDecor();
+  buildShadows();
   resetDiveScene();
   resizeOcean();
   renderAll();
   updateButtons();
 
-  setMessage('Dive in and see what the ocean hid.');
+  setMessage('The water is waiting. Dive when you are ready.');
 }
 
 boot();

@@ -287,11 +287,16 @@ phones.
 
 ### Deep Diver Aquarium
 
-A cosy ocean game in two halves. Dive a very big reef from above: swim into
+A dark ocean game in two halves. Dive a very big reef from above: swim into
 trash, sunken treasure, coral and sea friends, and get back to the boat before
 the air runs out. Then run the aquarium upstairs — place friends and coral in the
 tanks, show the rare finds off in the display case, buy upgrades for the water
 and for the shop, and let the visitors pay at the door while you dive again.
+
+The water is nearly black and the lamp only reaches so far; something long passes
+the edge of it now and then. The soundscape is generated with Web Audio — a low
+drone, dripping water, distant moans and a heartbeat that speeds up as the air
+runs out. It starts on the first tap and follows the site-wide mute setting.
 
 Plain HTML, CSS, canvas and ES modules — no build step and no three.js. Serve the
 repo root as above and open:

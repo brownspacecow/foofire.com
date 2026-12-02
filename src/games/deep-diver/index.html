@@ -6,12 +6,12 @@
     <title>Deep Diver Aquarium | Foofire Games</title>
     <meta
       name="description"
-      content="Play Deep Diver Aquarium, a cosy ocean game for kids. Dive a big reef for lost treasure and sea creatures, fill your tanks, open a display case for your rarest finds and run a tiny aquarium shop."
+      content="Play Deep Diver Aquarium, a dark ocean game. Dive black water for lost treasure, fill murky tanks, show off rare finds in a glass case and keep a small aquarium open at the pier."
     />
     <meta property="og:title" content="Deep Diver Aquarium | Foofire Games" />
     <meta
       property="og:description"
-      content="Dive for sunken treasure, catch sea friends for the tanks, and turn a small aquarium into the best shop on the pier."
+      content="Dive black water for sunken treasure and sea friends, then keep the little aquarium on the pier open after dark."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://foofire.com/src/games/deep-diver/index.html" />
@@ -1007,7 +1007,7 @@
         width: min(94%, 40rem);
         max-height: 100%;
         overflow: auto;
-        padding: 1.2rem 1.3rem 1.4rem;
+        padding: 0.95rem 1.15rem 1.05rem;
         background: linear-gradient(180deg, #f4fbff 0%, #d7ecf9 100%);
         border: 4px solid var(--ink);
         box-shadow: 8px 8px 0 var(--ink);
@@ -1036,7 +1036,7 @@
       }
 
       .dd-card p {
-        margin: 0.5rem 0;
+        margin: 0.4rem 0;
         color: #28546f;
         font-size: 0.9rem;
         line-height: 1.55;
@@ -1044,10 +1044,10 @@
 
       .rules {
         display: grid;
-        gap: 0.4rem;
-        margin: 0.8rem 0;
+        gap: 0.32rem;
+        margin: 0.6rem 0;
         padding: 0;
-        font-size: 0.86rem;
+        font-size: 0.8rem;
         line-height: 1.45;
         list-style: none;
         text-align: left;
@@ -1115,7 +1115,7 @@
       }
 
       #start-button {
-        margin-top: 0.8rem;
+        margin-top: 0.65rem;
         padding: 0.8rem 1.05rem;
         border: 3px solid var(--ink);
         background: var(--accent-soft);
@@ -1285,12 +1285,12 @@
         }
 
         .dd-stats {
-          margin-top: 0.55rem;
+          margin-top: 0.5rem;
         }
 
         #start-button {
           width: 100%;
-          margin-top: 0.6rem;
+          margin-top: 0.4rem;
         }
 
         .dd-hud .ghost-button,
@@ -1354,11 +1354,440 @@
           transition-duration: 0.01ms;
         }
       }
+
+      /* ------------------------------------------------------ the dark */
+      body.dd-page {
+        background: radial-gradient(circle at 50% 0%, #142227 0%, #080d10 42%, #030506 100%) fixed;
+        color: #c9d6d2;
+      }
+
+      body.dd-page .site-header {
+        background: rgba(4, 7, 9, 0.92);
+        border-bottom: 2px solid #14201f;
+      }
+
+      body.dd-page footer {
+        border-top-color: #14201f;
+        color: #7d8f8b;
+      }
+
+      body.dd-page footer a {
+        color: #b9c9c4;
+      }
+
+      .dd-game {
+        --ink: #04070a;
+        --accent-soft: #a8283d;
+        --text: #c9d6d2;
+        --muted: #7d8f8b;
+        --border: #2a3a3a;
+      }
+
+      .dd-hud {
+        background: linear-gradient(180deg, #0b1113 0%, #050809 100%);
+        border-color: #04070a;
+        box-shadow: inset 0 -1px 0 #1d2b2b;
+      }
+
+      .hud-label {
+        color: #6f8f86;
+      }
+
+      .hud-stat strong {
+        color: #dbe7e1;
+        text-shadow: 0 0 8px rgba(120, 220, 200, 0.22);
+      }
+
+      .dd-message {
+        color: #b3c4be;
+        font-style: italic;
+      }
+
+      .ghost-button,
+      .icon-button,
+      .panel-button {
+        background: #10191b;
+        color: #cfe0da;
+        border-color: #04070a;
+        box-shadow: 3px 3px 0 #000;
+      }
+
+      .ghost-button:hover:not(:disabled),
+      .icon-button:hover,
+      .panel-button:hover:not(:disabled) {
+        background: #1c2b2d;
+      }
+
+      .ghost-button:disabled,
+      .panel-button:disabled {
+        opacity: 0.35;
+      }
+
+      #game-container {
+        background: #010204;
+        border-color: #04070a;
+        box-shadow: 0 0 0 2px #16211f, 0 0 34px rgba(120, 20, 40, 0.3), 8px 8px 0 #000;
+      }
+
+      /* Salt, scratches and grain over the water only. */
+      #game-container::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+        background-image: repeating-linear-gradient(
+          0deg,
+          rgba(0, 0, 0, 0.3) 0 1px,
+          rgba(0, 0, 0, 0) 1px 3px
+        );
+        mix-blend-mode: multiply;
+        opacity: 0.7;
+      }
+
+      .dd-air {
+        background: rgba(2, 6, 8, 0.85);
+        border-color: #0a0f10;
+      }
+
+      .dd-air-track {
+        border-color: #5f7f78;
+        background: #06110f;
+      }
+
+      #air-fill {
+        background: linear-gradient(90deg, #4b8f7c, #7fd6c8);
+      }
+
+      .dd-air.low #air-fill {
+        background: linear-gradient(90deg, #8e1f30, #ff5d4a);
+      }
+
+      .dd-air.empty #air-fill {
+        background: #ff2a3d;
+      }
+
+      .dd-air.low .dd-air-label {
+        color: #ff8a8a;
+      }
+
+      .dd-depth,
+      .dd-hint {
+        background: rgba(2, 6, 8, 0.82);
+        border-color: #0f1a19;
+        color: #93b3aa;
+      }
+
+      .dd-hint {
+        color: #a7b8b2;
+      }
+
+      .dd-banner {
+        background: linear-gradient(135deg, #17282a, #0b1113);
+        color: #e6f0ea;
+        border-color: #04070a;
+        box-shadow: 0 0 18px rgba(160, 30, 50, 0.35), 4px 4px 0 #000;
+      }
+
+      .dd-banner.rare {
+        background: linear-gradient(135deg, #2a1f3a, #120c1c);
+        color: #d9c9ff;
+      }
+
+      .dd-banner.legendary {
+        background: linear-gradient(135deg, #3a1b1b, #180b0b);
+        color: #ffd9dc;
+        box-shadow: 0 0 24px rgba(220, 40, 60, 0.5), 4px 4px 0 #000;
+      }
+
+      .dd-banner.friend {
+        background: linear-gradient(135deg, #12292a, #0a1517);
+      }
+
+      .dd-banner.surface {
+        background: linear-gradient(135deg, #2a2620, #100e0c);
+      }
+
+      .dd-shop {
+        background: linear-gradient(180deg, #0a1012 0%, #030606 100%);
+      }
+
+      .shop-topline {
+        background: #060c0d;
+        border-color: #04070a;
+      }
+
+      .shop-title {
+        color: #cfdcd6;
+        text-shadow: 0 0 10px rgba(150, 30, 45, 0.5);
+      }
+
+      .shop-money strong {
+        color: #e8e2d2;
+      }
+
+      .shop-money span {
+        color: #7fd6c8;
+      }
+
+      .shop-tabs {
+        background: #04090a;
+        border-color: #04070a;
+      }
+
+      .shop-tab {
+        background: #101a1a;
+        color: #b9c9c4;
+        border-color: #04070a;
+      }
+
+      .shop-tab:hover {
+        background: #1a2a28;
+      }
+
+      .shop-tab[aria-selected="true"] {
+        background: #a8283d;
+        color: #f8eeee;
+      }
+
+      .pane-hint {
+        color: #8fa19b;
+      }
+
+      .pane-heading {
+        color: #cfdcd6;
+      }
+
+      .pane-empty {
+        border-color: #253836;
+        color: #7d8f8b;
+      }
+
+      .haul-row {
+        background: #0c1516;
+        border-color: #23322f;
+      }
+
+      .haul-row.rare {
+        border-color: #5b4a7a;
+      }
+
+      .haul-row.legendary {
+        background: linear-gradient(180deg, #23131a, #12080c);
+        border-color: #a8283d;
+      }
+
+      .haul-name,
+      .upgrade-name,
+      .tank-title,
+      .case-name,
+      .case-pick-name,
+      .dex-name,
+      .add-title {
+        color: #d3ded9;
+      }
+
+      .haul-meta,
+      .upgrade-blurb,
+      .case-pick-meta,
+      .dex-blurb,
+      .tank-count {
+        color: #82938d;
+      }
+
+      .haul-value {
+        color: #7fd6c8;
+      }
+
+      .row-button {
+        background: #a8283d;
+        color: #f8eeee;
+      }
+
+      .row-button.ghost {
+        background: #162322;
+        color: #cddbd6;
+      }
+
+      .tank-card {
+        background: #0b1415;
+        border-color: #223230;
+      }
+
+      .tank-slot {
+        background: radial-gradient(circle at 50% 20%, #18302f, #050f10);
+        border-color: #2c4a46;
+      }
+
+      .tank-slot.empty {
+        color: #6f8f86;
+      }
+
+      .slot-name {
+        color: #a9c5bd;
+      }
+
+      .add-bar {
+        background: #0a1718;
+        border-color: #7a2231;
+      }
+
+      .add-chip {
+        background: #0a1415;
+        border-color: #22322f;
+        color: #c9d6d2;
+      }
+
+      .add-chip:hover {
+        background: #132324;
+        border-color: #7a2231;
+      }
+
+      .case-frame {
+        background: linear-gradient(180deg, #141d1f, #070d0e);
+        border-color: #7a2231;
+        box-shadow: inset 0 0 0 3px #04070a;
+      }
+
+      .case-slot {
+        background: radial-gradient(circle at 50% 15%, #22302f, #060c0d);
+        border-color: #6e2b35;
+      }
+
+      .case-toggle {
+        background: #a8283d;
+        color: #f8eeee;
+      }
+
+      .upgrade-card {
+        background: #0b1415;
+        border-color: #223230;
+      }
+
+      .upgrade-card.maxed {
+        background: linear-gradient(180deg, #16262a, #0a1214);
+        border-color: #5f8f84;
+      }
+
+      .upgrade-buy {
+        background: #a8283d;
+        color: #f8eeee;
+        box-shadow: 3px 3px 0 #000;
+      }
+
+      .upgrade-buy:disabled {
+        background: #15201f;
+        color: #6d7f7a;
+      }
+
+      .upgrade-effect {
+        color: #7fd6c8;
+      }
+
+      .dex-card {
+        background: #0b1415;
+        border-color: #22322f;
+      }
+
+      .dd-overlay {
+        background: radial-gradient(circle at 50% 42%, rgba(6, 10, 12, 0.74), rgba(1, 2, 3, 0.95));
+      }
+
+      .dd-card {
+        background: linear-gradient(180deg, #121a1c 0%, #070c0d 100%);
+        border-color: #04070a;
+        box-shadow: 0 0 44px rgba(140, 20, 40, 0.32), 8px 8px 0 #000;
+        color: #c9d6d2;
+      }
+
+      .dd-card h2 {
+        color: #e7e0cf;
+        text-shadow: 2px 2px 0 #2a0b12, 0 0 20px rgba(200, 40, 60, 0.32);
+      }
+
+      .dd-card p {
+        color: #a9bcb6;
+      }
+
+      .card-kicker {
+        color: #a06c72;
+      }
+
+      .rules {
+        color: #b9c9c4;
+      }
+
+      .controls-line {
+        color: #7d8f8b;
+      }
+
+      kbd {
+        background: #0d1415;
+        border-color: #2a3f3b;
+        box-shadow: 0 2px 0 #0a1212;
+        color: #cfe0da;
+      }
+
+      .stat-cell {
+        background: #0a1213;
+        border-color: #22322f;
+      }
+
+      .stat-cell span {
+        color: #6f8f86;
+      }
+
+      .stat-cell strong {
+        color: #dbe7e1;
+      }
+
+      #start-button {
+        background: #a8283d;
+        color: #f8eeee;
+        box-shadow: 4px 4px 0 #000;
+      }
+
+      #start-button:hover {
+        background: #c3354c;
+      }
+
+      .overlay-fine {
+        color: #617573 !important;
+      }
+
+      .game-tip {
+        color: #6e7f7b;
+      }
+
+      .page-header h1 {
+        color: #e6ded0;
+        text-shadow: 0 0 18px rgba(150, 30, 45, 0.5);
+        animation: ddFlicker 9s steps(1, end) infinite;
+      }
+
+      .page-header p {
+        color: #8fa19b;
+      }
+
+      @keyframes ddFlicker {
+        0%, 100% { opacity: 1; }
+        46% { opacity: 1; }
+        47% { opacity: 0.62; }
+        48% { opacity: 1; }
+        73% { opacity: 0.88; }
+        74% { opacity: 1; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .page-header h1 {
+          animation: none;
+        }
+      }
     </style>
     <link rel="icon" href="../../../public/favicon.svg" type="image/svg+xml" />
     <script src="../../utils/mobile-play.js" defer></script>
   </head>
-  <body>
+  <body class="dd-page">
     <header class="site-header">
       <div class="header-inner">
         <a href="../../../index.html" class="logo">Foofire Games</a>
@@ -1375,11 +1804,10 @@
       <section class="page-header">
         <h1>Deep Diver Aquarium</h1>
         <p>
-          The ocean out the back is enormous, and people keep throwing things into it. Dive down,
-          pick up the trash, and scoop up whatever the sea is hiding — rings, crowns and one
-          suspiciously dry phone. Catch sea friends and coral on the way, swim back up, then fill
-          the tanks, put the best finds in the display case and open the little aquarium shop.
-          Visitors pay at the door, and the more there is to see, the more of them come.
+          The pier has been closed since the tide turned, but the little aquarium still opens at
+          dusk. Dive the reef out the back where the light gives up: rings, crowns, one
+          suspiciously dry phone, and an upsetting amount of rubbish someone keeps throwing in.
+          Bring it up if you can. Fill the tanks. Keep the lights on.
         </p>
       </section>
 
@@ -1450,8 +1878,8 @@
           </div>
 
           <p class="dd-hint" id="hint">
-            <span class="hint-wide">WASD / arrows swim · drag to steer · the deeper you go, the better the loot</span>
-            <span class="hint-touch">Drag to swim · swim close to catch a friend · deeper is better loot</span>
+            <span class="hint-wide">WASD / arrows swim · drag to steer · stay near the light · deeper is worse</span>
+            <span class="hint-touch">Drag to swim · swim close to catch a friend · deeper is worse</span>
           </p>
 
           <div class="dd-shop" id="shop-view" hidden>
@@ -1564,34 +1992,34 @@
 
           <div class="dd-overlay" id="overlay">
             <div class="dd-card">
-              <p class="card-kicker">A very small aquarium with a very big ocean</p>
+              <p class="card-kicker">The pier is closed. The aquarium is not.</p>
               <h2 id="overlay-title">Deep Diver Aquarium</h2>
               <p id="overlay-text">
-                Out the back, the reef drops away into deep blue water. There is treasure down
-                there, and an upsetting amount of rubbish. Bring up what you can carry, then turn
-                it into the best little aquarium on the pier.
+                Out the back, the reef drops away into black water. There is treasure down there,
+                and things that would rather you left it. Bring up what you can carry before your
+                air runs out, then keep the little aquarium's lights on.
               </p>
               <ul class="rules">
-                <li><span aria-hidden="true">🤿</span><span>Dive in, and swim until your air runs out.</span></li>
-                <li><span aria-hidden="true">🪙</span><span>Swim into finds to pick them up. The deeper you go, the better they get.</span></li>
-                <li><span aria-hidden="true">🐠</span><span>Sea friends and coral go straight into tanks for the visitors to see.</span></li>
-                <li><span aria-hidden="true">🏆</span><span>Really rare finds go in the display case by the door.</span></li>
-                <li><span aria-hidden="true">🎟️</span><span>Visitors pay at the door, all day, even while you dive.</span></li>
+                <li><span aria-hidden="true">🤿</span><span>Dive down. Your air always runs out.</span></li>
+                <li><span aria-hidden="true">🪙</span><span>Swim into finds to take them. The deeper you go, the worse the water gets.</span></li>
+                <li><span aria-hidden="true">🐠</span><span>Sea friends and coral go into the tanks. They do not like being looked at.</span></li>
+                <li><span aria-hidden="true">🏆</span><span>The rare finds go in the glass case by the door.</span></li>
+                <li><span aria-hidden="true">🎟️</span><span>Visitors pay at the door, all day, even while you are under.</span></li>
               </ul>
               <p class="controls-line">
                 Swim with <kbd>WASD</kbd> / <kbd>arrows</kbd>, or drag on the water.
                 <kbd>Space</kbd> nets a nearby friend. Surface with <kbd>E</kbd>.
               </p>
-              <div class="dd-stats" id="overlay-stats"></div>
               <button id="start-button" type="button">Dive in</button>
-              <p class="overlay-fine">No downloads. No accounts. Bring your own towel.</p>
+              <div class="dd-stats" id="overlay-stats"></div>
+              <p class="overlay-fine">No downloads. No accounts. Bring your own luck.</p>
             </div>
           </div>
         </div>
 
         <p class="game-tip" id="game-tip">
-          Collect trash and treasure in the water, catch sea friends and coral for the tanks,
-          show off rare finds in the display case, and buy upgrades so more visitors come in.
+          The reef gives up trash, treasure, and things that were better left down there. Fill the
+          tanks, light the case, and let the visitors pay for a look.
         </p>
 
         <a href="../../../games.html" class="back-link">&larr; Back to games</a>
