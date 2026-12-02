@@ -1262,9 +1262,10 @@
 
         body.mobile-play-fit .dd-game {
           margin-top: 0.4rem;
-          /* The phone shell already sizes the playfield to the viewport; this
-             padding just left a dead band under the water. */
-          padding-bottom: 0;
+          /* The phone shell already sizes the playfield to the viewport; the
+             bottom padding just left a dead band under the water. The side
+             gutter shrinks so the water and the shop tabs get the width. */
+          padding: 0 0.5rem;
         }
 
         .hint-wide {
@@ -1381,8 +1382,8 @@
           flex-direction: column;
           gap: 0.08rem;
           min-height: 44px;
-          padding: 0.3rem 0.1rem;
-          font-size: 0.33rem;
+          padding: 0.3rem 0;
+          font-size: 0.35rem;
           line-height: 1.25;
           white-space: nowrap;
         }
