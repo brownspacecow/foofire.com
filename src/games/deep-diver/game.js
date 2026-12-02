@@ -3415,11 +3415,11 @@ function frame(now) {
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
 
-  /* Judge ~1.5 seconds of frames at a time. A device under ~48 fps, or
-     dropping one frame in six, steps the scale down; one holding 55+ fps
-     with at most one drop in sixteen steps it back up. The gap between those
-     two is the margin that keeps a settling device put, and each window
-     starts cold after a change so it has to earn the next step. */
+  /* Judge ~1.5 seconds of frames at a time. A device under ~51 fps, or
+     dropping one frame in ten, steps the scale down; one holding 58.8 fps
+     with at most one drop in a hundred steps it back up. The gap between
+     those two is the margin that keeps a settling device put, and each step
+     starts a cooldown so one level cannot be re-entered straight away. */
   adaptCooldown = Math.max(0, adaptCooldown - dt);
   if (perfPauseLeft > 0) {
     perfPauseLeft = Math.max(0, perfPauseLeft - dt);
@@ -3437,10 +3437,10 @@ function frame(now) {
       perfFrames = 0;
       perfLong = 0;
 
-      if (longRatio > 0.15 || average > 0.021) {
+      if (longRatio > 0.1 || average > 0.0195) {
         fastWindows = 0;
         slowWindows += 1;
-      } else if (longRatio <= 0.06 && average < 0.0182) {
+      } else if (longRatio <= 0.01 && average < 0.017) {
         slowWindows = 0;
         fastWindows += 1;
       } else {
