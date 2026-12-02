@@ -137,6 +137,8 @@ const GRAB_COOLDOWN = 0.7;
 const WORLD = { w: 2200, h: 1420 };
 const BOUNDS = { minX: 48, maxX: WORLD.w - 48, minY: 78, maxY: WORLD.h - 58 };
 const FLOOR_Y = WORLD.h - 330;
+/* Surfacing is only offered in the light: you have to swim back up for it. */
+const SURFACE_RANGE = 320;
 const FIND_TARGET = 84;
 const CREATURE_TARGET = 24;
 
@@ -1293,6 +1295,13 @@ function updateDive(dt, now) {
   }
   airWrap.classList.toggle('empty', airRatio <= 0.08);
   setText(depthLabel, `${Math.round(diver.y / 16)} m below`);
+
+  /* The way up only lights up near the surface, so the button follows the diver. */
+  const near = nearTheLight();
+  if (near !== dive.nearSurface) {
+    dive.nearSurface = near;
+    updateButtons();
+  }
 }
 
 function grabNearby() {
@@ -1340,10 +1349,18 @@ function grabNearby() {
   }
 }
 
+function nearTheLight() {
+  return dive.active && dive.diver.y <= SURFACE_RANGE;
+}
+
 function updateButtons() {
   const overlayOpen = !overlay.hidden;
   shopButton.disabled = overlayOpen || dive.active || !shopView.hidden;
-  surfaceButton.disabled = !dive.active;
+  surfaceButton.disabled = !nearTheLight();
+  surfaceButton.title =
+    dive.active && surfaceButton.disabled
+      ? 'Surface — swim back up into the light first'
+      : 'Surface and see what came with you';
 }
 
 function startDive() {
@@ -1376,8 +1393,8 @@ function startDive() {
   updateButtons();
   setMessage(
     coarsePointerQuery.matches || window.matchMedia('(max-width: 760px)').matches
-      ? 'Take what the reef gives you. Tap a friend nearby to net it.'
-      : 'Take what the reef gives you. Space nets a friend nearby.',
+      ? 'Take what the reef gives you. Tap a friend nearby to net it. Surface in the light.'
+      : 'Take what the reef gives you. Space nets a friend nearby. Surface in the light.',
   );
   sound.unlock();
   sound.surface();
@@ -1386,6 +1403,10 @@ function startDive() {
 
 function surfaceDive(reason) {
   if (!dive.active) return;
+  if (reason === 'manual' && !nearTheLight()) {
+    setMessage('Too deep to surface — swim back up into the light.');
+    return;
+  }
   dive.active = false;
   state.stats.dives += 1;
 
