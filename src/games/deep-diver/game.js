@@ -967,7 +967,8 @@ function pressureDrain(y) {
 
 /* The deeper the water, the more it keeps the good stuff for itself. */
 function depthLuck(depth) {
-  return Math.pow(depth, 1.35) * 3.1;
+  /* Even the sunlit reef is worth diving, and the dark still pays much better. */
+  return 0.55 + Math.pow(depth, 1.2) * 2.4;
 }
 
 function spawnFind() {
