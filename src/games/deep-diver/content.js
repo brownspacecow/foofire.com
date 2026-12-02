@@ -60,30 +60,30 @@ const DISPLAY_APPEAL = { rare: 18, legendary: 40 };
 /* id, name, emoji, kind, rarity, low value, high value, blurb */
 const FIND_ROWS = [
   // ---------------------------------------------------------- the trash
-  ['plastic-bottle', 'Plastic Bottle', '🧴', 'trash', 'trash', 1, 3, 'Somebody’s picnic, now a very small flat for a fish.'],
-  ['rusty-can', 'Rusty Can', '🥫', 'trash', 'trash', 1, 3, 'It rolled down here in 1998 and stayed.'],
-  ['floating-bag', 'Floating Bag', '🛍️', 'trash', 'trash', 1, 2, 'It drifted for a thousand kilometres to be here.'],
-  ['sunken-boot', 'Sunken Boot', '🥾', 'trash', 'trash', 2, 4, 'One boot. The other one is still out there somewhere.'],
-  ['lost-tire', 'Lost Tire', '🛞', 'trash', 'trash', 2, 4, 'A crab has been living in it for years.'],
-  ['soggy-newspaper', 'Soggy Newspaper', '📰', 'trash', 'trash', 1, 2, 'The headline still says SUNNY.'],
-  ['straw-cup', 'Cup With Straw', '🥤', 'trash', 'trash', 1, 3, 'The straw is the only bit a fish can use.'],
-  ['single-sandal', 'Single Sandal', '🩴', 'trash', 'trash', 2, 4, 'Somebody hopped home barefoot.'],
+  ['plastic-bottle', 'Plastic Bottle', '🧴', 'trash', 'trash', 2, 5, 'Somebody’s picnic, now a very small flat for a fish.'],
+  ['rusty-can', 'Rusty Can', '🥫', 'trash', 'trash', 2, 5, 'It rolled down here in 1998 and stayed.'],
+  ['floating-bag', 'Floating Bag', '🛍️', 'trash', 'trash', 2, 4, 'It drifted for a thousand kilometres to be here.'],
+  ['sunken-boot', 'Sunken Boot', '🥾', 'trash', 'trash', 3, 6, 'One boot. The other one is still out there somewhere.'],
+  ['lost-tire', 'Lost Tire', '🛞', 'trash', 'trash', 3, 6, 'A crab has been living in it for years.'],
+  ['soggy-newspaper', 'Soggy Newspaper', '📰', 'trash', 'trash', 2, 4, 'The headline still says SUNNY.'],
+  ['straw-cup', 'Cup With Straw', '🥤', 'trash', 'trash', 2, 5, 'The straw is the only bit a fish can use.'],
+  ['single-sandal', 'Single Sandal', '🩴', 'trash', 'trash', 3, 6, 'Somebody hopped home barefoot.'],
 
   // ------------------------------------------------------ common treasure
-  ['sea-glass', 'Sea Glass', '💠', 'treasure', 'common', 4, 8, 'The ocean sanded it round and blue.'],
-  ['barnacled-coin', 'Barnacled Coin', '🪙', 'treasure', 'common', 5, 10, 'It buys you absolutely nothing now.'],
-  ['silver-spoon', 'Silver Spoon', '🥄', 'treasure', 'common', 6, 12, 'Someone dropped it off a party boat.'],
-  ['brass-key', 'Brass Key', '🔑', 'treasure', 'common', 6, 12, 'Nobody knows what it opens. Still nice.'],
-  ['spiral-shell', 'Spiral Shell', '🐚', 'treasure', 'common', 4, 9, 'Hold it to your ear and the sea is in there.'],
-  ['message-bottle', 'Message Bottle', '🍾', 'treasure', 'common', 7, 14, 'The note just says “hi :)” in very good handwriting.'],
+  ['sea-glass', 'Sea Glass', '💠', 'treasure', 'common', 8, 14, 'The ocean sanded it round and blue.'],
+  ['barnacled-coin', 'Barnacled Coin', '🪙', 'treasure', 'common', 9, 16, 'It buys you absolutely nothing now.'],
+  ['silver-spoon', 'Silver Spoon', '🥄', 'treasure', 'common', 10, 18, 'Someone dropped it off a party boat.'],
+  ['brass-key', 'Brass Key', '🔑', 'treasure', 'common', 10, 18, 'Nobody knows what it opens. Still nice.'],
+  ['spiral-shell', 'Spiral Shell', '🐚', 'treasure', 'common', 8, 15, 'Hold it to your ear and the sea is in there.'],
+  ['message-bottle', 'Message Bottle', '🍾', 'treasure', 'common', 12, 20, 'The note just says “hi :)” in very good handwriting.'],
 
   // ---------------------------------------------------- uncommon treasure
-  ['gold-ring', 'Gold Ring', '💍', 'treasure', 'uncommon', 28, 60, 'Somebody is going to be very happy about this.'],
-  ['pearl-string', 'String of Pearls', '📿', 'treasure', 'uncommon', 38, 80, 'Still tied, still pearly, still lost.'],
-  ['pocket-watch', 'Pocket Watch', '⌚', 'treasure', 'uncommon', 42, 92, 'It stopped at 4:20. On a Tuesday, probably.'],
-  ['little-idol', 'Little Idol', '🗿', 'treasure', 'uncommon', 35, 75, 'It hums quietly when you pick it up.'],
-  ['fish-fossil', 'Fish Fossil', '🦴', 'treasure', 'uncommon', 32, 68, 'This fish was having a much worse day than you.'],
-  ['music-box', 'Sunken Music Box', '🎶', 'treasure', 'uncommon', 45, 100, 'It still plays three notes of something lovely.'],
+  ['gold-ring', 'Gold Ring', '💍', 'treasure', 'uncommon', 35, 75, 'Somebody is going to be very happy about this.'],
+  ['pearl-string', 'String of Pearls', '📿', 'treasure', 'uncommon', 48, 100, 'Still tied, still pearly, still lost.'],
+  ['pocket-watch', 'Pocket Watch', '⌚', 'treasure', 'uncommon', 52, 115, 'It stopped at 4:20. On a Tuesday, probably.'],
+  ['little-idol', 'Little Idol', '🗿', 'treasure', 'uncommon', 44, 94, 'It hums quietly when you pick it up.'],
+  ['fish-fossil', 'Fish Fossil', '🦴', 'treasure', 'uncommon', 40, 85, 'This fish was having a much worse day than you.'],
+  ['music-box', 'Sunken Music Box', '🎶', 'treasure', 'uncommon', 56, 125, 'It still plays three notes of something lovely.'],
 
   // -------------------------------------------------------- rare treasure
   ['diamond-ring', 'Diamond Ring', '💎', 'treasure', 'rare', 150, 330, 'It sparkles even in the deep, where there is no light.'],
