@@ -364,12 +364,15 @@ const sound = (() => {
     droneFilter.connect(droneGain);
     droneGain.connect(bus);
 
+    /* The drone sits an octave above where it used to (F2/A2 instead of
+       F1/A1): same notes, same hush, but a phone speaker can reproduce it
+       instead of wasting its whole excursion on a 43 Hz tone it cannot. */
     const oscA = ac.createOscillator();
     oscA.type = 'sine';
-    oscA.frequency.value = 43.65;
+    oscA.frequency.value = 87.31;
     const oscB = ac.createOscillator();
     oscB.type = 'sine';
-    oscB.frequency.value = 55;
+    oscB.frequency.value = 110;
     oscB.detune.value = -11;
     oscA.connect(droneFilter);
     oscB.connect(droneFilter);
@@ -408,12 +411,19 @@ const sound = (() => {
     /* ---------------------------------------------------- the tape bed */
     const musicBus = ac.createGain();
     musicBus.gain.value = 0.0001;
-    musicBus.connect(bus);
+
+    /* Everything musical passes a gentle 58 Hz high-pass: the kick's tail
+       and the lowest bass note keep their punch, but nothing below that
+       pushes a handset driver into its limit. */
+    const musicHp = ac.createBiquadFilter();
+    musicHp.type = 'highpass';
+    musicHp.frequency.value = 58;
+    musicHp.Q.value = 0.707;
+    musicBus.connect(musicHp);
 
     const duckGain = ac.createGain();
     duckGain.gain.value = 1;
-    musicBus.disconnect(bus);
-    musicBus.connect(duckGain);
+    musicHp.connect(duckGain);
     duckGain.connect(bus);
 
     const warm = ac.createBiquadFilter();
@@ -547,8 +557,8 @@ const sound = (() => {
     const playKick = (at, gain) => {
       const osc = ac.createOscillator();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(64, at);
-      osc.frequency.exponentialRampToValueAtTime(38, at + 0.18);
+      osc.frequency.setValueAtTime(76, at);
+      osc.frequency.exponentialRampToValueAtTime(50, at + 0.18);
       const amp = ac.createGain();
       amp.gain.setValueAtTime(0.0001, at);
       amp.gain.exponentialRampToValueAtTime(gain, at + 0.012);
