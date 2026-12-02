@@ -1039,6 +1039,39 @@ function fillOcean() {
   while (dive.friends.length < CREATURE_TARGET) spawnFriend();
 }
 
+/* The reef gets picked over near the surface, which left the first screen
+   of every dive as empty water: a new player swam down into nothing while
+   the air ran out. Seed a handful of shallow finds and a friend or two
+   under the boat so the first dive always has something to swim at. */
+function seedShallows() {
+  for (let i = 0; i < 3; i += 1) {
+    const roll = rollFind(0.4);
+    if (!roll) continue;
+    dive.items.push({
+      item: roll.item,
+      value: roll.value,
+      x: WORLD.w / 2 + rand(-150, 150),
+      y: 300 + i * 80 + rand(-20, 20),
+      phase: rand(0, TAU),
+    });
+  }
+  for (let i = 0; i < 2; i += 1) {
+    const item = rollCreature(0.5);
+    if (!item) continue;
+    const speed = { common: 62, uncommon: 70, rare: 78, legendary: 86 }[item.rarity] || 62;
+    dive.friends.push({
+      item,
+      x: WORLD.w / 2 + (i === 0 ? -170 : 170),
+      y: 380 + i * 120,
+      vx: rand(-1, 1),
+      vy: rand(-1, 1),
+      phase: rand(0, TAU),
+      speed,
+      fleeSpeed: speed * 1.7,
+    });
+  }
+}
+
 function resetDiveScene() {
   dive.rings = [];
   dive.chain = 0;
@@ -1454,6 +1487,7 @@ function startDive() {
   dive.pops = [];
   dive.target = null;
   fillOcean();
+  seedShallows();
   resizeOcean();
   container.classList.add('playing');
   updateButtons();
