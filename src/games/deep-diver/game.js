@@ -962,7 +962,7 @@ function depthZone(y) {
 
 /* Air does not last as long down in the dark: the pressure drinks it. */
 function pressureDrain(y) {
-  return 1 + depthBonus(y) * 1.5;
+  return 1 + depthBonus(y) * 1.15;
 }
 
 /* The deeper the water, the more it keeps the good stuff for itself. */
