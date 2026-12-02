@@ -720,7 +720,7 @@ const sound = (() => {
       const now = audio.currentTime;
 
       ambience.droneFilter.frequency.setTargetAtTime(280 - depthRatio * 150, now, 1.4);
-      ambience.droneGain.gain.setTargetAtTime(0.05 + depthRatio * 0.03, now, 2);
+      ambience.droneGain.gain.setTargetAtTime(0.03 + depthRatio * 0.018, now, 2);
       ambience.waterGain.gain.setTargetAtTime(0.035 - depthRatio * 0.015, now, 2);
       /* Running out of air pulls the music back, so the heartbeat and the
          tank warning are what the player hears. */
@@ -748,7 +748,7 @@ const sound = (() => {
       if (airRatio < 0.3) {
         if (!ambience.warned) {
           ambience.warned = true;
-          ambTone(72, 1.8, { gain: 0.055, slide: 44 });
+          ambTone(78, 1.8, { gain: 0.055, slide: 56 });
           ambNoise(1.4, { gain: 0.02, freq: 220, sweep: 90 });
         }
         ambience.beat -= dt;
@@ -756,8 +756,10 @@ const sound = (() => {
           const tension = (0.3 - airRatio) / 0.3;
           ambience.beat = Math.max(0.4, 0.5 + airRatio * 2.6);
           const gain = 0.045 + tension * 0.06;
-          ambTone(58, 0.17, { gain, slide: 38 });
-          ambTone(51, 0.2, { gain: gain * 0.75, delay: 0.21, slide: 34 });
+          /* The heartbeat sits where a handset can actually knock it out:
+             a low thump instead of a 58 Hz tone the driver cannot follow. */
+          ambTone(78, 0.17, { gain, slide: 52 });
+          ambTone(68, 0.2, { gain: gain * 0.75, delay: 0.21, slide: 46 });
         }
       } else {
         ambience.warned = false;
