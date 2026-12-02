@@ -1485,6 +1485,7 @@ let slowWindows = 0;
 let fastWindows = 0;
 let adaptCooldown = 0;
 let perfPauseLeft = 0;
+let topFailUntil = 0;
 const RENDER_STEP = 0.35;
 const RENDER_FLOOR = 1.3;
 const nativeRenderDpr = () => Math.min(window.devicePixelRatio || 1, 2);
@@ -3416,10 +3417,11 @@ function frame(now) {
   lastFrame = now;
 
   /* Judge ~1.5 seconds of frames at a time. A device under ~51 fps, or
-     dropping one frame in ten, steps the scale down; one holding 58.8 fps
-     with at most one drop in a hundred steps it back up. The gap between
-     those two is the margin that keeps a settling device put, and each step
-     starts a cooldown so one level cannot be re-entered straight away. */
+     dropping one frame in ten, steps the scale down; one holding ~57 fps
+     with at most one drop in fifty steps it back up, three windows running.
+     The gap between those two is the margin that keeps a settling device
+     put, and each step starts a cooldown so one level cannot be re-entered
+     straight away. */
   adaptCooldown = Math.max(0, adaptCooldown - dt);
   if (perfPauseLeft > 0) {
     perfPauseLeft = Math.max(0, perfPauseLeft - dt);
@@ -3440,7 +3442,7 @@ function frame(now) {
       if (longRatio > 0.1 || average > 0.0195) {
         fastWindows = 0;
         slowWindows += 1;
-      } else if (longRatio <= 0.01 && average < 0.017) {
+      } else if (longRatio <= 0.02 && average < 0.0176) {
         slowWindows = 0;
         fastWindows += 1;
       } else {
@@ -3449,19 +3451,21 @@ function frame(now) {
       }
 
       if (adaptCooldown <= 0 && slowWindows >= 2 && renderDpr > RENDER_FLOOR + 0.01) {
+        /* Native is the expensive level: once it has proven too much, leave
+           it alone for a while instead of probing it every few seconds. */
+        if (renderDpr >= renderTop - 0.01) topFailUntil = now + 45000;
         renderDpr = Math.max(RENDER_FLOOR, renderDpr - RENDER_STEP);
         slowWindows = 0;
         adaptCooldown = 3;
         resizeOcean();
-      } else if (
-        adaptCooldown <= 0 &&
-        fastWindows >= 2 &&
-        renderDpr < renderTop - 0.01
-      ) {
-        renderDpr = Math.min(renderTop, renderDpr + RENDER_STEP);
-        fastWindows = 0;
-        adaptCooldown = 4;
-        resizeOcean();
+      } else if (adaptCooldown <= 0 && fastWindows >= 3 && renderDpr < renderTop - 0.01) {
+        const intoTop = renderDpr + RENDER_STEP >= renderTop - 0.01;
+        if (!intoTop || now > topFailUntil) {
+          renderDpr = Math.min(renderTop, renderDpr + RENDER_STEP);
+          fastWindows = 0;
+          adaptCooldown = 4;
+          resizeOcean();
+        }
       }
     }
   }
