@@ -451,16 +451,16 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 0.5rem;
-        margin-top: 0.9rem;
+        margin: 0.9rem 0 0;
         position: sticky;
         bottom: -0.8rem;
         z-index: 1;
-        margin-left: -0.8rem;
-        margin-right: -0.8rem;
-        padding: 0.6rem 0.8rem calc(0.6rem + env(safe-area-inset-bottom, 0px));
+        padding: 0.6rem 0 calc(0.6rem + env(safe-area-inset-bottom, 0px));
         background: rgba(8, 14, 30, 0.95);
-        backdrop-filter: blur(2px);
-        box-shadow: 0 -10px 16px rgba(0, 0, 0, 0.35);
+        /* The body's side padding is painted by the shadow instead of
+           negative margins, so the footer looks full-bleed without being
+           wider than the pane. */
+        box-shadow: 0 0 0 0.8rem rgba(8, 14, 30, 0.95), 0 -10px 16px rgba(0, 0, 0, 0.35);
       }
 
       .panel-button {
