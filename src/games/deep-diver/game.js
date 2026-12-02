@@ -1477,17 +1477,28 @@ function resetDiveScene() {
    becomes the ceiling, so a device that was only briefly busy climbs back
    while a device that is genuinely slow settles instead of hunting. */
 let renderDpr = 0;
-let renderCeiling = 0;
+let renderTop = 2;
 let perfClock = 0;
 let perfFrames = 0;
 let perfLong = 0;
 let slowWindows = 0;
 let fastWindows = 0;
-let adaptWait = 0;
-let upSettleWindows = -1;
+let adaptCooldown = 0;
+let perfPauseLeft = 0;
 const RENDER_STEP = 0.35;
 const RENDER_FLOOR = 1.3;
 const nativeRenderDpr = () => Math.min(window.devicePixelRatio || 1, 2);
+
+/* Start-ups, surfacings and shop openings all cost a few frames that have
+   nothing to do with how fast the device is; keep them out of the numbers. */
+function holdPerf(seconds) {
+  perfPauseLeft = seconds;
+  perfClock = 0;
+  perfFrames = 0;
+  perfLong = 0;
+  slowWindows = 0;
+  fastWindows = 0;
+}
 
 function resizeOcean() {
   if (!container) return;
@@ -1500,7 +1511,7 @@ function resizeOcean() {
   dive.view.h = Math.round(cssH / zoom);
   if (!renderDpr) {
     renderDpr = nativeRenderDpr();
-    renderCeiling = renderDpr;
+    renderTop = renderDpr;
   }
   const dpr = renderDpr;
   const width = Math.round(cssW * dpr);
@@ -1858,6 +1869,7 @@ function startDive() {
   if (!state.started) state.started = true;
   overlay.hidden = true;
   shopView.hidden = true;
+  holdPerf(0.5);
   dive.active = true;
   dive.bag = 0;
   dive.haulStart = state.haul.length;
@@ -1903,6 +1915,7 @@ function surfaceDive(reason) {
     return;
   }
   dive.active = false;
+  holdPerf(0.6);
   state.stats.dives += 1;
 
   /* Running out of air costs you: the dark takes back about half the haul. */
@@ -3402,60 +3415,54 @@ function frame(now) {
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
 
-  /* Judge the last ~60 frames by how many missed their slot and how fast
-     they arrived. Wide dead band: three bad windows step the scale down,
-     four good ones step it back up, everything between holds. A notch that
-     fails within a few seconds of being climbed into becomes the session's
-     ceiling; a stall much later is just a stall and may recover. */
-  perfClock += dt;
-  perfFrames += 1;
-  if (dt > 0.021) perfLong += 1;
-  if (perfFrames >= 60) {
-    const span = perfClock;
-    const average = span / perfFrames;
-    const longRatio = perfLong / perfFrames;
+  /* Judge ~1.5 seconds of frames at a time. A device under ~48 fps, or
+     dropping one frame in six, steps the scale down; one holding 55+ fps
+     with at most one drop in sixteen steps it back up. The gap between those
+     two is the margin that keeps a settling device put, and each window
+     starts cold after a change so it has to earn the next step. */
+  adaptCooldown = Math.max(0, adaptCooldown - dt);
+  if (perfPauseLeft > 0) {
+    perfPauseLeft = Math.max(0, perfPauseLeft - dt);
     perfClock = 0;
     perfFrames = 0;
     perfLong = 0;
-    adaptWait = Math.max(0, adaptWait - span);
-    if (upSettleWindows >= 0) upSettleWindows += 1;
+  } else {
+    perfClock += dt;
+    perfFrames += 1;
+    if (dt > 0.021) perfLong += 1;
+    if (perfClock >= 1.5 && perfFrames >= 20) {
+      const average = perfClock / perfFrames;
+      const longRatio = perfLong / perfFrames;
+      perfClock = 0;
+      perfFrames = 0;
+      perfLong = 0;
 
-    const struggling = longRatio > 0.15 || average > 0.0205;
-    const headroom = longRatio <= 0.08 && average < 0.0184;
+      if (longRatio > 0.15 || average > 0.021) {
+        fastWindows = 0;
+        slowWindows += 1;
+      } else if (longRatio <= 0.06 && average < 0.0182) {
+        slowWindows = 0;
+        fastWindows += 1;
+      } else {
+        slowWindows = 0;
+        fastWindows = 0;
+      }
 
-    if (struggling) {
-      fastWindows = 0;
-      slowWindows += 1;
-      /* Three windows, not one: opening the shop or surfacing is a one-off
-         hitch, and only a device that cannot hold the scale is slow for
-         three windows in a row. */
-      if (slowWindows >= 3 && renderDpr > RENDER_FLOOR + 0.01) {
-        if (upSettleWindows >= 0 && upSettleWindows < 6) {
-          renderCeiling = Math.max(RENDER_FLOOR, renderDpr - RENDER_STEP);
-        }
+      if (adaptCooldown <= 0 && slowWindows >= 2 && renderDpr > RENDER_FLOOR + 0.01) {
         renderDpr = Math.max(RENDER_FLOOR, renderDpr - RENDER_STEP);
         slowWindows = 0;
-        upSettleWindows = -1;
-        adaptWait = 2;
+        adaptCooldown = 3;
         resizeOcean();
-      }
-    } else if (headroom) {
-      slowWindows = 0;
-      fastWindows += 1;
-      if (
-        fastWindows >= 4 &&
-        adaptWait <= 0 &&
-        renderDpr < renderCeiling - 0.01
+      } else if (
+        adaptCooldown <= 0 &&
+        fastWindows >= 2 &&
+        renderDpr < renderTop - 0.01
       ) {
-        renderDpr = Math.min(renderCeiling, renderDpr + RENDER_STEP);
+        renderDpr = Math.min(renderTop, renderDpr + RENDER_STEP);
         fastWindows = 0;
-        upSettleWindows = 0;
-        adaptWait = 1.5;
+        adaptCooldown = 4;
         resizeOcean();
       }
-    } else {
-      slowWindows = 0;
-      fastWindows = 0;
     }
   }
 
