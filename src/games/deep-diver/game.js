@@ -1865,7 +1865,12 @@ function nearTheLight() {
 
 function updateButtons() {
   const overlayOpen = !overlay.hidden;
-  shopButton.disabled = overlayOpen || dive.active || !shopView.hidden;
+  /* The aquarium is a boat-side screen, but the button stays live under the
+     water so a tap explains that instead of vanishing into a dead control. */
+  shopButton.disabled = overlayOpen || !shopView.hidden;
+  shopButton.title = dive.active
+    ? 'Surface first — the aquarium opens back on the boat'
+    : 'Sell the haul and spend coins';
   /* Surfacing is the only way out of a dive, so the button stays live even
      when the diver is out of range: a tap then says why instead of being
      swallowed by a disabled control. */
@@ -1930,6 +1935,9 @@ function surfaceDive(reason) {
   }
   dive.active = false;
   holdPerf(0.6);
+  /* Back on the boat: the depth readout should not keep the last dive's
+     number while the shop is open. */
+  setText(depthLabel, '0 m deep');
   state.stats.dives += 1;
 
   /* Running out of air costs you: the dark takes back about half the haul. */
@@ -3381,7 +3389,11 @@ surfaceButton.addEventListener('click', () => {
 });
 
 shopButton.addEventListener('click', () => {
-  if (dive.active) return;
+  if (dive.active) {
+    sound.deny();
+    setMessage('Surface first — the aquarium opens back on the boat.');
+    return;
+  }
   openShop('counter');
 });
 
