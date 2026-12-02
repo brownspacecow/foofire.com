@@ -621,12 +621,16 @@ function resetDiveScene() {
 
 function resizeOcean() {
   if (!container) return;
-  const rect = container.getBoundingClientRect();
-  dive.view.w = Math.max(240, Math.round(rect.width));
-  dive.view.h = Math.max(240, Math.round(rect.height));
+  dive.view.w = Math.max(240, Math.round(container.clientWidth || 0));
+  dive.view.h = Math.max(240, Math.round(container.clientHeight || 0));
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.round(dive.view.w * dpr);
-  canvas.height = Math.round(dive.view.h * dpr);
+  const width = Math.round(dive.view.w * dpr);
+  const height = Math.round(dive.view.h * dpr);
+  /* Resizing a canvas wipes it, and phones fire resize a lot: only resize when it moved. */
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
+  }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   clampCamera();
 }
@@ -945,7 +949,11 @@ function startDive() {
   resizeOcean();
   container.classList.add('playing');
   updateButtons();
-  setMessage('Swim into anything shiny. Space nets a friend nearby.');
+  setMessage(
+    window.matchMedia('(max-width: 760px)').matches
+      ? 'Swim into anything shiny. Swim close to catch a friend.'
+      : 'Swim into anything shiny. Space nets a friend nearby.',
+  );
   sound.unlock();
   sound.surface();
   saveSoon();

@@ -73,7 +73,8 @@
       return true;
     };
 
-    let changed = setHeight(height);
+    const wasHeight = container.style.height;
+    setHeight(height);
     container.style.minHeight = '0px';
 
     /* Trim any overflow from section padding or sub-pixel rounding. */
@@ -81,12 +82,17 @@
       const overflow = document.documentElement.scrollHeight - viewport;
       if (overflow <= 0) break;
       height -= overflow;
-      changed = setHeight(height) || changed;
+      setHeight(height);
     }
 
-    /* Three.js scenes size their renderer from the container, so let every
-     * game's existing resize handler re-read the new playfield height. */
-    if (changed) window.dispatchEvent(new Event('resize'));
+    /* Only shout about it when the height really moved: the trim above can set
+     * a tall height and settle back to the same one, and treating that as a
+     * change made every frame dispatch another resize for itself. */
+    if (container.style.height !== wasHeight) {
+      /* Three.js scenes size their renderer from the container, so let every
+       * game's existing resize handler re-read the new playfield height. */
+      window.dispatchEvent(new Event('resize'));
+    }
   }
 
   function apply() {
