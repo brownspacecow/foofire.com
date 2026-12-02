@@ -1649,7 +1649,11 @@ function updateDive(dt, now) {
     }
   }
 
-  const smoothing = Math.min(1, dt * 8);
+  /* Get moving on the first frame after a tap: at the old easing the diver
+     sat still for about a tenth of a second and needed a quarter second to
+     reach its swim speed, which read as a late answer to the thumb. The top
+     speed is untouched, so the dive's pace and air cost stay the same. */
+  const smoothing = Math.min(1, dt * 20);
   diver.vx += (dx * speed - diver.vx) * smoothing;
   diver.vy += (dy * speed - diver.vy) * smoothing;
   diver.x = clamp(diver.x + diver.vx * dt, BOUNDS.minX, BOUNDS.maxX);
