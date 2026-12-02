@@ -1614,7 +1614,7 @@ function takeFriend(index) {
   if (!friend) return;
   const cap = bagSize(levelOf('bag'));
   if (dive.bag >= cap) {
-    warnOnce('Haul full — surface to unload it!', performance.now());
+    warnOnce('Haul full — swim up into the light to unload it!', performance.now());
     sound.deny();
     return;
   }
@@ -1709,7 +1709,7 @@ function updateDive(dt, now) {
     const entry = dive.items[i];
     if (Math.hypot(entry.x - diver.x, entry.y - diver.y) < 30) {
       if (dive.bag >= bagCap) {
-        warnOnce('Haul full — surface to unload it!', now);
+        warnOnce('Haul full — swim up into the light to unload it!', now);
       } else {
         dive.items.splice(i, 1);
         collect(entry);
@@ -1850,7 +1850,7 @@ function grabNearby() {
 
   if (foundIndex >= 0) {
     if (dive.bag >= bagSize(levelOf('bag'))) {
-      warnOnce('Haul full — surface to unload it!', now);
+      warnOnce('Haul full — swim up into the light to unload it!', now);
       return;
     }
     const entry = dive.items[foundIndex];
