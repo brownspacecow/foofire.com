@@ -3426,7 +3426,10 @@ function frame(now) {
     if (struggling) {
       fastWindows = 0;
       slowWindows += 1;
-      if (slowWindows >= 2 && renderDpr > RENDER_FLOOR + 0.01) {
+      /* Three windows, not one: opening the shop or surfacing is a one-off
+         hitch, and only a device that cannot hold the scale is slow for
+         three windows in a row. */
+      if (slowWindows >= 3 && renderDpr > RENDER_FLOOR + 0.01) {
         if (upSettleWindows >= 0 && upSettleWindows < 6) {
           renderCeiling = Math.max(RENDER_FLOOR, renderDpr - RENDER_STEP);
         }
