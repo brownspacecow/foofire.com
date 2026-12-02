@@ -1627,6 +1627,159 @@
         }
       }
 
+      /* Landscape phones: the page becomes the game. The site chrome and the
+         marketing copy step aside, the HUD folds into one row, and the shop
+         takes the whole screen and scrolls inside itself, so nothing the loop
+         needs sits below the fold and every control keeps a thumb's height. */
+      @media (orientation: landscape) and (max-height: 500px) {
+        body.dd-page {
+          display: flex;
+          flex-direction: column;
+          height: 100dvh;
+          overflow: hidden;
+        }
+
+        body.dd-page .site-header,
+        body.dd-page .page-header,
+        body.dd-page .game-tip,
+        body.dd-page .back-link,
+        body.dd-page footer {
+          display: none;
+        }
+
+        body.dd-page main {
+          display: flex;
+          flex: 1 1 auto;
+          flex-direction: column;
+          min-height: 0;
+        }
+
+        body.dd-page .dd-game {
+          display: flex;
+          flex: 1 1 auto;
+          flex-direction: column;
+          min-height: 0;
+          max-width: none;
+          margin: 0;
+          padding: 0 max(0.4rem, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px)
+            max(0.4rem, env(safe-area-inset-left, 0px));
+        }
+
+        /* One HUD row: the stats, the next-goal line and the four actions. */
+        body.dd-page .dd-hud {
+          flex: 0 0 auto;
+          gap: 0.2rem 0.8rem;
+          padding: 0.25rem 0.45rem;
+          border-width: 2px;
+        }
+
+        body.dd-page .dd-hud .hud-stat {
+          min-width: 3.1rem;
+        }
+
+        body.dd-page .dd-hud .hud-label {
+          font-size: 0.38rem;
+        }
+
+        body.dd-page .dd-hud .hud-stat strong {
+          font-size: 0.6rem;
+        }
+
+        body.dd-page .dd-hud .hud-goal {
+          flex: 1 1 7rem;
+          font-size: 0.68rem;
+          line-height: 1.25;
+        }
+
+        body.dd-page .dd-hud .ghost-button,
+        body.dd-page .dd-hud .icon-button {
+          min-height: 44px;
+        }
+
+        body.dd-page #game-container {
+          flex: 1 1 auto;
+          height: auto;
+          min-height: 0;
+          border-width: 2px;
+          box-shadow: none;
+        }
+
+        /* The shop is its own screen: it scrolls inside, never the page. */
+        body.dd-page .dd-shop {
+          position: fixed;
+          inset: 0;
+          padding-right: env(safe-area-inset-right, 0px);
+          padding-left: env(safe-area-inset-left, 0px);
+        }
+
+        body.dd-page .dd-shop > .dd-message.is-docked {
+          padding: 0.3rem 0.7rem;
+          font-size: 0.72rem;
+        }
+
+        body.dd-page .shop-topline {
+          padding: 0.25rem 0.6rem;
+        }
+
+        body.dd-page .shop-topline .ghost-button,
+        body.dd-page .shop-topline .icon-button {
+          min-height: 44px;
+        }
+
+        body.dd-page .shop-tabs {
+          padding: 0.2rem 0.6rem;
+        }
+
+        body.dd-page .shop-tab {
+          min-height: 44px;
+        }
+
+        body.dd-page .shop-body {
+          padding: 0.5rem 0.6rem;
+        }
+
+        /* The basket leads: the log and the hint read once and can sit under
+           it, so the first cards are not pushed under the pinned sell bar. */
+        body.dd-page .shop-pane[data-pane="counter"]:not([hidden]) {
+          display: flex;
+          flex-direction: column;
+          min-height: 100%;
+        }
+
+        body.dd-page .shop-pane[data-pane="counter"] .haul-list {
+          order: 1;
+        }
+
+        body.dd-page .shop-pane[data-pane="counter"] #haul-empty {
+          order: 2;
+        }
+
+        body.dd-page .shop-pane[data-pane="counter"] .pane-hint {
+          order: 3;
+          margin: 0.5rem 0 0;
+        }
+
+        body.dd-page .shop-pane[data-pane="counter"] #goal-list {
+          order: 4;
+        }
+
+        body.dd-page .shop-pane[data-pane="counter"] .pane-footer {
+          order: 5;
+          margin-top: auto;
+        }
+
+        /* Two cards per row leaves room for a blurb, so rows stay short and
+           several catches stay in view on a 390px-tall screen. */
+        body.dd-page .haul-list {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        body.dd-page .pane-footer {
+          margin-top: 0.6rem;
+          padding: 0.35rem 0;
+        }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .dd-banner {
           transition-duration: 0.01ms;
