@@ -148,6 +148,10 @@ const GRAB_COOLDOWN = 0.7;
 const WORLD = { w: 2200, h: 4200 };
 const BOUNDS = { minX: 48, maxX: WORLD.w - 48, minY: 78, maxY: WORLD.h - 58 };
 const FLOOR_Y = WORLD.h - 330;
+/* The seabed is drawn as a flat fill at FLOOR_Y, so the diver, the friends and
+   the finds all have to stop above it: without this they swim and spawn in the
+   sand below the visible sea floor. */
+const FLOOR_LIMIT = FLOOR_Y - 26;
 /* Surfacing is only offered in the light: you have to swim back up for it. */
 const SURFACE_RANGE = 320;
 /* A deeper reef needs more of everything down it to still feel alive. */
@@ -1370,7 +1374,7 @@ function spawnFind() {
        with 0.7 finds on screen and the nearest 460 world px away, while the
        dark below (past the air budget) held most of the 220. Rarity is still
        gated by depth below, so the good stuff still waits in the dark. */
-    const y = 260 + Math.random() * (WORLD.h - 480);
+    const y = 260 + Math.random() * (FLOOR_LIMIT - 70 - 260);
     const luckBonus = levelOf('luck') * 0.28 + depthLuck(depthBonus(y));
     let roll = rollFind(luckBonus);
     /* The really big finds only wait down in the dark, not in the shallows. */
@@ -1391,7 +1395,7 @@ function spawnFind() {
 
 function spawnFriend() {
   for (let attempt = 0; attempt < 6; attempt += 1) {
-    const y = rand(240, WORLD.h - 300);
+    const y = rand(240, FLOOR_LIMIT - 70);
     const luckBonus = levelOf('luck') * 0.2 + Math.pow(depthBonus(y), 1.3) * 2.6;
     const item = rollCreature(luckBonus);
     if (!item) continue;
@@ -1660,7 +1664,7 @@ function updateDive(dt, now) {
   diver.vx += (dx * speed - diver.vx) * smoothing;
   diver.vy += (dy * speed - diver.vy) * smoothing;
   diver.x = clamp(diver.x + diver.vx * dt, BOUNDS.minX, BOUNDS.maxX);
-  diver.y = clamp(diver.y + diver.vy * dt, BOUNDS.minY, BOUNDS.maxY);
+  diver.y = clamp(diver.y + diver.vy * dt, BOUNDS.minY, FLOOR_LIMIT);
 
   const moving = Math.hypot(diver.vx, diver.vy);
   if (moving > 12) {
@@ -1752,8 +1756,8 @@ function updateDive(dt, now) {
     if (friend.y < BOUNDS.minY) {
       friend.y = BOUNDS.minY;
       friend.vy = Math.abs(vy);
-    } else if (friend.y > BOUNDS.maxY) {
-      friend.y = BOUNDS.maxY;
+    } else if (friend.y > FLOOR_LIMIT - 30) {
+      friend.y = FLOOR_LIMIT - 30;
       friend.vy = -Math.abs(vy);
     }
     friend.vx = vx;
@@ -3535,7 +3539,7 @@ function driftScene(dt, now) {
     friend.x += Math.cos(friend.phase) * 8 * dt;
     friend.y += Math.sin(friend.phase * 1.3) * 6 * dt;
     friend.x = clamp(friend.x, BOUNDS.minX, BOUNDS.maxX);
-    friend.y = clamp(friend.y, BOUNDS.minY, BOUNDS.maxY);
+    friend.y = clamp(friend.y, BOUNDS.minY, FLOOR_LIMIT - 30);
   });
 
   dive.bubbleClock -= dt;
