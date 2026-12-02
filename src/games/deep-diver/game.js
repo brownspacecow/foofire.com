@@ -87,17 +87,23 @@ const shopView = document.querySelector('#shop-view');
 function dockMessage() {
   const shopOpen = Boolean(shopView && !shopView.hidden);
   const startOpen = Boolean(overlay && !overlay.hidden) && !shopOpen;
-  const open = startOpen || shopOpen;
-  const target = open ? hudEl : container;
-  if (!messageEl || !target) return;
+  if (!messageEl) return;
+  /* The shop is its own screen: the status line belongs at the top of that
+     panel, inside it. Docking it into the HUD instead made the HUD taller
+     than the layout budget and pushed the whole page past the viewport. */
+  const target = shopOpen ? shopView : container;
   if (messageEl.parentElement !== target) {
-    if (open) hudEl.insertBefore(messageEl, goalLine);
+    if (shopOpen) shopView.insertBefore(messageEl, shopView.firstChild);
     else container.insertBefore(messageEl, banner);
   }
-  messageEl.classList.toggle('is-docked', open);
+  messageEl.classList.toggle('is-docked', shopOpen);
   /* The start card carries its own intro, and on small phones the room it
      frees goes to the card that needs to fit. */
   messageEl.hidden = startOpen;
+  /* While the shop covers the game, the page underneath must not scroll. */
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.toggle('dd-shop-open', shopOpen);
+  }
 }
 
 if (typeof MutationObserver === 'function') {

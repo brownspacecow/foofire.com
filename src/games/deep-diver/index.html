@@ -319,6 +319,20 @@
         display: none;
       }
 
+      /* Status line docked inside the shop panel, so it never adds page height. */
+      .dd-shop > .dd-message.is-docked {
+        flex: 0 0 auto;
+        margin: 0;
+        padding: 0.5rem 0.7rem;
+        border-bottom: 2px solid var(--ink);
+        font-size: 0.78rem;
+      }
+
+      body.dd-shop-open {
+        overflow: hidden;
+        overscroll-behavior: contain;
+      }
+
       .shop-topline {
         display: flex;
         flex-wrap: wrap;
@@ -401,7 +415,6 @@
         flex: 1 1 auto;
         min-height: 0;
         overflow-y: auto;
-        overflow-x: hidden;
         padding: 0.8rem;
         touch-action: pan-y;
       }
