@@ -278,8 +278,8 @@ const sound = (() => {
 
   /* ------------------------------------------------------------- lo-fi
      The reef at night is a slow tape loop: soft ninth chords, a lazy
-     kick, vinyl crackle and a music-box lead. Everything is synthesised,
-     so the page still ships no audio files. */
+     kick and a music-box lead. Everything is synthesised, so the page
+     still ships no audio files. */
   const NOTE_OFFSET = {
     C: 0,
     'C#': 1,
@@ -323,24 +323,6 @@ const sound = (() => {
       const data = buffer.getChannelData(channel);
       for (let i = 0; i < length; i += 1) {
         data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2.8);
-      }
-    }
-    return buffer;
-  };
-
-  /* Crackle and hiss: the tape the reef is recorded on. */
-  const vinylBuffer = (ac, seconds = 3.4) => {
-    const length = Math.ceil(ac.sampleRate * seconds);
-    const buffer = ac.createBuffer(1, length, ac.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < length; i += 1) data[i] = (Math.random() * 2 - 1) * 0.02;
-    const pops = Math.round(seconds * 34);
-    for (let p = 0; p < pops; p += 1) {
-      const at = Math.floor(Math.random() * length);
-      const amp = 0.3 + Math.random() * 0.6;
-      const tail = 12 + Math.floor(Math.random() * 44);
-      for (let k = 0; k < tail && at + k < length; k += 1) {
-        data[at + k] += amp * Math.exp(-k / (tail / 3)) * (Math.random() * 2 - 1);
       }
     }
     return buffer;
@@ -475,19 +457,6 @@ const sound = (() => {
     const drumBus = ac.createGain();
     drumBus.gain.value = 0.75;
     drumBus.connect(warm);
-
-    const vinyl = ac.createBufferSource();
-    vinyl.buffer = vinylBuffer(ac);
-    vinyl.loop = true;
-    const vinylFilter = ac.createBiquadFilter();
-    vinylFilter.type = 'highpass';
-    vinylFilter.frequency.value = 900;
-    const vinylGain = ac.createGain();
-    vinylGain.gain.value = 0.16;
-    vinyl.connect(vinylFilter);
-    vinylFilter.connect(vinylGain);
-    vinylGain.connect(musicBus);
-    vinyl.start();
 
     const hitBuffer = noiseBuffer(ac, 0.3);
 
