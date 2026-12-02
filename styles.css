@@ -797,7 +797,7 @@ h1 {
   color: var(--muted);
 }
 
-.game-card-category {
+.game-card .game-card-category {
   flex: 0 0 auto;
   align-self: flex-start;
   margin: 0;
