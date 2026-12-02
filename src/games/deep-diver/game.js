@@ -1556,6 +1556,7 @@ function collect(entry) {
   dive.bag += 1;
   if (item.placeable) {
     state.collection.push(item.id);
+    dive.tanked = (dive.tanked || 0) + 1;
   } else {
     state.haul.push({ id: item.id, value: worth });
   }
@@ -1894,6 +1895,7 @@ function startDive() {
   holdPerf(0.5);
   dive.active = true;
   dive.bag = 0;
+  dive.tanked = 0;
   dive.haulStart = state.haul.length;
   dive.pressureWarned = false;
   dive.oxy = airSeconds(levelOf('air'));
@@ -1961,7 +1963,13 @@ function surfaceDive(reason) {
   }
 
   const count = dive.bag;
+  /* Corals and sea friends ride home in the bag but land in the tanks, not
+     the basket, so say where each share went instead of quoting one number
+     the counter cannot match. */
+  const tanked = dive.tanked || 0;
+  const basketCaught = Math.max(0, count - tanked);
   dive.bag = 0;
+  dive.tanked = 0;
   dive.target = null;
   dive.pops = [];
   dive.bubbles = [];
@@ -1976,7 +1984,9 @@ function surfaceDive(reason) {
   if (reason === 'air') {
     setMessage(
       lost > 0
-        ? `Out of air! The dark took ${lost} ${lost === 1 ? 'find' : 'finds'} back. You kept the rest.`
+        ? tanked > 0
+          ? `Out of air! The dark took ${lost} ${lost === 1 ? 'find' : 'finds'} back. ${Math.max(0, basketCaught - lost)} kept in the basket, ${tanked} for the tanks.`
+          : `Out of air! The dark took ${lost} ${lost === 1 ? 'find' : 'finds'} back. You kept the rest.`
         : 'Out of air! Something brought you back up. Look what came with you.',
     );
     showBanner(
@@ -1987,7 +1997,11 @@ function surfaceDive(reason) {
   } else if (count === 0) {
     setMessage('Back on the boat with empty hands. The tanks are still watching.');
   } else {
-    setMessage(`Back on the boat with ${count} ${count === 1 ? 'find' : 'finds'}. Nothing followed you.`);
+    setMessage(
+      tanked > 0
+        ? `Back on the boat with ${count} ${count === 1 ? 'find' : 'finds'} — ${basketCaught} in the basket, ${tanked} for the tanks.`
+        : `Back on the boat with ${count} ${count === 1 ? 'find' : 'finds'}. Nothing followed you.`,
+    );
     showBanner(`Back up with ${count}`, count === 1 ? 'find in the basket' : 'finds in the basket', 'surface');
   }
 }
