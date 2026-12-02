@@ -569,8 +569,8 @@ const aquariumPops = [];
 
 // ------------------------------------------------------------- the dive log
 const GOAL_TRACKS = [
-  { id: 'finds', label: 'things found', base: 12, reward: 90, value: () => state.stats.finds },
-  { id: 'trash', label: 'rubbish hauled up', base: 8, reward: 90, value: () => state.stats.trash },
+  { id: 'finds', label: 'things found', base: 16, reward: 100, value: () => state.stats.finds },
+  { id: 'trash', label: 'rubbish hauled up', base: 10, reward: 95, value: () => state.stats.trash },
   { id: 'caught', label: 'sea friends caught', base: 5, reward: 110, value: () => state.stats.caught },
   { id: 'best', label: 'coins from one find', base: 150, reward: 120, value: () => state.stats.bestFind },
   { id: 'visitors', label: 'visitors in a day', base: 8, reward: 130, value: () => aquariumStats().visitors },
@@ -587,9 +587,9 @@ const goalProgress = (goal) => {
 function seedGoals() {
   if (state.goals.length) return;
   state.goals = [
-    { track: 'finds', n: 12, reward: 90 },
-    { track: 'trash', n: 8, reward: 90 },
-    { track: 'visitors', n: 8, reward: 130 },
+    { track: 'finds', n: 16, reward: 100 },
+    { track: 'trash', n: 10, reward: 95 },
+    { track: 'visitors', n: 10, reward: 140 },
   ];
 }
 
@@ -972,7 +972,7 @@ function depthLuck(depth) {
 
 function spawnFind() {
   for (let attempt = 0; attempt < 6; attempt += 1) {
-    const y = 210 + Math.pow(Math.random(), 0.85) * (WORLD.h - 420);
+    const y = 240 + Math.pow(Math.random(), 0.7) * (WORLD.h - 460);
     const luckBonus = levelOf('luck') * 0.28 + depthLuck(depthBonus(y));
     const roll = rollFind(luckBonus);
     if (!roll) continue;
@@ -1233,7 +1233,7 @@ function updateDive(dt, now) {
   // Finds rest in the water and bob gently until somebody picks them up.
   for (let i = dive.items.length - 1; i >= 0; i -= 1) {
     const entry = dive.items[i];
-    if (Math.hypot(entry.x - diver.x, entry.y - diver.y) < 34) {
+    if (Math.hypot(entry.x - diver.x, entry.y - diver.y) < 30) {
       if (dive.bag >= bagCap) {
         warnOnce('Haul full — surface to unload it!', now);
       } else {
@@ -1317,6 +1317,12 @@ function updateDive(dt, now) {
   airWrap.classList.toggle('empty', airRatio <= 0.08);
   setText(depthLabel, `${Math.round(diver.y / 16)} m · ${depthZone(diver.y)}`);
 
+  /* Say it once: down here the pressure is what empties the tank. */
+  if (diver.y > 960 && !dive.pressureWarned) {
+    dive.pressureWarned = true;
+    setMessage('The pressure is drinking your air — deeper water empties the tank faster.');
+  }
+
   /* The way up only lights up near the surface, so the button follows the diver. */
   const near = nearTheLight();
   if (near !== dive.nearSurface) {
@@ -1352,7 +1358,7 @@ function grabNearby() {
   let foundDist = Infinity;
   dive.items.forEach((entry, index) => {
     const dist = Math.hypot(entry.x - dive.diver.x, entry.y - dive.diver.y);
-    if (dist < 64 && dist < foundDist) {
+    if (dist < 58 && dist < foundDist) {
       foundIndex = index;
       foundDist = dist;
     }
@@ -1390,6 +1396,8 @@ function startDive() {
   shopView.hidden = true;
   dive.active = true;
   dive.bag = 0;
+  dive.haulStart = state.haul.length;
+  dive.pressureWarned = false;
   dive.oxy = airSeconds(levelOf('air'));
   dive.maxOxy = dive.oxy;
   dive.lastGrab = 0;
@@ -1431,6 +1439,22 @@ function surfaceDive(reason) {
   dive.active = false;
   state.stats.dives += 1;
 
+  /* Running out of air costs you: the dark takes back about half the haul. */
+  let lost = 0;
+  if (reason === 'air') {
+    const start = Math.min(dive.haulStart || 0, state.haul.length);
+    const fresh = state.haul.splice(start);
+    if (fresh.length > 1) {
+      const keep = Math.max(1, Math.ceil(fresh.length / 2));
+      const offset = Math.random() < 0.5 ? 0 : 1;
+      const kept = fresh.filter((entry, index) => index % 2 === offset).slice(0, keep);
+      lost = fresh.length - kept.length;
+      state.haul.push(...kept);
+    } else {
+      state.haul.push(...fresh);
+    }
+  }
+
   const count = dive.bag;
   dive.bag = 0;
   dive.target = null;
@@ -1445,8 +1469,16 @@ function surfaceDive(reason) {
   saveNow();
   openShop('counter');
   if (reason === 'air') {
-    setMessage('Out of air! Something brought you back up. Look what came with you.');
-    showBanner('Out of air!', 'Everything you found came back up', 'surface');
+    setMessage(
+      lost > 0
+        ? `Out of air! The dark took ${lost} ${lost === 1 ? 'find' : 'finds'} back. You kept the rest.`
+        : 'Out of air! Something brought you back up. Look what came with you.',
+    );
+    showBanner(
+      'Out of air!',
+      lost > 0 ? `The dark took ${lost} back` : 'Everything you found came back up',
+      'surface',
+    );
   } else if (count === 0) {
     setMessage('Back on the boat with empty hands. The tanks are still watching.');
   } else {

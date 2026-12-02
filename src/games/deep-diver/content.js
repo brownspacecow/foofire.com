@@ -356,7 +356,7 @@ export function upgradeCost(upgrade, level) {
 
 /* ------------------------------------------------------ balance helpers */
 
-export const bagSize = (level) => 8 + level * 3;
+export const bagSize = (level) => 10 + level * 3;
 /* Less air in the tank, and the pressure down deep drinks it faster. */
 export const airSeconds = (level) => 26 + level * 16;
 export const swimSpeed = (level) => 220 + level * 32;
