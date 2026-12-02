@@ -1471,13 +1471,22 @@ function resetDiveScene() {
   fillOcean();
 }
 
-/* Dense phone panels hand us a big backing store. A slow compositor cannot
-   fill it at 60, so the render scale steps down until frames come back;
-   it never steps back up during a session, which keeps it from hunting. */
+/* Dense phone panels hand us a big backing store. If the compositor cannot
+   fill it, the render scale steps down; once frames show headroom it steps
+   back up one notch at a time, and a notch that turns out to be too much
+   becomes the ceiling, so a device that was only briefly busy climbs back
+   while a device that is genuinely slow settles instead of hunting. */
 let renderDpr = 0;
+let renderCeiling = 0;
 let perfClock = 0;
 let perfFrames = 0;
-let perfWindows = 0;
+let perfLong = 0;
+let slowWindows = 0;
+let fastWindows = 0;
+let adaptWait = 0;
+let justSteppedUp = false;
+const RENDER_STEP = 0.35;
+const RENDER_FLOOR = 1.3;
 const nativeRenderDpr = () => Math.min(window.devicePixelRatio || 1, 2);
 
 function resizeOcean() {
@@ -1489,7 +1498,10 @@ function resizeOcean() {
   dive.zoom = zoom;
   dive.view.w = Math.round(cssW / zoom);
   dive.view.h = Math.round(cssH / zoom);
-  if (!renderDpr) renderDpr = nativeRenderDpr();
+  if (!renderDpr) {
+    renderDpr = nativeRenderDpr();
+    renderCeiling = renderDpr;
+  }
   const dpr = renderDpr;
   const width = Math.round(cssW * dpr);
   const height = Math.round(cssH * dpr);
@@ -3390,18 +3402,55 @@ function frame(now) {
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
 
-  /* Watch how fast frames actually arrive; a window that averages slower
-     than ~51 fps means the backing store is too big for this device. */
+  /* Judge the last ~45 frames: how fast they arrived, and how many missed
+     their slot. Two bad windows step the scale down, three clean ones step
+     it back up. Anything in between holds, which is the hysteresis. */
   perfClock += dt;
   perfFrames += 1;
+  if (dt > 0.021) perfLong += 1;
   if (perfFrames >= 45) {
-    const average = perfClock / perfFrames;
+    const span = perfClock;
+    const average = span / perfFrames;
+    const longRatio = perfLong / perfFrames;
     perfClock = 0;
     perfFrames = 0;
-    perfWindows += 1;
-    if (perfWindows > 2 && average > 0.0195 && renderDpr > 1.32) {
-      renderDpr = Math.max(1.3, renderDpr - 0.35);
-      resizeOcean();
+    perfLong = 0;
+    adaptWait = Math.max(0, adaptWait - span);
+
+    const struggling = average > 0.019 || longRatio > 0.08;
+    const headroom = average < 0.0182 && longRatio <= 0.04;
+
+    if (struggling) {
+      fastWindows = 0;
+      slowWindows += 1;
+      if (slowWindows >= 2 && renderDpr > RENDER_FLOOR + 0.01) {
+        /* A notch we just climbed into that does not hold is the ceiling. */
+        if (justSteppedUp) {
+          renderCeiling = Math.max(RENDER_FLOOR, renderDpr - RENDER_STEP);
+        }
+        renderDpr = Math.max(RENDER_FLOOR, renderDpr - RENDER_STEP);
+        slowWindows = 0;
+        justSteppedUp = false;
+        adaptWait = 2;
+        resizeOcean();
+      }
+    } else if (headroom) {
+      slowWindows = 0;
+      fastWindows += 1;
+      if (
+        fastWindows >= 3 &&
+        adaptWait <= 0 &&
+        renderDpr < renderCeiling - 0.01
+      ) {
+        renderDpr = Math.min(renderCeiling, renderDpr + RENDER_STEP);
+        fastWindows = 0;
+        justSteppedUp = true;
+        adaptWait = 1.5;
+        resizeOcean();
+      }
+    } else {
+      slowWindows = 0;
+      fastWindows = 0;
     }
   }
 
