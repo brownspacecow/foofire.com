@@ -1200,6 +1200,15 @@
       }
 
       @media (max-width: 760px) {
+        /* On a phone the ocean wants the room the marketing copy takes up. */
+        body.mobile-play-fit .page-header {
+          display: none;
+        }
+
+        body.mobile-play-fit .dd-game {
+          margin-top: 0.4rem;
+        }
+
         .hint-wide {
           display: none;
         }
@@ -1971,6 +1980,7 @@
 
         .hud-stat strong {
           font-size: 0.74rem;
+          white-space: nowrap;
         }
 
         .hud-goal {
