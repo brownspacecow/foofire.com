@@ -534,7 +534,11 @@
       }
 
       .row-button {
-        padding: 0.32rem 0.45rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 34px;
+        padding: 0.32rem 0.5rem;
         border: 2px solid var(--ink);
         background: var(--accent-soft);
         color: var(--ink);
@@ -1903,6 +1907,49 @@
         font-size: 0.7rem;
         font-weight: 700;
         white-space: nowrap;
+      }
+
+      /* Smallest phones: the card has to show its button without scrolling. */
+      @media (max-width: 360px) {
+        .dd-card {
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+          padding: 0.6rem 0.75rem 0.7rem;
+        }
+
+        /* The button stays put; the rules scroll inside the card if they must. */
+        .dd-card .rules {
+          flex: 1 1 auto;
+          min-height: 0;
+          overflow-y: auto;
+          padding-right: 0.2rem;
+        }
+
+        .dd-card .card-kicker,
+        .dd-card .dd-stats,
+        .dd-card .overlay-fine {
+          display: none;
+        }
+
+        .dd-card h2 {
+          margin-top: 0.1rem;
+          font-size: 0.95rem;
+          line-height: 1.5;
+        }
+
+        .dd-card p {
+          margin: 0.3rem 0;
+          font-size: 0.78rem;
+          line-height: 1.4;
+        }
+
+        .dd-card .rules {
+          gap: 0.22rem;
+          margin: 0.4rem 0;
+          font-size: 0.72rem;
+          line-height: 1.35;
+        }
       }
 
       /* Smallest phones: keep the HUD one row of stats and one row of buttons. */

@@ -85,12 +85,19 @@ const gameShell = document.querySelector('.dd-game');
 const shopView = document.querySelector('#shop-view');
 
 function dockMessage() {
-  const open = Boolean((overlay && !overlay.hidden) || (shopView && !shopView.hidden));
+  const shopOpen = Boolean(shopView && !shopView.hidden);
+  const startOpen = Boolean(overlay && !overlay.hidden) && !shopOpen;
+  const open = startOpen || shopOpen;
   const target = open ? hudEl : container;
-  if (!messageEl || !target || messageEl.parentElement === target) return;
-  if (open) hudEl.insertBefore(messageEl, goalLine);
-  else container.insertBefore(messageEl, banner);
+  if (!messageEl || !target) return;
+  if (messageEl.parentElement !== target) {
+    if (open) hudEl.insertBefore(messageEl, goalLine);
+    else container.insertBefore(messageEl, banner);
+  }
   messageEl.classList.toggle('is-docked', open);
+  /* The start card carries its own intro, and on small phones the room it
+     frees goes to the card that needs to fit. */
+  messageEl.hidden = startOpen;
 }
 
 if (typeof MutationObserver === 'function') {
@@ -1203,7 +1210,7 @@ function updateDive(dt, now) {
   // Finds rest in the water and bob gently until somebody picks them up.
   for (let i = dive.items.length - 1; i >= 0; i -= 1) {
     const entry = dive.items[i];
-    if (Math.hypot(entry.x - diver.x, entry.y - diver.y) < 28) {
+    if (Math.hypot(entry.x - diver.x, entry.y - diver.y) < 34) {
       if (dive.bag >= bagCap) {
         warnOnce('Haul full — surface to unload it!', now);
       } else {
