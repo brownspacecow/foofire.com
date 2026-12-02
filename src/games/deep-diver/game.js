@@ -160,6 +160,7 @@ const sound = (() => {
   let audio = null;
   let muted = false;
   let ambience = null;
+  let musicTimer = null;
 
   const ensure = () => {
     if (muted) return null;
@@ -275,12 +276,95 @@ const sound = (() => {
     src.stop(start + duration + 0.15);
   };
 
-  const startAmbience = () => {
+  /* ------------------------------------------------------------- lo-fi
+     The reef at night is a slow tape loop: soft ninth chords, a lazy
+     kick, vinyl crackle and a music-box lead. Everything is synthesised,
+     so the page still ships no audio files. */
+  const NOTE_OFFSET = {
+    C: 0,
+    'C#': 1,
+    D: 2,
+    'D#': 3,
+    E: 4,
+    F: 5,
+    'F#': 6,
+    G: 7,
+    'G#': 8,
+    A: 9,
+    'A#': 10,
+    B: 11,
+  };
+
+  const hz = (name) => {
+    const match = /^([A-G]#?)(-?\d)$/.exec(name);
+    if (!match) return 440;
+    const note = NOTE_OFFSET[match[1]] + (Number(match[2]) + 1) * 12;
+    return 440 * Math.pow(2, (note - 69) / 12);
+  };
+
+  /* i - VI - iv - V in D minor, two bars each: warm, a little melancholy,
+     and it resolves back home every loop. */
+  const LO_FI = {
+    bpm: 68,
+    bars: 8,
+    chords: [
+      { bass: 'D2', pad: ['D3', 'F3', 'A3', 'C4', 'E4'], lead: ['D4', 'F4', 'G4', 'A4', 'C5', 'D5'] },
+      { bass: 'A#2', pad: ['D3', 'F3', 'A3', 'C4'], lead: ['D4', 'F4', 'G4', 'A4', 'C5'] },
+      { bass: 'G2', pad: ['F3', 'A3', 'A#3', 'D4'], lead: ['G4', 'A4', 'A#4', 'C5', 'D5'] },
+      { bass: 'A2', pad: ['E3', 'G3', 'A3', 'C#4'], lead: ['E4', 'G4', 'A4', 'C#5', 'D5'] },
+    ],
+  };
+
+  /* A short noise tail stands in for a plate reverb, so the pads bloom. */
+  const reverbBuffer = (ac, seconds = 1.7) => {
+    const length = Math.ceil(ac.sampleRate * seconds);
+    const buffer = ac.createBuffer(2, length, ac.sampleRate);
+    for (let channel = 0; channel < 2; channel += 1) {
+      const data = buffer.getChannelData(channel);
+      for (let i = 0; i < length; i += 1) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2.8);
+      }
+    }
+    return buffer;
+  };
+
+  /* Crackle and hiss: the tape the reef is recorded on. */
+  const vinylBuffer = (ac, seconds = 3.4) => {
+    const length = Math.ceil(ac.sampleRate * seconds);
+    const buffer = ac.createBuffer(1, length, ac.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i += 1) data[i] = (Math.random() * 2 - 1) * 0.02;
+    const pops = Math.round(seconds * 34);
+    for (let p = 0; p < pops; p += 1) {
+      const at = Math.floor(Math.random() * length);
+      const amp = 0.3 + Math.random() * 0.6;
+      const tail = 12 + Math.floor(Math.random() * 44);
+      for (let k = 0; k < tail && at + k < length; k += 1) {
+        data[at + k] += amp * Math.exp(-k / (tail / 3)) * (Math.random() * 2 - 1);
+      }
+    }
+    return buffer;
+  };
+
+      /* Catch sounds are short and sit right where the music lives, so the
+     bed steps back for a beat instead of fighting them. */
+    const duckMusic = (amount = 0.5, hold = 0.22) => {
+      if (!audio || !ambience) return;
+      const now = audio.currentTime;
+      const duck = ambience.duckGain.gain;
+      duck.cancelScheduledValues(now);
+      duck.setTargetAtTime(amount, now, 0.02);
+      duck.setTargetAtTime(1, now + hold, 0.3);
+    };
+
+    const startAmbience = () => {
     const ac = ensure();
     if (!ac) return;
     if (ambience) {
       ambience.bus.gain.cancelScheduledValues(ac.currentTime);
-      ambience.bus.gain.setTargetAtTime(0.85, ac.currentTime, 1.4);
+      ambience.bus.gain.setTargetAtTime(0.9, ac.currentTime, 1.2);
+      ambience.musicBus.gain.setTargetAtTime(0.8, ac.currentTime, 1.2);
+      startMusicClock();
       return;
     }
 
@@ -288,12 +372,13 @@ const sound = (() => {
     bus.gain.value = 0.0001;
     bus.connect(ac.destination);
 
+    /* The room: a low hush of water under the music. */
     const droneFilter = ac.createBiquadFilter();
     droneFilter.type = 'lowpass';
-    droneFilter.frequency.value = 280;
-    droneFilter.Q.value = 2.4;
+    droneFilter.frequency.value = 240;
+    droneFilter.Q.value = 1.8;
     const droneGain = ac.createGain();
-    droneGain.gain.value = 0.085;
+    droneGain.gain.value = 0.012;
     droneFilter.connect(droneGain);
     droneGain.connect(bus);
 
@@ -312,7 +397,7 @@ const sound = (() => {
     const wobble = ac.createOscillator();
     wobble.frequency.value = 0.06;
     const wobbleGain = ac.createGain();
-    wobbleGain.gain.value = 0.028;
+    wobbleGain.gain.value = 0.008;
     wobble.connect(wobbleGain);
     wobbleGain.connect(droneGain.gain);
     wobble.start();
@@ -322,9 +407,9 @@ const sound = (() => {
     water.loop = true;
     const waterFilter = ac.createBiquadFilter();
     waterFilter.type = 'lowpass';
-    waterFilter.frequency.value = 400;
+    waterFilter.frequency.value = 380;
     const waterGain = ac.createGain();
-    waterGain.gain.value = 0.05;
+    waterGain.gain.value = 0.026;
     water.connect(waterFilter);
     waterFilter.connect(waterGain);
     waterGain.connect(bus);
@@ -333,26 +418,297 @@ const sound = (() => {
     const swell = ac.createOscillator();
     swell.frequency.value = 0.045;
     const swellGain = ac.createGain();
-    swellGain.gain.value = 0.026;
+    swellGain.gain.value = 0.012;
     swell.connect(swellGain);
     swellGain.connect(waterGain.gain);
     swell.start();
 
-    bus.gain.setTargetAtTime(0.85, ac.currentTime, 1.8);
+    /* ---------------------------------------------------- the tape bed */
+    const musicBus = ac.createGain();
+    musicBus.gain.value = 0.0001;
+    musicBus.connect(bus);
+
+    const duckGain = ac.createGain();
+    duckGain.gain.value = 1;
+    musicBus.disconnect(bus);
+    musicBus.connect(duckGain);
+    duckGain.connect(bus);
+
+    const warm = ac.createBiquadFilter();
+    warm.type = 'lowpass';
+    warm.frequency.value = 3000;
+    warm.Q.value = 0.3;
+    warm.connect(musicBus);
+
+    const padBus = ac.createGain();
+    padBus.gain.value = 0.95;
+    padBus.connect(warm);
+
+    const reverb = ac.createConvolver();
+    reverb.buffer = reverbBuffer(ac);
+    const reverbGain = ac.createGain();
+    reverbGain.gain.value = 0.32;
+    padBus.connect(reverb);
+    reverb.connect(reverbGain);
+    reverbGain.connect(musicBus);
+
+    const delay = ac.createDelay(1.5);
+    delay.delayTime.value = 0.46;
+    const delayDamp = ac.createBiquadFilter();
+    delayDamp.type = 'lowpass';
+    delayDamp.frequency.value = 1900;
+    const delayLoop = ac.createGain();
+    delayLoop.gain.value = 0.24;
+    delay.connect(delayDamp);
+    delayDamp.connect(delayLoop);
+    delayLoop.connect(delay);
+    const delayGain = ac.createGain();
+    delayGain.gain.value = 0.22;
+    delay.connect(delayGain);
+    delayGain.connect(musicBus);
+
+    const leadBus = ac.createGain();
+    leadBus.gain.value = 1;
+    leadBus.connect(warm);
+    leadBus.connect(delay);
+
+    const drumBus = ac.createGain();
+    drumBus.gain.value = 0.75;
+    drumBus.connect(warm);
+
+    const vinyl = ac.createBufferSource();
+    vinyl.buffer = vinylBuffer(ac);
+    vinyl.loop = true;
+    const vinylFilter = ac.createBiquadFilter();
+    vinylFilter.type = 'highpass';
+    vinylFilter.frequency.value = 900;
+    const vinylGain = ac.createGain();
+    vinylGain.gain.value = 0.16;
+    vinyl.connect(vinylFilter);
+    vinylFilter.connect(vinylGain);
+    vinylGain.connect(musicBus);
+    vinyl.start();
+
+    const hitBuffer = noiseBuffer(ac, 0.3);
+
+    const playPad = (notes, at, length) => {
+      const filter = ac.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.Q.value = 0.5;
+      filter.frequency.setValueAtTime(520, at);
+      filter.frequency.linearRampToValueAtTime(1500, at + length * 0.45);
+      filter.frequency.linearRampToValueAtTime(680, at + length);
+      const amp = ac.createGain();
+      const peak = 0.075 / Math.max(1, notes.length / 3);
+      amp.gain.setValueAtTime(0.0001, at);
+      amp.gain.linearRampToValueAtTime(peak, at + 1.4);
+      amp.gain.setValueAtTime(peak, at + length - 2.2);
+      amp.gain.exponentialRampToValueAtTime(0.0001, at + length);
+      filter.connect(amp);
+      amp.connect(padBus);
+      notes.forEach((name, index) => {
+        const osc = ac.createOscillator();
+        /* Triangles on the outside voices put a little upper harmonic into
+           the chord, which is what actually survives a phone speaker. */
+        osc.type = index === 0 || index === notes.length - 1 ? 'triangle' : 'sine';
+        osc.frequency.value = hz(name);
+        osc.detune.value = (index % 2 === 0 ? -4 : 5) + rand(-2, 2);
+        osc.connect(filter);
+        osc.start(at);
+        osc.stop(at + length + 0.1);
+      });
+
+      /* An octave above the top note: the part a phone speaker can actually
+         reproduce, so the chord still reads without its low end. */
+      const shimmerNote = notes[notes.length - 1];
+      const shimmer = ac.createOscillator();
+      shimmer.type = 'sine';
+      shimmer.frequency.value = hz(shimmerNote) * 2;
+      shimmer.detune.value = 3;
+      const shimmerAmp = ac.createGain();
+      shimmerAmp.gain.setValueAtTime(0.0001, at);
+      shimmerAmp.gain.linearRampToValueAtTime(0.032, at + 1.6);
+      shimmerAmp.gain.setValueAtTime(0.032, at + length - 2.2);
+      shimmerAmp.gain.exponentialRampToValueAtTime(0.0001, at + length);
+      shimmer.connect(shimmerAmp);
+      shimmerAmp.connect(padBus);
+      shimmer.start(at);
+      shimmer.stop(at + length + 0.1);
+    };
+
+    const playBass = (freq, at, length, gain = 0.06) => {
+      const osc = ac.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const amp = ac.createGain();
+      amp.gain.setValueAtTime(0.0001, at);
+      amp.gain.exponentialRampToValueAtTime(gain, at + 0.05);
+      amp.gain.exponentialRampToValueAtTime(0.0001, at + length);
+      osc.connect(amp);
+      amp.connect(padBus);
+      osc.start(at);
+      osc.stop(at + length + 0.1);
+    };
+
+    const playLead = (freq, at, length, gain) => {
+      const lp = ac.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 2600;
+      const amp = ac.createGain();
+      amp.gain.setValueAtTime(0.0001, at);
+      amp.gain.exponentialRampToValueAtTime(gain, at + 0.03);
+      amp.gain.exponentialRampToValueAtTime(0.0001, at + length);
+      lp.connect(amp);
+      amp.connect(leadBus);
+      /* The octave above rides along quietly: it is the part a phone
+         speaker gets, and it keeps the note from sounding muffled. */
+      [[freq, 1], [freq * 2, 0.32]].forEach(([f, level]) => {
+        const osc = ac.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.value = f;
+        const voice = ac.createGain();
+        voice.gain.value = level;
+        osc.connect(voice);
+        voice.connect(lp);
+        osc.start(at);
+        osc.stop(at + length + 0.1);
+      });
+    };
+
+    const playKick = (at, gain) => {
+      const osc = ac.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(64, at);
+      osc.frequency.exponentialRampToValueAtTime(38, at + 0.18);
+      const amp = ac.createGain();
+      amp.gain.setValueAtTime(0.0001, at);
+      amp.gain.exponentialRampToValueAtTime(gain, at + 0.012);
+      amp.gain.exponentialRampToValueAtTime(0.0001, at + 0.26);
+      osc.connect(amp);
+      amp.connect(drumBus);
+      osc.start(at);
+      osc.stop(at + 0.3);
+    };
+
+    const playRim = (at, gain) => {
+      const src = ac.createBufferSource();
+      src.buffer = hitBuffer;
+      const bp = ac.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 1750;
+      bp.Q.value = 2.6;
+      const amp = ac.createGain();
+      amp.gain.setValueAtTime(0.0001, at);
+      amp.gain.exponentialRampToValueAtTime(gain, at + 0.006);
+      amp.gain.exponentialRampToValueAtTime(0.0001, at + 0.09);
+      src.connect(bp);
+      bp.connect(amp);
+      amp.connect(drumBus);
+      src.start(at, Math.random() * 0.12);
+      src.stop(at + 0.12);
+    };
+
+    const playHat = (at, gain) => {
+      const src = ac.createBufferSource();
+      src.buffer = hitBuffer;
+      const hp = ac.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 5400;
+      const amp = ac.createGain();
+      amp.gain.setValueAtTime(0.0001, at);
+      amp.gain.exponentialRampToValueAtTime(gain, at + 0.004);
+      amp.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
+      src.connect(hp);
+      hp.connect(amp);
+      amp.connect(drumBus);
+      src.start(at, Math.random() * 0.1);
+      src.stop(at + 0.07);
+    };
+
+    const beatSeconds = 60 / LO_FI.bpm;
+    let lastLead = 2;
+
+    /* A stepwise melody reads as a tune; pure random notes read as an
+       accident. Mostly move one scale step from the last note. */
+    const pickLead = (scale) => {
+      const step = Math.random() < 0.6 ? lastLead + (Math.random() < 0.5 ? -1 : 1) : Math.floor(Math.random() * scale.length);
+      lastLead = Math.max(0, Math.min(scale.length - 1, step));
+      return scale[lastLead];
+    };
+
+    const scheduleBeat = (index, at) => {
+      const chord = LO_FI.chords[Math.floor(index / 8)];
+      const inBar = index % 4;
+
+      if (index % 8 === 0) {
+        playPad(chord.pad, at, beatSeconds * 8 + 1.3);
+        playBass(hz(chord.bass), at, beatSeconds * 3.2);
+      }
+      if (index % 8 === 5 && Math.random() < 0.6) {
+        playBass(hz(chord.bass), at, beatSeconds * 1.6, 0.035);
+      }
+
+      if (inBar === 0 && Math.random() < 0.55) {
+        const note = pickLead(chord.lead);
+        const octave = Math.random() < 0.25 ? 12 : 0;
+        const freq = hz(note) * (octave ? 2 : 1);
+        playLead(freq, at + (Math.random() < 0.3 ? beatSeconds * 0.5 : 0), rand(0.9, 1.6), rand(0.045, 0.065));
+      } else if (inBar === 2 && Math.random() < 0.32) {
+        playLead(hz(pickLead(chord.lead)), at + beatSeconds * 0.5, rand(0.5, 1.1), rand(0.034, 0.046));
+      }
+
+      if (inBar === 0) playKick(at, 0.045);
+      if (inBar === 2 && Math.random() < 0.6) playKick(at + beatSeconds * 0.5, 0.034);
+      if (inBar === 1 || inBar === 3) playRim(at + 0.02, rand(0.012, 0.02));
+      if (Math.random() < 0.72) playHat(at + beatSeconds * 0.5 + 0.05, rand(0.008, 0.015));
+      if (inBar === 0 && Math.random() < 0.3) playHat(at + 0.02, 0.007);
+    };
 
     ambience = {
       bus,
       droneFilter,
       droneGain,
       waterGain,
-      nextDrip: 1.6,
-      nextMoan: 14,
+      musicBus,
+      duckGain,
+      nextDrip: 2.4,
+      nextMoan: 24,
       beat: 0.4,
       warned: false,
+      nextBeat: ac.currentTime + 0.3,
+      beatIndex: 0,
+      schedule: scheduleBeat,
     };
+
+    bus.gain.setTargetAtTime(0.9, ac.currentTime, 1.8);
+    musicBus.gain.setTargetAtTime(0.8, ac.currentTime, 2.4);
+    startMusicClock();
+  };
+
+  /* Lookahead clock: schedule the next fraction of a second of the loop,
+     never everything at once. If the tab was asleep, skip the gap. */
+  const startMusicClock = () => {
+    if (musicTimer || !ambience) return;
+    musicTimer = window.setInterval(() => {
+      if (!audio || !ambience || muted) return;
+      const now = audio.currentTime;
+      if (ambience.nextBeat < now - 0.6) ambience.nextBeat = now + 0.08;
+      const horizon = now + 0.45;
+      let guard = 0;
+      while (ambience.nextBeat < horizon && guard < 24) {
+        ambience.schedule(ambience.beatIndex, ambience.nextBeat);
+        ambience.nextBeat += 60 / LO_FI.bpm;
+        ambience.beatIndex = (ambience.beatIndex + 1) % (LO_FI.bars * 4);
+        guard += 1;
+      }
+    }, 160);
   };
 
   const stopAmbience = () => {
+    if (musicTimer) {
+      window.clearInterval(musicTimer);
+      musicTimer = null;
+    }
     if (!audio || !ambience) return;
     ambience.bus.gain.cancelScheduledValues(audio.currentTime);
     ambience.bus.gain.setTargetAtTime(0.0001, audio.currentTime, 0.25);
@@ -384,26 +740,29 @@ const sound = (() => {
       if (!ambience || muted || !audio) return;
       const now = audio.currentTime;
 
-      ambience.droneFilter.frequency.setTargetAtTime(300 - depthRatio * 170, now, 1.4);
-      ambience.droneGain.gain.setTargetAtTime(0.085 + depthRatio * 0.045, now, 2);
-      ambience.waterGain.gain.setTargetAtTime(0.05 - depthRatio * 0.022, now, 2);
+      ambience.droneFilter.frequency.setTargetAtTime(280 - depthRatio * 150, now, 1.4);
+      ambience.droneGain.gain.setTargetAtTime(0.05 + depthRatio * 0.03, now, 2);
+      ambience.waterGain.gain.setTargetAtTime(0.035 - depthRatio * 0.015, now, 2);
+      /* Running out of air pulls the music back, so the heartbeat and the
+         tank warning are what the player hears. */
+      ambience.musicBus.gain.setTargetAtTime(airRatio < 0.3 ? 0.42 : 0.8, now, 1.2);
 
       ambience.nextDrip -= dt;
       if (ambience.nextDrip <= 0) {
-        ambience.nextDrip = rand(2.4, 8);
-        ambTone(rand(520, 880), 0.1, { gain: rand(0.012, 0.028), slide: rand(150, 240) });
+        ambience.nextDrip = rand(4.5, 9);
+        ambTone(rand(520, 880), 0.1, { gain: rand(0.01, 0.022), slide: rand(150, 240) });
         if (Math.random() < 0.4) {
-          ambNoise(0.16, { gain: 0.012, freq: rand(900, 1600), type: 'bandpass', q: 2 });
+          ambNoise(0.16, { gain: 0.01, freq: rand(900, 1600), type: 'bandpass', q: 2 });
         }
       }
 
       ambience.nextMoan -= dt;
       if (ambience.nextMoan <= 0) {
-        ambience.nextMoan = rand(22, 46);
+        ambience.nextMoan = rand(42, 90);
         if (!prefersReducedMotion()) {
           const base = rand(56, 72);
-          ambTone(base, rand(2.6, 4.4), { gain: 0.03, slide: base * 0.62 });
-          ambTone(base * 1.48, 3.6, { gain: 0.012, slide: base * 0.9 });
+          ambTone(base, rand(2.6, 4.4), { gain: 0.02, slide: base * 0.62 });
+          ambTone(base * 1.48, 3.6, { gain: 0.009, slide: base * 0.9 });
         }
       }
 
@@ -430,27 +789,32 @@ const sound = (() => {
       /* Bright and brief. The old 150 Hz thud sat under the water drone and
          was all but inaudible on a phone speaker; these two rising notes
          cut through it. The low body is still there for headphones. */
-      tone(760, 0.09, { type: 'triangle', gain: 0.055, slide: 1180 });
-      tone(1180, 0.16, { type: 'sine', gain: 0.038, delay: 0.055, slide: 1560 });
+      duckMusic(0.35, 0.26);
+      tone(760, 0.09, { type: 'triangle', gain: 0.07, slide: 1180 });
+      tone(1180, 0.16, { type: 'sine', gain: 0.05, delay: 0.055, slide: 1560 });
       tone(150, 0.07, { type: 'sine', gain: 0.03, slide: 95 });
       noise(0.05, { gain: 0.02, freq: 3200, type: 'highpass', q: 0.7 });
       if (worth > 100) tone(560, 0.32, { type: 'triangle', gain: 0.03, delay: 0.1, slide: 880 });
     },
     friend: () => {
+      duckMusic();
       tone(620, 0.12, { type: 'triangle', gain: 0.048, slide: 930 });
       tone(1240, 0.2, { type: 'sine', gain: 0.032, delay: 0.06, slide: 1560 });
       noise(0.14, { gain: 0.014, freq: 900, sweep: 2600 });
     },
     net: () => {
+      duckMusic(0.55, 0.18);
       noise(0.12, { gain: 0.02, freq: 500, sweep: 1800 });
       tone(260, 0.1, { type: 'square', gain: 0.015, slide: 130 });
     },
     sell: (worth) => {
+      duckMusic();
       tone(560, 0.05, { type: 'square', gain: 0.02, slide: 420 });
       tone(430, 0.08, { type: 'square', gain: 0.017, delay: 0.07, slide: 300 });
       if (worth > 150) tone(180, 0.3, { type: 'sine', gain: 0.03, delay: 0.12, slide: 120 });
     },
     buy: () => {
+      duckMusic();
       tone(72, 0.7, { type: 'sine', gain: 0.045, slide: 110 });
       tone(38, 0.9, { type: 'sine', gain: 0.04, delay: 0.05 });
       noise(0.4, { gain: 0.014, freq: 300, sweep: 900 });
