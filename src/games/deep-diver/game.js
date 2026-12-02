@@ -119,7 +119,6 @@ const shopCoins = document.querySelector('#shop-coins');
 const shopIncome = document.querySelector('#shop-income');
 const shopSub = document.querySelector('#shop-sub');
 const diveButton = document.querySelector('#dive-button');
-const shopClose = document.querySelector('#shop-close');
 const shopTabs = [...document.querySelectorAll('[data-tab]')];
 const shopPanes = [...document.querySelectorAll('.shop-pane')];
 
@@ -2663,11 +2662,6 @@ function openShop(tab) {
   }
 }
 
-function closeShop() {
-  shopView.hidden = true;
-  startDive();
-}
-
 function selectTab(tab) {
   shopTabs.forEach((button) => {
     button.setAttribute('aria-selected', String(button.dataset.tab === tab));
@@ -3393,10 +3387,6 @@ shopButton.addEventListener('click', () => {
 
 diveButton.addEventListener('click', () => {
   startDive();
-});
-
-shopClose.addEventListener('click', () => {
-  closeShop();
 });
 
 shopTabs.forEach((button) => {
