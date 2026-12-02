@@ -1778,6 +1778,48 @@
           margin-top: 0.6rem;
           padding: 0.35rem 0;
         }
+
+        /* The start card has to show Dive in without a scroll: the prose and
+           the fine print step out, and the rules scroll inside the card if a
+           short screen ever needs them to. */
+        body.dd-page .dd-card {
+          display: flex;
+          flex-direction: column;
+          width: min(96%, 44rem);
+          padding: 0.55rem 0.8rem 0.6rem;
+          overflow: hidden;
+        }
+
+        body.dd-page .dd-card .card-kicker,
+        body.dd-page .dd-card #overlay-text,
+        body.dd-page .dd-card .controls-line,
+        body.dd-page .dd-card .dd-stats,
+        body.dd-page .dd-card .overlay-fine {
+          display: none;
+        }
+
+        body.dd-page .dd-card h2 {
+          margin: 0;
+          font-size: 0.95rem;
+          line-height: 1.4;
+        }
+
+        body.dd-page .dd-card .rules {
+          flex: 1 1 auto;
+          min-height: 0;
+          overflow-y: auto;
+          gap: 0.22rem;
+          margin: 0.4rem 0;
+          font-size: 0.76rem;
+          line-height: 1.3;
+        }
+
+        body.dd-page .dd-card #start-button {
+          flex: 0 0 auto;
+          width: 100%;
+          min-height: 46px;
+          margin-top: 0.2rem;
+        }
       }
 
       @media (prefers-reduced-motion: reduce) {
