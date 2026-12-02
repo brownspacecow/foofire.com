@@ -475,18 +475,23 @@ function aquariumStats() {
     return sum + (item ? item.appeal || 0 : 0);
   }, 0);
 
-  const visitors = Math.floor(
-    (2 + appeal * 0.5 + displayAppeal * 0.25) *
-      (1 + levelOf('lights') * 0.06) *
-      (1 + levelOf('sign') * 0.1)
+  /* A little aquarium only holds so many people; sixty a day is a very good day. */
+  const visitors = Math.min(
+    60,
+    Math.floor(
+      (2 + appeal * 0.25 + displayAppeal * 0.2) *
+        (1 + levelOf('lights') * 0.05) *
+        (1 + levelOf('sign') * 0.12)
+    )
   );
+  const ticket = 1 + levelOf('ticket') * 0.6;
 
   return {
     visitors,
     appeal,
     displayAppeal,
-    ticket: 1 + levelOf('ticket'),
-    perSecond: visitors * (1 + levelOf('ticket')) * 0.06 + levelOf('snacks') * 0.3,
+    ticket,
+    perSecond: visitors * ticket * 0.06 + levelOf('snacks') * 0.3,
   };
 }
 
@@ -556,7 +561,7 @@ function depthBonus(y) {
 function spawnFind() {
   for (let attempt = 0; attempt < 6; attempt += 1) {
     const y = 210 + Math.pow(Math.random(), 0.72) * (WORLD.h - 420);
-    const luckBonus = levelOf('luck') * 0.4 + depthBonus(y) * 2.2;
+    const luckBonus = levelOf('luck') * 0.28 + depthBonus(y) * 1.1;
     const roll = rollFind(luckBonus);
     if (!roll) continue;
     dive.items.push({
@@ -573,7 +578,7 @@ function spawnFind() {
 function spawnFriend() {
   for (let attempt = 0; attempt < 6; attempt += 1) {
     const y = rand(240, WORLD.h - 300);
-    const luckBonus = levelOf('luck') * 0.35 + depthBonus(y) * 1.6;
+    const luckBonus = levelOf('luck') * 0.2 + depthBonus(y) * 0.8;
     const item = rollCreature(luckBonus);
     if (!item) continue;
     const speed = { common: 62, uncommon: 70, rare: 78, legendary: 86 }[item.rarity] || 62;
@@ -1726,6 +1731,14 @@ function renderAddBar() {
     chip.addEventListener('click', () => addToTank(index, id));
     addList.append(chip);
   });
+
+  /* A full basket can hide friends past the first forty: say how many. */
+  if (state.collection.length > 40) {
+    const note = document.createElement('p');
+    note.className = 'add-empty';
+    note.textContent = `and ${state.collection.length - 40} more waiting — sell some, or make room.`;
+    addList.append(note);
+  }
 }
 
 function renderDisplay() {
