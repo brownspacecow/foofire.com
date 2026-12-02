@@ -72,11 +72,33 @@ const banner = document.querySelector('#banner');
 const bannerTitle = document.querySelector('#banner-title');
 const bannerMeta = document.querySelector('#banner-meta');
 const overlay = document.querySelector('#overlay');
+
 const startButton = document.querySelector('#start-button');
 const overlayStats = document.querySelector('#overlay-stats');
+const goalLine = document.querySelector('#goal-line');
+const coarsePointerQuery = window.matchMedia('(hover: none) and (pointer: coarse)');
+const hudEl = document.querySelector('.dd-hud');
+
+const goalList = document.querySelector('#goal-list');
 const gameShell = document.querySelector('.dd-game');
 
 const shopView = document.querySelector('#shop-view');
+
+function dockMessage() {
+  const open = Boolean((overlay && !overlay.hidden) || (shopView && !shopView.hidden));
+  const target = open ? hudEl : container;
+  if (!messageEl || !target || messageEl.parentElement === target) return;
+  if (open) hudEl.insertBefore(messageEl, goalLine);
+  else container.insertBefore(messageEl, banner);
+  messageEl.classList.toggle('is-docked', open);
+}
+
+if (typeof MutationObserver === 'function') {
+  const watch = new MutationObserver(dockMessage);
+  if (overlay) watch.observe(overlay, { attributes: true, attributeFilter: ['hidden'] });
+  if (shopView) watch.observe(shopView, { attributes: true, attributeFilter: ['hidden'] });
+  dockMessage();
+}
 const shopCoins = document.querySelector('#shop-coins');
 const shopIncome = document.querySelector('#shop-income');
 const shopSub = document.querySelector('#shop-sub');
@@ -504,7 +526,9 @@ const state = {
   display: [],
   discovered: new Set(STARTER_TANK),
   selectedTank: null,
-  stats: { dives: 0, finds: 0, bestFind: 0, earned: 0, caught: 0 },
+  stats: { dives: 0, finds: 0, bestFind: 0, earned: 0, caught: 0, trash: 0 },
+  goals: [],
+  goalsDone: 0,
   perSecond: 0,
   storageAvailable: true,
 };
@@ -532,6 +556,103 @@ const dive = {
 
 const aquariumPops = [];
 
+// ------------------------------------------------------------- the dive log
+const GOAL_TRACKS = [
+  { id: 'finds', label: 'things found', base: 12, reward: 90, value: () => state.stats.finds },
+  { id: 'trash', label: 'rubbish hauled up', base: 8, reward: 90, value: () => state.stats.trash },
+  { id: 'caught', label: 'sea friends caught', base: 5, reward: 110, value: () => state.stats.caught },
+  { id: 'best', label: 'coins from one find', base: 150, reward: 120, value: () => state.stats.bestFind },
+  { id: 'visitors', label: 'visitors in a day', base: 8, reward: 130, value: () => aquariumStats().visitors },
+  { id: 'discoveries', label: 'different discoveries', base: 14, reward: 140, value: () => state.discovered.size },
+];
+
+const trackById = (id) => GOAL_TRACKS.find((track) => track.id === id) || GOAL_TRACKS[0];
+
+const goalProgress = (goal) => {
+  const track = trackById(goal.track);
+  return { track, value: Math.max(0, track.value()), done: track.value() >= goal.n };
+};
+
+function seedGoals() {
+  if (state.goals.length) return;
+  state.goals = [
+    { track: 'finds', n: 12, reward: 90 },
+    { track: 'trash', n: 8, reward: 90 },
+    { track: 'visitors', n: 8, reward: 130 },
+  ];
+}
+
+function checkGoals() {
+  if (!state.goals.length) seedGoals();
+  let changed = false;
+  state.goals.forEach((goal, index) => {
+    if (goalProgress(goal).value < goal.n) return;
+    const track = trackById(goal.track);
+    state.coins += goal.reward;
+    state.goalsDone += 1;
+    const next = GOAL_TRACKS[(GOAL_TRACKS.indexOf(track) + state.goalsDone + 1) % GOAL_TRACKS.length];
+    state.goals[index] = {
+      track: next.id,
+      n: Math.round(goal.n * 1.5) + 2,
+      reward: Math.round(goal.reward * 1.25),
+    };
+    setMessage(`Dive log: ${track.label} done. +${goal.reward} coins.`);
+    sound.buy();
+    changed = true;
+  });
+  if (changed) {
+    saveSoon();
+    renderAll();
+  }
+}
+
+let goalSignature = '';
+
+function renderGoals() {
+  if (!state.goals.length) seedGoals();
+  let currentGoal = null;
+  for (let i = 0; i < state.goals.length; i += 1) {
+    if (!goalProgress(state.goals[i]).done) {
+      currentGoal = state.goals[i];
+      break;
+    }
+  }
+  if (!currentGoal) currentGoal = state.goals[0];
+  const current = goalProgress(currentGoal);
+
+  if (goalLine) {
+    goalLine.hidden = false;
+    setText(
+      goalLine,
+      `Next: ${current.track.label} ${Math.min(current.value, currentGoal.n)} / ${currentGoal.n} · +${currentGoal.reward} coins`,
+    );
+  }
+
+  const signature = state.goals.map((goal) => `${goal.track}:${goal.n}:${goalProgress(goal).value}`).join('|');
+  if (!goalList || signature === goalSignature) return;
+  goalSignature = signature;
+  goalList.replaceChildren(
+    ...state.goals.map((goal) => {
+      const { track, value, done } = goalProgress(goal);
+      const row = document.createElement('div');
+      row.className = `goal-row${done ? ' done' : ''}`;
+      const label = document.createElement('span');
+      label.className = 'goal-label';
+      label.textContent = `${track.label} ${Math.min(value, goal.n)} / ${goal.n}`;
+      const bar = document.createElement('span');
+      bar.className = 'goal-track';
+      const fill = document.createElement('span');
+      fill.style.width = `${Math.min(100, (value / goal.n) * 100)}%`;
+      bar.append(fill);
+      const reward = document.createElement('span');
+      reward.className = 'goal-reward';
+      reward.textContent = done ? 'done' : `+${goal.reward}`;
+      row.append(label, bar, reward);
+      return row;
+    })
+  );
+}
+
 // ------------------------------------------------------------ save / load
 let saveTimer = 0;
 
@@ -550,12 +671,15 @@ function saveNow() {
         haul: state.haul,
         display: state.display,
         discovered: [...state.discovered],
+        goals: state.goals,
+        goalsDone: state.goalsDone,
         stats: {
           dives: Math.round(state.stats.dives),
           finds: Math.round(state.stats.finds),
           bestFind: Math.round(state.stats.bestFind),
           earned: Math.round(state.stats.earned),
           caught: Math.round(state.stats.caught),
+          trash: Math.round(state.stats.trash || 0),
         },
       })
     );
@@ -661,10 +785,27 @@ function loadGame() {
       });
     }
 
+    if (Array.isArray(data.goals)) {
+      const loaded = data.goals
+        .slice(0, 4)
+        .map((goal) => {
+          if (!goal || typeof goal !== 'object') return null;
+          const track = GOAL_TRACKS.find((entry) => entry.id === goal.track);
+          const n = Math.round(Number(goal.n));
+          const reward = Math.round(Number(goal.reward));
+          if (!track || !Number.isFinite(n) || n <= 0) return null;
+          return { track: track.id, n: clamp(n, 1, 99_999), reward: Number.isFinite(reward) ? clamp(reward, 1, 99_999) : track.reward };
+        })
+        .filter(Boolean);
+      if (loaded.length) state.goals = loaded;
+    }
+    if (Number.isFinite(Number(data.goalsDone))) state.goalsDone = clamp(Math.round(Number(data.goalsDone)), 0, 99_999);
+
     if (data.stats && typeof data.stats === 'object') {
       const clean = (value, max) =>
         Number.isFinite(Number(value)) ? clamp(Math.round(Number(value)), 0, max) : 0;
       state.stats.dives = clean(data.stats.dives, 999_999);
+      state.stats.trash = clean(data.stats.trash, 999_999);
       state.stats.finds = clean(data.stats.finds, 9_999_999);
       state.stats.bestFind = clean(data.stats.bestFind, 9_999_999);
       state.stats.earned = clean(data.stats.earned, 99_999_999);
@@ -843,6 +984,10 @@ function fillOcean() {
 }
 
 function resetDiveScene() {
+  dive.rings = [];
+  dive.chain = 0;
+  dive.chainUntil = 0;
+  dive.shake = 0;
   dive.diver.x = WORLD.w / 2;
   dive.diver.y = 210;
   dive.diver.vx = 0;
@@ -855,6 +1000,10 @@ function resetDiveScene() {
   dive.friends = [];
   dive.bubbles = [];
   dive.pops = [];
+  dive.rings = [];
+  dive.chain = 0;
+  dive.chainUntil = 0;
+  dive.shake = 0;
   dive.target = null;
   dive.bag = 0;
   fillOcean();
@@ -862,17 +1011,22 @@ function resetDiveScene() {
 
 function resizeOcean() {
   if (!container) return;
-  dive.view.w = Math.max(240, Math.round(container.clientWidth || 0));
-  dive.view.h = Math.max(240, Math.round(container.clientHeight || 0));
+  const cssW = Math.max(240, Math.round(container.clientWidth || 0));
+  const cssH = Math.max(240, Math.round(container.clientHeight || 0));
+  /* Phones get a wider window on the reef, so more of it fits. */
+  const zoom = cssW < 560 ? 0.86 : 1;
+  dive.zoom = zoom;
+  dive.view.w = Math.round(cssW / zoom);
+  dive.view.h = Math.round(cssH / zoom);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const width = Math.round(dive.view.w * dpr);
-  const height = Math.round(dive.view.h * dpr);
+  const width = Math.round(cssW * dpr);
+  const height = Math.round(cssH * dpr);
   /* Resizing a canvas wipes it, and phones fire resize a lot: only resize when it moved. */
   if (canvas.width !== width || canvas.height !== height) {
     canvas.width = width;
     canvas.height = height;
   }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, 0, 0);
   clampCamera();
 }
 
@@ -890,7 +1044,11 @@ function collect(entry) {
   if (!item) return;
 
   const isNew = !state.discovered.has(item.id);
-  const worth = entry.value || saleValue(item);
+  const clock = performance.now();
+  dive.chain = clock < (dive.chainUntil || 0) ? (dive.chain || 0) + 1 : 1;
+  dive.chainUntil = clock + 6000;
+  const chainBoost = item.placeable ? 1 : 1 + Math.min(4, dive.chain - 1) * 0.05;
+  const worth = Math.round((entry.value || saleValue(item)) * chainBoost);
 
   dive.bag += 1;
   if (item.placeable) {
@@ -900,7 +1058,11 @@ function collect(entry) {
   }
 
   state.stats.finds += 1;
+  if (item.kind === 'trash') state.stats.trash += 1;
   if (!item.placeable && worth > state.stats.bestFind) state.stats.bestFind = worth;
+  if (item.rarity === 'legendary' || item.rarity === 'rare') {
+    dive.shake = item.rarity === 'legendary' ? 10 : 5;
+  }
 
   if (isNew) {
     state.discovered.add(item.id);
@@ -932,6 +1094,7 @@ function collect(entry) {
   }
 
   sound.pickup(worth);
+  if (dive.chain >= 3) popText(dive.diver.x, dive.diver.y - 38, `chain x${dive.chain}`, '#ffd93d');
 
   if (item.displayable) {
     showBanner(
@@ -1019,6 +1182,14 @@ function updateDive(dt, now) {
     bubble.y -= bubble.vy * dt;
     bubble.life -= dt * 0.7;
     if (bubble.life <= 0) dive.bubbles.splice(i, 1);
+  }
+
+  dive.shake = Math.max(0, dive.shake - dt * 26);
+  dive.rings.forEach((ring) => {
+    ring.life -= dt * 1.8;
+  });
+  for (let i = dive.rings.length - 1; i >= 0; i -= 1) {
+    if (dive.rings[i].life <= 0) dive.rings.splice(i, 1);
   }
 
   // Air runs out: back up we go, with everything we found.
@@ -1197,8 +1368,8 @@ function startDive() {
   container.classList.add('playing');
   updateButtons();
   setMessage(
-    window.matchMedia('(max-width: 760px)').matches
-      ? 'Take what the reef gives you. Swim close to catch a friend.'
+    coarsePointerQuery.matches || window.matchMedia('(max-width: 760px)').matches
+      ? 'Take what the reef gives you. Tap a friend nearby to net it.'
       : 'Take what the reef gives you. Space nets a friend nearby.',
   );
   sound.unlock();
@@ -1355,6 +1526,10 @@ function drawOcean(now) {
     }
   }
 
+  const shake = prefersReducedMotion() || !dive.active ? 0 : dive.shake || 0;
+  ctx.save();
+  if (shake > 0.2) ctx.translate(rand(-shake, shake), rand(-shake, shake));
+
   // The sea floor.
   const floorScreen = FLOOR_Y - top;
   if (floorScreen < h) {
@@ -1482,6 +1657,7 @@ function drawOcean(now) {
   }
 
   drawShadows(left, top);
+  drawRings(left, top);
   drawBubbles(left, top);
 
   // The lamp, and how little of the reef it actually reaches.
@@ -1509,6 +1685,7 @@ function drawOcean(now) {
 
   drawDiver(now, left, top);
   drawPops(left, top);
+  ctx.restore();
 
   // Thin air stains the edges of the water red.
   const airRatio = dive.maxOxy > 0 ? clamp(dive.oxy / dive.maxOxy, 0, 1) : 1;
@@ -1576,6 +1753,17 @@ function drawShadows(left, top) {
     ctx.quadraticCurveTo(-186 * shade.size, 40 * shade.size, -108 * shade.size, 12 * shade.size);
     ctx.fill();
     ctx.restore();
+  });
+}
+
+function drawRings(left, top) {
+  dive.rings.forEach((ring) => {
+    const t = 1 - ring.life;
+    ctx.strokeStyle = `rgba(160, 235, 220, ${Math.max(0, ring.life) * 0.65})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(ring.x - left, ring.y - top, 8 + t * 40, 0, TAU);
+    ctx.stroke();
   });
 }
 
@@ -1885,6 +2073,7 @@ function renderHud() {
     bagCount,
     `${dive.active ? dive.bag : state.haul.length} / ${bagSize(levelOf('bag'))}`
   );
+  renderGoals();
   setText(shopCoins, formatCoins(state.coins));
   setText(shopIncome, `+${stats.perSecond.toFixed(1)} a second`);
   setText(
@@ -1896,6 +2085,7 @@ function renderHud() {
 }
 
 function renderAll() {
+  renderGoals();
   renderHud();
   renderCounter();
   renderTanks();
@@ -2487,19 +2677,46 @@ window.addEventListener('blur', () => {
 
 const pointerWorld = (event) => {
   const rect = canvas.getBoundingClientRect();
-  const x = event.clientX - rect.left + (dive.cam.x - dive.view.w / 2);
-  const y = event.clientY - rect.top + (dive.cam.y - dive.view.h / 2);
+  const zoom = dive.zoom || 1;
+  const x = (event.clientX - rect.left) / zoom + (dive.cam.x - dive.view.w / 2);
+  const y = (event.clientY - rect.top) / zoom + (dive.cam.y - dive.view.h / 2);
   return { x, y };
 };
 
 let dragging = false;
+
+/** A tap near a sea friend scoops it up, so phones never need a net key. */
+function tapNet(point) {
+  if (!dive.active || dive.bag >= bagSize(levelOf('bag'))) return false;
+  let bestIndex = -1;
+  let bestDist = 86;
+  dive.friends.forEach((friend, index) => {
+    const distance = Math.hypot(friend.x - point.x, friend.y - point.y);
+    const reach = Math.hypot(friend.x - dive.diver.x, friend.y - dive.diver.y);
+    if (distance < bestDist && reach < 150) {
+      bestDist = distance;
+      bestIndex = index;
+    }
+  });
+  if (bestIndex < 0) return false;
+  const friend = dive.friends[bestIndex];
+  dive.friends.splice(bestIndex, 1);
+  dive.rings.push({ x: friend.x, y: friend.y, life: 1 });
+  collect({ item: friend.item, value: saleValue(friend.item) });
+  spawnFriend();
+  sound.net();
+  return true;
+}
 
 canvas.addEventListener('pointerdown', (event) => {
   if (!dive.active) return;
   sound.unlock();
   dragging = true;
   canvas.setPointerCapture?.(event.pointerId);
-  dive.target = pointerWorld(event);
+  const point = pointerWorld(event);
+  dive.target = point;
+  dive.rings.push({ x: point.x, y: point.y, life: 1 });
+  tapNet(point);
 });
 
 canvas.addEventListener('pointermove', (event) => {
@@ -2557,6 +2774,7 @@ window.addEventListener('resize', () => {
 // ------------------------------------------------------------------- loop
 let lastFrame = performance.now();
 let hudClock = 0;
+let goalClock = 0;
 
 function frame(now) {
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
@@ -2588,6 +2806,12 @@ function frame(now) {
   if (hudClock >= 0.12) {
     hudClock = 0;
     renderHud();
+  }
+
+  goalClock += dt;
+  if (goalClock >= 0.5) {
+    goalClock = 0;
+    checkGoals();
   }
 
   if (bannerUntil && now > bannerUntil) {
