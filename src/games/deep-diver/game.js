@@ -101,8 +101,11 @@ function dockMessage() {
      frees goes to the card that needs to fit. */
   messageEl.hidden = startOpen;
   /* While the shop covers the game, the page underneath must not scroll. */
-  if (typeof document !== 'undefined' && document.body) {
-    document.body.classList.toggle('dd-shop-open', shopOpen);
+  if (typeof document !== 'undefined' && document.documentElement) {
+    /* Both elements: on desktop the viewport scrolls through the root, so a
+       lock on body alone leaves the page movable. */
+    document.documentElement.classList.toggle('dd-shop-open', shopOpen);
+    if (document.body) document.body.classList.toggle('dd-shop-open', shopOpen);
   }
 }
 
