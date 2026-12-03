@@ -270,7 +270,7 @@ export const UPGRADES = [
     emoji: '🍀',
     max: 5,
     costs: [350, 900, 2000, 4200, 8000],
-    blurb: 'Better odds of the good stuff, even in shallow water.',
+    blurb: 'Better odds of the good stuff, and the sunlit reef leans even luckier.',
     effect: (level) =>
       level === 0
         ? 'Rarity luck normal'
@@ -369,15 +369,17 @@ export const tankSlots = (level) => 4 + level * 3;
 export const tankCount = (level) => 1 + level;
 export const displaySlots = (level) => 1 + level;
 
-/* Luck leans the rarity rolls. Each level adds this much at every depth, and
-   the reef (where depth luck bottoms out) is the case the shop quotes. */
+/* Luck leans the rarity rolls. Each level adds this much at every depth, but
+   depth luck adds more the deeper you go, so one level buys the least down at
+   the floor and the most on the sunlit reef. The shop quotes the floor case. */
 export const LUCK_PER_LEVEL_FIND = 0.47;
 export const LUCK_PER_LEVEL_FRIEND = 0.36;
 export const REEF_DEPTH_LUCK = 0.55;
+export const DEEP_DEPTH_LUCK = 2.84;
 
-/** How much one more luck level moves a rarity's odds at the reef. */
-export function rarityGain(level, luckBoost) {
-  const after = 1 + luckBoost * (LUCK_PER_LEVEL_FIND * level + REEF_DEPTH_LUCK);
-  const before = 1 + luckBoost * (LUCK_PER_LEVEL_FIND * (level - 1) + REEF_DEPTH_LUCK);
+/** How much one more luck level moves a rarity's odds at one depth's luck. */
+export function rarityGain(level, luckBoost, depthLuck = DEEP_DEPTH_LUCK) {
+  const after = 1 + luckBoost * (LUCK_PER_LEVEL_FIND * level + depthLuck);
+  const before = 1 + luckBoost * (LUCK_PER_LEVEL_FIND * (level - 1) + depthLuck);
   return Math.round((after / before - 1) * 100);
 }
