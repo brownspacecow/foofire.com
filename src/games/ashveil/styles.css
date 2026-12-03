@@ -2358,14 +2358,51 @@
   }
 
   .hud-actions button {
-    min-height: 32px;
-    padding: 7px 7px;
-    font-size: 0.6rem;
+    min-height: 40px;
+    padding: 8px 8px;
+    font-size: 0.64rem;
+  }
+
+  /* End-of-run buttons and the panel close are used by the thumb too. */
+  .scene-actions .bone-button {
+    min-height: 40px;
+    padding: 9px 14px;
+  }
+
+  .panel-close {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
   }
 
   .skill {
     width: 44px;
     height: 44px;
     flex-basis: 44px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Playing on a phone: the drawn frame is pinned to the screen for the whole
+   run, so the orb belt, the draughts and the skill row sit inside the viewport
+   instead of below it, and scrolling can never slide the playfield out of
+   reach. Pause → "Abandon & title" returns to the page.
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 640px) {
+  .ashveil.is-playing {
+    position: fixed;
+    inset: 0;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    z-index: 30;
+  }
+
+  .ashveil.is-playing .hud-bottom {
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
   }
 }
