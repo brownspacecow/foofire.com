@@ -3032,7 +3032,8 @@
       }
 
       /* Under ~310px five controls cannot share a row; the dive button gets
-         its own line so every label still fits whole. */
+         its own line so every label still fits whole, and the two menu
+         buttons split the second line evenly. */
       @media (orientation: portrait) and (max-width: 310px) {
         body.dd-page .dd-hud .hud-actions {
           flex-wrap: wrap;
@@ -3040,6 +3041,38 @@
 
         body.dd-page .dd-hud .hud-actions #dive-button {
           flex: 1 1 100%;
+        }
+
+        body.dd-page .dd-hud .hud-actions #shop-button,
+        body.dd-page .dd-hud .hud-actions #surface-button {
+          flex: 1 1 0;
+        }
+      }
+
+      /* Very narrow portrait: the rail keeps the bottom of the screen, so the
+         start card centres in the water above it instead of over the tip.
+         Three rules fit whole beside the button; the glass-case and visitor
+         lines are shop copy, and a rule sliced mid-sentence reads broken. */
+      @media (orientation: portrait) and (max-width: 340px) {
+        body.dd-page .dd-overlay {
+          bottom: var(--dd-rail);
+        }
+
+        body.dd-page .dd-card .rules {
+          flex: 0 0 auto;
+          overflow: visible;
+        }
+
+        body.dd-page .dd-card .rules li:nth-child(n + 4) {
+          display: none;
+        }
+      }
+
+      /* On a short narrow screen the card can hold two rules and the button
+         whole; three would put the button past the card's edge. */
+      @media (orientation: portrait) and (max-width: 340px) and (max-height: 620px) {
+        body.dd-page .dd-card .rules li:nth-child(n + 3) {
+          display: none;
         }
       }
     </style>
