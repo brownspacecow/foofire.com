@@ -167,6 +167,10 @@ const ZONE_NAMES = ['sunlit', 'twilight', 'midnight', 'abyss'];
 const ZONE_EDGES = [20, 85, 150];
 const SURFACE_ZONE = ZONE_NAMES[0];
 const metresDeep = (y) => y / PX_PER_METRE;
+/* The number the HUD shows is the depth already reached, rounded down, so it
+   can never land on the far side of a band edge the diver has not passed: the
+   shown metres always belong to the same band as the shown zone. */
+const shownMetres = (y) => Math.floor(metresDeep(y));
 /* A deeper reef needs more of everything down it to still feel alive. */
 const FIND_TARGET = 220;
 const CREATURE_TARGET = 90;
@@ -1821,7 +1825,7 @@ function updateDive(dt, now) {
     setMessage('The air is going. Something down here noticed.');
   }
   airWrap.classList.toggle('empty', airRatio <= 0.08);
-  setText(depthLabel, `${Math.round(metresDeep(diver.y))} m · ${depthZone(diver.y)}`);
+  setText(depthLabel, `${shownMetres(diver.y)} m · ${depthZone(diver.y)}`);
 
   /* Warn while there is still time to swim home, not after the tank is dry. */
   const ascentSeconds = Math.max(1.5, (diver.y - 300) / swimSpeed(levelOf('fins')));
