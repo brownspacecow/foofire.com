@@ -2900,6 +2900,8 @@ function selectTab(tab) {
     state.selectedTank = state.selectedTank != null ? state.selectedTank : 0;
     renderTanks();
   }
+  /* Leaving the case drops any half-asked question about a shelf. */
+  if (tab !== 'display') clearShelfConfirm();
   if (tab === 'display') renderDisplay();
   if (tab === 'dex') renderDex();
 }
@@ -3427,7 +3429,10 @@ function askRemoveFromDisplay(slot) {
   );
   caseConfirm.hidden = false;
   sound.ui();
-  caseConfirmKeep.focus();
+  /* A full case can push the question below the panel's fold, so bring it
+     into view before handing it the focus. */
+  caseConfirm.scrollIntoView({ block: 'nearest' });
+  caseConfirmKeep.focus({ preventScroll: true });
 }
 
 function clearShelfConfirm() {
