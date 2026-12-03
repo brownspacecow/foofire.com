@@ -544,9 +544,13 @@ export class Game {
   /* ------------------------------------------------------------------ */
 
   resize() {
-    const rect = this.canvas.getBoundingClientRect();
-    this.viewW = Math.max(320, rect.width);
-    this.viewH = Math.max(240, rect.height);
+    // Measure the frame, never the canvas: the canvas is sized from these two
+    // numbers, so measuring it would lock the view at its previous size — which
+    // is exactly what a fullscreen switch or a window resize needs to escape.
+    const holder = this.canvas.parentElement || this.canvas;
+    const rect = holder.getBoundingClientRect();
+    this.viewW = Math.max(320, holder.clientWidth || rect.width);
+    this.viewH = Math.max(240, holder.clientHeight || rect.height);
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.canvas.width = Math.floor(this.viewW * this.dpr);
     this.canvas.height = Math.floor(this.viewH * this.dpr);

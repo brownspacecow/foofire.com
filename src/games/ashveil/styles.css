@@ -77,6 +77,16 @@
   isolation: isolate;
 }
 
+/* Full screen plays the drawn frame itself, not the page around it. */
+.ashveil:fullscreen,
+.ashveil:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+}
+
 #game-canvas {
   display: block;
   width: 100%;
@@ -1886,6 +1896,42 @@
 
 .tip-compare.worse {
   color: #d17868;
+}
+
+.tip-tag {
+  font-size: 0.56rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #7f725c;
+  margin-bottom: 3px;
+}
+
+.tip-worn {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(190, 152, 90, 0.3);
+}
+
+.tip-worn .tip-name {
+  font-size: 0.82rem;
+}
+
+.tip-worn .tip-lines {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+/* A touch long-press pins the card to the top of the screen, clear of the
+   thumb that is still holding the item. */
+.tooltip.is-pinned {
+  left: 50% !important;
+  top: max(10px, env(safe-area-inset-top)) !important;
+  transform: translateX(-50%);
+  width: min(88vw, 330px);
+  max-height: 70vh;
+  overflow-y: auto;
+  pointer-events: auto;
+  touch-action: pan-y;
 }
 
 /* --------------------------------------------------------------------------
