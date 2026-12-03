@@ -2645,11 +2645,20 @@
          would otherwise break the bar apart. */
       .shop-tabs,
       body.dd-page .shop-tabs {
+        /* The docked status line still claims the first row for itself, so
+           the bar takes the row above it. */
+        order: -2;
+        flex: 0 0 auto;
         display: grid;
         grid-template-columns: repeat(5, minmax(0, 1fr));
         flex-wrap: nowrap;
         gap: 0;
         padding: 0;
+      }
+
+      .dd-shop > .dd-message.is-docked,
+      body.dd-page .dd-shop > .dd-message.is-docked {
+        order: -1;
       }
 
       .shop-tab,

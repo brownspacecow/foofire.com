@@ -97,8 +97,14 @@ function dockMessage() {
      than the layout budget and pushed the whole page past the viewport. */
   const target = shopOpen ? shopView : container;
   if (messageEl.parentElement !== target) {
-    if (shopOpen) shopView.insertBefore(messageEl, shopView.firstChild);
-    else container.insertBefore(messageEl, banner);
+    /* The pane bar owns the top of the shop, so the status line docks
+       under it rather than above it. */
+    if (shopOpen) {
+      const tabs = shopView.querySelector('.shop-tabs');
+      shopView.insertBefore(messageEl, tabs ? tabs.nextSibling : shopView.firstChild);
+    } else {
+      container.insertBefore(messageEl, banner);
+    }
   }
   messageEl.classList.toggle('is-docked', shopOpen);
   /* The start card carries its own intro, and on small phones the room it
