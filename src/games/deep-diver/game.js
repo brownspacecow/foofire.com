@@ -3365,7 +3365,7 @@ function renderUpgrades() {
       buy.textContent = 'Maxed out';
       buy.disabled = true;
     } else {
-      buy.textContent = `Buy · ${cost} 🪙`;
+      buy.textContent = `Buy · ${formatCoins(cost)} 🪙`;
       buy.disabled = state.coins < cost;
       buy.addEventListener('click', () => buyUpgrade(upgrade.id));
     }

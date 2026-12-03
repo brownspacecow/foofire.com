@@ -374,9 +374,18 @@ export const UPGRADES = [
 
 export const UPGRADE_BY_ID = new Map(UPGRADES.map((upgrade) => [upgrade.id, upgrade]));
 
+/* Coins come from two taps: the dive and the door. A crowded gallery keeps
+   the till busy while the player is under, which used to make the last tiers
+   of every track pocket change. Tiers past the second cost more, so each one
+   still takes real play to reach; the first two are untouched, so the early
+   game spends exactly as it always did. */
+const TIER_COST_STEPS = [1, 1, 1.4, 1.9, 2.4];
+
 /** Cost of the next level, or null when that track is maxed out. */
 export function upgradeCost(upgrade, level) {
-  return level >= upgrade.max ? null : upgrade.costs[level];
+  if (level >= upgrade.max) return null;
+  const step = TIER_COST_STEPS[Math.min(level, TIER_COST_STEPS.length - 1)];
+  return Math.round(upgrade.costs[level] * step);
 }
 
 /* ------------------------------------------------------ balance helpers */
