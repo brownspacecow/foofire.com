@@ -1121,6 +1121,9 @@ function checkGoals() {
   );
   state.goals.forEach((goal) => {
     if (goal.track === 'visitors' && goal.n > crowdRoof) goal.n = crowdRoof;
+    /* Same for the collection: a rung past the whole catalogue could never
+       be finished, so it comes down to the last discovery. */
+    if (goal.track === 'discoveries' && goal.n > TOTAL_DISCOVERIES) goal.n = TOTAL_DISCOVERIES;
   });
   state.goals.forEach((goal, index) => {
     if (goalProgress(goal).value < goal.n) return;
@@ -3375,12 +3378,50 @@ function renderUpgrades() {
   });
 }
 
+/* The collection is a catalogue now, so the shelf reads by section
+   instead of one long wall of “Not found yet”. */
+const DEX_SECTIONS = [
+  { label: 'Litter', test: (item) => item.kind === 'trash' },
+  { label: 'Common treasure', test: (item) => item.kind === 'treasure' && item.rarity === 'common' },
+  { label: 'Uncommon treasure', test: (item) => item.kind === 'treasure' && item.rarity === 'uncommon' },
+  { label: 'Rare treasure', test: (item) => item.kind === 'treasure' && item.rarity === 'rare' },
+  { label: 'Legendary treasure', test: (item) => item.kind === 'treasure' && item.rarity === 'legendary' },
+  { label: 'Coral', test: (item) => item.kind === 'coral' },
+  { label: 'Common sea friends', test: (item) => item.kind === 'creature' && item.rarity === 'common' },
+  { label: 'Uncommon sea friends', test: (item) => item.kind === 'creature' && item.rarity === 'uncommon' },
+  { label: 'Rare sea friends', test: (item) => item.kind === 'creature' && item.rarity === 'rare' },
+  { label: 'Legendary sea friends', test: (item) => item.kind === 'creature' && item.rarity === 'legendary' },
+];
+
 function renderDex() {
   if (!dexGrid) return;
   dexGrid.replaceChildren();
 
-  [...FINDS, ...CREATURES].forEach((item) => {
-    const known = state.discovered.has(item.id);
+  const all = [...FINDS, ...CREATURES];
+
+  DEX_SECTIONS.forEach((section) => {
+    const items = all.filter(section.test);
+    if (!items.length) return;
+    const found = items.filter((item) => state.discovered.has(item.id)).length;
+
+    const heading = document.createElement('h3');
+    heading.className = 'dex-heading';
+    const title = document.createElement('span');
+    title.textContent = section.label;
+    const tally = document.createElement('span');
+    tally.className = 'dex-heading-tally';
+    tally.textContent = `${found} / ${items.length}`;
+    heading.append(title, tally);
+    dexGrid.append(heading);
+
+    items.forEach((item) => renderDexCard(item));
+  });
+
+  setText(dexCount, `${state.discovered.size} of ${TOTAL_DISCOVERIES} discoveries`);
+}
+
+function renderDexCard(item) {
+  const known = state.discovered.has(item.id);
 
     const card = document.createElement('article');
     card.className = 'dex-card';
@@ -3403,11 +3444,8 @@ function renderDex() {
     blurb.className = 'dex-blurb';
     blurb.textContent = known ? item.blurb : 'Somewhere out in the ocean.';
 
-    card.append(emoji, name, rarity, blurb);
-    dexGrid.append(card);
-  });
-
-  setText(dexCount, `${state.discovered.size} of ${TOTAL_DISCOVERIES} discoveries`);
+  card.append(emoji, name, rarity, blurb);
+  dexGrid.append(card);
 }
 
 function renderOverlayStats() {
