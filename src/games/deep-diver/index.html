@@ -1830,6 +1830,40 @@
         }
       }
 
+      /* A 320px-tall screen is one upgrades-card row short, so the first
+         Buy button was sliced by the fold. Compact the cards and their
+         blurbs there: the cheapest row lands whole, the rest still scrolls. */
+      @media (orientation: landscape) and (max-height: 360px) {
+        body.dd-page .shop-body {
+          padding: 0.4rem 0.6rem;
+        }
+
+        body.dd-page .shop-body .pane-hint {
+          margin-bottom: 0.35rem;
+          font-size: 0.76rem;
+          line-height: 1.35;
+        }
+
+        body.dd-page .shop-grid {
+          gap: 0.5rem;
+        }
+
+        body.dd-page .upgrade-card {
+          gap: 0.2rem;
+          padding: 0.45rem 0.55rem 0.5rem;
+        }
+
+        body.dd-page .upgrade-blurb {
+          font-size: 0.72rem;
+          line-height: 1.3;
+        }
+
+        body.dd-page .upgrade-effect {
+          font-size: 0.7rem;
+          line-height: 1.3;
+        }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .dd-banner {
           transition-duration: 0.01ms;
