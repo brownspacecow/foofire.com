@@ -1712,7 +1712,10 @@ function holdPerf(seconds) {
 function resizeOcean() {
   if (!container) return;
   const cssW = Math.max(240, Math.round(container.clientWidth || 0));
-  const cssH = Math.max(240, Math.round(container.clientHeight || 0));
+  /* The canvas can be shorter than its container: on a landscape phone a
+     message rail sits under the water. Measure the canvas we actually draw
+     into, so the reef never runs on behind the text. */
+  const cssH = Math.max(240, Math.round(canvas.clientHeight || container.clientHeight || 0));
   /* Phones get a wider window on the reef, so more of it fits. */
   const zoom = cssW < 560 ? 0.86 : 1;
   dive.zoom = zoom;
@@ -2212,11 +2215,17 @@ function surfaceDive(reason) {
           ? tanked > 0
             ? `Out of air! The dark took ${lost} ${lost === 1 ? 'find' : 'finds'} back. ${Math.max(0, basketCaught - lost)} kept in the basket, ${tanked} for the tanks.`
             : `Out of air! The dark took ${lost} ${lost === 1 ? 'find' : 'finds'} back. You kept the rest.`
-          : 'Out of air! Something brought you back up. Look what came with you.',
+          : count === 0
+            ? 'Out of air! Something brought you back up. The reef keeps its secrets.'
+            : 'Out of air! Something brought you back up. Look what came with you.',
       );
       showBanner(
         'Out of air!',
-        lost > 0 ? `The dark took ${lost} back` : 'Everything you found came back up',
+        lost > 0
+          ? `The dark took ${lost} back`
+          : count === 0
+            ? 'You came up empty-handed'
+            : 'Everything you found came back up',
         'surface',
       );
     } else if (count === 0) {

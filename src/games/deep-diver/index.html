@@ -2880,14 +2880,62 @@
           line-height: 1.25;
         }
 
-        /* A floating tip over a 290px playfield sat on the diver and the
-           reef. On a short screen it hugs the bottom, under the action. */
+        /* One HUD row: the four stats and the four actions. The next-goal
+           nudge also lives in the shop's counter pane, so a short phone spends
+           its height on water instead of a second header row. */
+        body.dd-page .dd-hud {
+          flex-wrap: nowrap;
+          gap: 0.2rem 0.5rem;
+          padding: 0.2rem 0.45rem;
+        }
+
+        body.dd-page .dd-hud .hud-goal {
+          display: none;
+        }
+
+        body.dd-page .dd-hud .hud-stat {
+          min-width: 0;
+        }
+
+        body.dd-page .dd-hud .hud-actions {
+          gap: 0.35rem;
+        }
+
+        /* A message rail under the water instead of a card over it: a find
+           resting on the sea floor can never end up behind the text. */
+        body.dd-page #ocean {
+          height: calc(100% - 26px);
+        }
+
+        body.dd-page #game-container::after {
+          bottom: 26px;
+        }
+
         body.dd-page .dd-message:not(.is-docked) {
-          bottom: 2.4rem;
-          max-width: min(94%, 35rem);
-          padding: 0.22rem 0.5rem;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          width: auto;
+          max-width: none;
+          height: 26px;
+          min-height: 0;
+          margin: 0;
+          padding: 0 0.6rem;
+          transform: none;
+          border: 0;
+          border-top: 1px solid #16211f;
+          background: rgba(2, 6, 8, 0.96);
           font-size: 0.68rem;
-          line-height: 1.25;
+          line-height: 26px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          text-align: center;
+          z-index: 5;
+        }
+
+        body.dd-page .dd-hint {
+          bottom: calc(26px + 0.45rem);
         }
 
         /* The caption belongs under the boat, not across its hull. */
