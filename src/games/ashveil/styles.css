@@ -77,6 +77,16 @@
   isolation: isolate;
 }
 
+/* Full screen plays the drawn frame itself, not the page around it. */
+.ashveil:fullscreen,
+.ashveil:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+}
+
 #game-canvas {
   display: block;
   width: 100%;
@@ -209,6 +219,17 @@
   gap: 10px;
 }
 
+/* The boss strip owns the top edge while a fight is on; the rest of the HUD
+   steps down instead of sitting under it. */
+.hud.has-boss .hud-left,
+.hud.has-boss .hud-right {
+  top: 60px;
+}
+
+.hud.has-boss .target-card {
+  top: 174px;
+}
+
 .minimap-frame {
   position: relative;
   width: 158px;
@@ -296,16 +317,20 @@
 }
 
 /* Boss bar */
+/* A boss strip across the very top edge of the frame, so the fight stays
+   visible underneath it. */
 .boss-bar {
   position: absolute;
-  top: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(560px, 46%);
+  top: 0;
+  left: 0;
+  right: 0;
+  width: auto;
+  transform: none;
   text-align: center;
-  padding: 8px 16px 10px;
-  background: linear-gradient(180deg, rgba(24, 14, 28, 0.94), rgba(10, 7, 12, 0.8));
-  border: 1px solid rgba(176, 107, 255, 0.4);
+  padding: 7px 16px 9px;
+  background: linear-gradient(180deg, rgba(24, 14, 28, 0.96), rgba(10, 7, 12, 0.72));
+  border: 0;
+  border-bottom: 1px solid rgba(176, 107, 255, 0.4);
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6), 0 0 40px rgba(120, 60, 170, 0.12);
 }
 
@@ -319,7 +344,9 @@
 }
 
 .boss-track {
-  height: 7px;
+  height: 8px;
+  max-width: 720px;
+  margin: 0 auto;
   background: #16101c;
   border: 1px solid rgba(176, 107, 255, 0.3);
   overflow: hidden;
@@ -1888,6 +1915,42 @@
   color: #d17868;
 }
 
+.tip-tag {
+  font-size: 0.56rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #7f725c;
+  margin-bottom: 3px;
+}
+
+.tip-worn {
+  margin-top: 9px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(190, 152, 90, 0.3);
+}
+
+.tip-worn .tip-name {
+  font-size: 0.82rem;
+}
+
+.tip-worn .tip-lines {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+/* A touch long-press pins the card to the top of the screen, clear of the
+   thumb that is still holding the item. */
+.tooltip.is-pinned {
+  left: 50% !important;
+  top: max(10px, env(safe-area-inset-top)) !important;
+  transform: translateX(-50%);
+  width: min(88vw, 330px);
+  max-height: 70vh;
+  overflow-y: auto;
+  pointer-events: auto;
+  touch-action: pan-y;
+}
+
 /* --------------------------------------------------------------------------
    Responsive
    -------------------------------------------------------------------------- */
@@ -2251,12 +2314,9 @@
     display: none;
   }
 
-  .boss-bar {
-    left: 8px;
-    right: 8px;
-    width: auto;
-    transform: none;
-    top: 214px;
+  .hud.has-boss .hud-left,
+  .hud.has-boss .hud-right {
+    top: 56px;
   }
 
   .boss-name {

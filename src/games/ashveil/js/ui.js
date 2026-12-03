@@ -53,6 +53,7 @@ export class UI {
       sceneVictory: document.querySelector('#scene-victory'),
       hud: document.querySelector('#hud'),
       tooltip: document.querySelector('#tooltip'),
+      fullscreen: document.querySelector('#btn-fullscreen'),
       classList: document.querySelector('#class-list'),
       titleContinue: document.querySelector('#title-continue'),
       titleBegin: document.querySelector('#title-begin'),
@@ -87,6 +88,8 @@ export class UI {
     this.flashT = 0;
     this.selectedClass = 'emberknight';
     this.hoverMonster = null;
+    this.suppressClick = false;
+    this.tipPinned = false;
     this.buildClassCards();
     this.buildSkillBar();
     this.bind();
@@ -279,10 +282,12 @@ export class UI {
 
     if (game.boss && !game.boss.dead) {
       this.el.bossBar.hidden = false;
+      this.el.hud.classList.add('has-boss');
       this.el.bossFill.style.width = `${clamp(game.boss.hp / game.boss.maxHp, 0, 1) * 100}%`;
       this.el.bossName.textContent = game.boss.name;
     } else {
       this.el.bossBar.hidden = true;
+      this.el.hud.classList.remove('has-boss');
     }
 
     const target = game.monsters.find((m) => m.id === game.player.targetId && !m.dead);
@@ -358,12 +363,14 @@ export class UI {
 
   showBoss(boss) {
     this.el.bossBar.hidden = false;
+    this.el.hud.classList.add('has-boss');
     this.el.bossName.textContent = boss.name;
     this.el.bossFill.style.width = '100%';
   }
 
   hideBoss() {
     this.el.bossBar.hidden = true;
+    this.el.hud.classList.remove('has-boss');
   }
 
   fade(on) {
@@ -381,7 +388,60 @@ export class UI {
   /* ------------------------------------------------------------------ */
 
   bind() {
+    // A touch has no hover, so a long press reads an item instead of wearing it.
+    let pressTimer = 0;
+    let pressAt = null;
+    const isTouch = (event) => event.pointerType === 'touch' || event.pointerType === 'pen';
+
+    document.addEventListener(
+      'pointerdown',
+      (event) => {
+        if (this.el.tooltip.contains(event.target)) return;
+        const slot = event.target.closest('[data-item-uid]');
+        if (!slot) {
+          if (this.tipPinned) this.hideTooltip();
+          return;
+        }
+        if (!isTouch(event)) return;
+        const item = this.findItem(slot.dataset.itemUid);
+        pressAt = { x: event.clientX, y: event.clientY };
+        clearTimeout(pressTimer);
+        if (!item) return;
+        pressTimer = setTimeout(() => {
+          this.showTooltip(item, event.clientX, event.clientY, { pinned: true });
+          this.suppressClick = true;
+        }, 350);
+      },
+      true,
+    );
+
+    document.addEventListener('pointermove', (event) => {
+      if (!pressAt) return;
+      if (Math.hypot(event.clientX - pressAt.x, event.clientY - pressAt.y) > 12) {
+        clearTimeout(pressTimer);
+        pressAt = null;
+      }
+    });
+
+    const endPress = () => {
+      clearTimeout(pressTimer);
+      pressAt = null;
+    };
+    document.addEventListener('pointerup', endPress);
+    document.addEventListener('pointercancel', endPress);
+
+    this.el.tooltip.addEventListener('click', () => {
+      if (this.tipPinned) this.hideTooltip();
+    });
+
     document.addEventListener('click', (event) => {
+      // The tap that ends a long press must not also wear or sell the item.
+      if (this.suppressClick) {
+        this.suppressClick = false;
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       const action = event.target.closest('[data-action]');
       if (!action) return;
       const { action: name } = action.dataset;
@@ -411,6 +471,8 @@ export class UI {
         this.togglePanel('help');
       } else if (name === 'pause') {
         this.togglePause();
+      } else if (name === 'fullscreen') {
+        this.toggleFullscreen();
       } else if (name === 'mute') {
         game.toggleMute();
       } else if (name === 'respawn') {
@@ -457,6 +519,7 @@ export class UI {
 
     // Tooltips for item slots.
     document.addEventListener('pointerover', (event) => {
+      if (event.pointerType === 'touch') return;
       const slot = event.target.closest('[data-item-uid]');
       if (!slot) {
         this.hideTooltip();
@@ -471,7 +534,23 @@ export class UI {
       this.positionTooltip(event.clientX, event.clientY);
     });
     document.addEventListener('pointerout', (event) => {
+      if (this.tipPinned) return;
       if (event.target.closest('[data-item-uid]')) this.hideTooltip();
+    });
+
+    document.addEventListener('fullscreenchange', () => {
+      this.syncFullscreenButton();
+      this.game.resize();
+      // The frame settles after the event; measure again once it has.
+      requestAnimationFrame(() => this.game.resize());
+    });
+
+    window.addEventListener('keydown', (event) => {
+      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key.toLowerCase() === 'f') {
+        event.preventDefault();
+        this.toggleFullscreen();
+      }
     });
 
     this.el.titleBegin.addEventListener('click', () => {
@@ -618,7 +697,7 @@ export class UI {
             <div><span>Life steal</span><b>${(stats.leech || 0).toFixed(0)}%</b></div>
             <div><span>Move</span><b>+${(stats.moveSpeed || 0).toFixed(0)}%</b></div>
           </div>
-          <p class="panel-foot">Click a worn piece to take it off. Click a pack item to wear it.</p>
+          <p class="panel-foot">Click a worn piece to take it off. Click a pack item to wear it — hold one to read it against what you wear.</p>
         </section>
         <section class="pack">
           <div class="pack-head">
@@ -919,13 +998,14 @@ export class UI {
 
   /* --------------------------- tooltips ----------------------------- */
 
-  showTooltip(item, x, y) {
+  showTooltip(item, x, y, opts = {}) {
     const game = this.game;
     const info = describeItem(item);
     if (!info) return;
     const equipped = game.hero.equipped[item.slot];
+    const worn = equipped && equipped.uid !== item.uid ? describeItem(equipped) : null;
     let compare = '';
-    if (equipped && equipped.uid !== item.uid) {
+    if (worn) {
       if (item.slot === 'weapon') {
         const diff = dps(item) - dps(equipped);
         compare = `<div class="tip-compare ${diff >= 0 ? 'better' : 'worse'}">${
@@ -938,25 +1018,41 @@ export class UI {
         } than worn</div>`;
       }
     }
-    const lines = info.lines
-      .map((line) => `<div class="${line.cls}">${escapeHtml(line.text)}</div>`)
-      .join('');
+    // The worn piece gets its own block, so the two can be read side by side
+    // instead of guessing from a single verdict line.
+    const block = (data) => `
+      <div class="tip-name" style="color:${data.color}">${escapeHtml(data.name)}</div>
+      <div class="tip-type">${escapeHtml(data.typeLine)}</div>
+      <div class="tip-lines">${data.lines
+        .map((line) => `<div class="${line.cls}">${escapeHtml(line.text)}</div>`)
+        .join('')}</div>
+    `;
     this.el.tooltip.innerHTML = `
       <div class="tip" style="--rarity:${info.color}">
-        <div class="tip-name" style="color:${info.color}">${escapeHtml(info.name)}</div>
-        <div class="tip-type">${escapeHtml(info.typeLine)}</div>
-        <div class="tip-lines">${lines}</div>
+        ${worn ? '<div class="tip-tag">In the pack</div>' : ''}
+        ${block(info)}
         ${compare}
+        ${
+          worn
+            ? `<div class="tip-worn">
+                <div class="tip-tag">Worn · ${escapeHtml(SLOT_LABELS[item.slot])}</div>
+                ${block(worn)}
+              </div>`
+            : ''
+        }
         ${info.flavor ? `<div class="tip-flavor">${escapeHtml(info.flavor)}</div>` : ''}
         <div class="tip-req">Requires level ${info.reqLvl}</div>
         <div class="tip-value">Worth ${info.value} gold</div>
       </div>
     `;
+    this.tipPinned = Boolean(opts.pinned);
+    this.el.tooltip.classList.toggle('is-pinned', this.tipPinned);
     this.el.tooltip.hidden = false;
-    this.positionTooltip(x, y);
+    if (!this.tipPinned) this.positionTooltip(x, y);
   }
 
   positionTooltip(x, y) {
+    if (this.tipPinned) return;
     const tip = this.el.tooltip;
     const width = 260;
     const height = tip.offsetHeight || 200;
@@ -970,5 +1066,33 @@ export class UI {
 
   hideTooltip() {
     this.el.tooltip.hidden = true;
+    this.el.tooltip.classList.remove('is-pinned');
+    this.tipPinned = false;
+  }
+
+  /* --------------------------- fullscreen --------------------------- */
+
+  toggleFullscreen() {
+    const root = this.el.root;
+    if (!root) return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen?.().catch(() => {});
+      return;
+    }
+    if (!root.requestFullscreen) {
+      this.toast('Full screen is not available in this browser.', '#e8a45c');
+      return;
+    }
+    root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {
+      this.toast('Full screen was refused.', '#e8a45c');
+    });
+  }
+
+  syncFullscreenButton() {
+    const button = this.el.fullscreen;
+    if (!button) return;
+    const on = Boolean(document.fullscreenElement);
+    button.setAttribute('aria-pressed', String(on));
+    button.textContent = on ? 'Windowed' : 'Full screen';
   }
 }
