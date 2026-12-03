@@ -315,6 +315,60 @@
         pointer-events: none;
       }
 
+      /* ---------------------------------------------------- the boat ride
+         Surfacing used to cut straight to the shop panel. A short ride home
+         explains the trip instead: the diver climbs aboard, the boat crosses
+         the bay, and the island with the aquarium comes up out of the dark. */
+      .dd-cutscene {
+        position: absolute;
+        inset: 0;
+        z-index: 9;
+        display: block;
+        overflow: hidden;
+        background: #040d14;
+        cursor: default;
+      }
+
+      .dd-cutscene[hidden] {
+        display: none;
+      }
+
+      .dd-cutscene canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .dd-cutscene-caption {
+        position: absolute;
+        left: 50%;
+        /* Sat on the bottom edge first, and on a phone whose play area runs
+           a little past the viewport the last line was cut off. Anchoring it
+           to the frame's own height keeps it in the picture. */
+        top: 78%;
+        width: min(92%, 26rem);
+        margin: 0;
+        padding: 0.45rem 0.7rem;
+        transform: translateX(-50%);
+        border: 2px solid var(--ink);
+        background: rgba(6, 20, 40, 0.86);
+        color: var(--text);
+        font-size: 0.8rem;
+        font-weight: 700;
+        line-height: 1.4;
+        text-align: center;
+        pointer-events: none;
+      }
+
+      .dd-cutscene-skip {
+        position: absolute;
+        top: 0.6rem;
+        right: 0.6rem;
+        z-index: 2;
+        padding: 0.5rem 0.6rem;
+        font-size: 0.5rem;
+      }
+
       /* ------------------------------------------------------- the shop */
       .dd-shop {
         position: absolute;
@@ -3169,6 +3223,19 @@
                 <div class="dex-grid" id="dex-grid"></div>
               </section>
             </div>
+          </div>
+
+          <div class="dd-cutscene" id="cutscene" hidden aria-hidden="true">
+            <canvas id="cutscene-canvas"></canvas>
+            <p
+              class="dd-cutscene-caption"
+              id="cutscene-caption"
+              role="status"
+              aria-live="polite"
+            ></p>
+            <button class="ghost-button dd-cutscene-skip" id="cutscene-skip" type="button">
+              Skip ride ⏭
+            </button>
           </div>
 
           <div class="dd-overlay" id="overlay">
