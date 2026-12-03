@@ -365,7 +365,7 @@ export function upgradeCost(upgrade, level) {
 
 export const bagSize = (level) => 10 + level * 3;
 /* Less air in the tank, and the pressure down deep drinks it faster. */
-export const airSeconds = (level) => 24 + level * 20;
+export const airSeconds = (level) => 24 + level * 10;
 export const swimSpeed = (level) => 220 + level * 32;
 /* The net should feel like the upgrade that finally makes friends catchable. */
 export const catchRadius = (level) => 40 + level * 18;
