@@ -3632,8 +3632,12 @@ function boot() {
 
   /* A returning player is already past the start card; a quiet reload should
      not replay the intro, and a reload mid-dive should not drop the run
-     without a word. */
-  if (state.started) overlay.hidden = true;
+     without a word. Opening the counter puts "Dive in" where a boat that has
+     just surfaced keeps it, instead of leaving the water with no way down. */
+  if (state.started) {
+    overlay.hidden = true;
+    openShop('counter');
+  }
   setMessage(
     interruptedDive
       ? 'Back on the boat — that dive ended when the page reloaded.'
