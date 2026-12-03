@@ -754,6 +754,11 @@
   margin-top: 7px;
 }
 
+/* The one menu control a phone gets; on wider screens the action row shows. */
+.belt-menu {
+  display: none;
+}
+
 .gold-chip {
   font-size: 0.7rem;
   letter-spacing: 0.08em;
@@ -2361,6 +2366,60 @@
     min-height: 40px;
     padding: 8px 8px;
     font-size: 0.64rem;
+  }
+
+  /* Nothing in the HUD may sit between a thumb and the world. The action row
+     moves into the pause panel, the objective card and minimap only report,
+     and the single menu control lives in the belt at the bottom edge. */
+  .hud-actions {
+    display: none;
+  }
+
+  .hud .zone-card,
+  .hud .minimap-frame {
+    pointer-events: none;
+  }
+
+  .belt-menu {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    padding: 0;
+    font-family: inherit;
+    font-size: 1rem;
+    line-height: 1;
+    color: #cfc0a4;
+    background: linear-gradient(180deg, #1d1813, #100d0a);
+    border: 1px solid rgba(190, 152, 90, 0.45);
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .belt-menu:active {
+    color: #f6e6bd;
+    border-color: #e8c37a;
+  }
+
+  .xp-row {
+    gap: 6px;
+  }
+
+  .pause-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .pause-actions .bone-button {
+    min-height: 42px;
+  }
+
+  /* The boss strip is read at a glance mid-fight, so name it properly. */
+  .boss-name {
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
   }
 
   /* End-of-run buttons and the panel close are used by the thumb too. */

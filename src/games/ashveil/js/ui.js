@@ -462,7 +462,6 @@ export class UI {
         game.state = 'title';
         game.paused = false;
         game.hero = null;
-        game.setScene('title');
         this.setScene('title');
         audio.play('uiClose');
       } else if (name === 'inventory') {
@@ -479,6 +478,8 @@ export class UI {
         this.toggleFullscreen();
       } else if (name === 'mute') {
         game.toggleMute();
+        // The pause panel carries the label, so redraw it after the toggle.
+        if (this.panel === 'pause') this.renderPause();
       } else if (name === 'respawn') {
         game.respawn();
       } else if (name === 'quit-title') {
@@ -637,15 +638,31 @@ export class UI {
     const body = this.el.panelBodies.pause;
     if (!body) return;
     const game = this.game;
+    // A phone keeps its playfield clear of HUD buttons, so the panels and the
+    // screen controls are gathered here instead of floating over the world.
+    const phone = window.matchMedia?.('(max-width: 640px)').matches;
     body.innerHTML = `
       <p class="panel-prose">The lamp is still burning. Nothing moves while you rest.</p>
       <div class="pause-actions">
         <button class="bone-button primary" type="button" data-action="pause-resume">Return to the dark</button>
+        ${
+          phone
+            ? `<div class="pause-nav">
+                 <button class="bone-button" type="button" data-action="inventory">Pack</button>
+                 <button class="bone-button" type="button" data-action="skills">Skills</button>
+                 <button class="bone-button" type="button" data-action="quest">Task</button>
+                 <button class="bone-button" type="button" data-action="help">Help</button>
+               </div>`
+            : ''
+        }
         <button class="bone-button" type="button" data-action="pause-save">Save chronicle</button>
         <button class="bone-button" type="button" data-action="mute">${game.muted ? 'Sound off' : 'Sound on'}</button>
+        ${phone ? '<button class="bone-button" type="button" data-action="fullscreen">Full screen</button>' : ''}
         <button class="bone-button" type="button" data-action="newgame">Abandon &amp; title</button>
       </div>
-      <p class="panel-foot">Ashveil · a hand-drawn action RPG · best with headphones</p>
+      <p class="panel-foot">${
+        phone ? 'Tap the menu again or press Esc to return.' : 'Ashveil · a hand-drawn action RPG · best with headphones'
+      }</p>
     `;
   }
 

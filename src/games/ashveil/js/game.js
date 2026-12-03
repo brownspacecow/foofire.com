@@ -28,6 +28,7 @@ import { renderGame, renderTerrain, drawMinimap } from './render.js';
 import { UI } from './ui.js';
 import { audio } from './audio.js';
 import { clamp, dist, RNG, angleTo } from './util.js';
+import { frameView, sameView } from './layout.js';
 
 const SAVE_KEY = 'ashveil.save.v2';
 const INVENTORY_SIZE = 40;
@@ -562,13 +563,16 @@ export class Game {
     // is exactly what a fullscreen switch or a window resize needs to escape.
     const holder = this.canvas.parentElement || this.canvas;
     const rect = holder.getBoundingClientRect();
-    const viewW = Math.max(320, holder.clientWidth || rect.width);
-    const viewH = Math.max(240, holder.clientHeight || rect.height);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (viewW === this.viewW && viewH === this.viewH && dpr === this.dpr) return;
-    this.viewW = viewW;
-    this.viewH = viewH;
-    this.dpr = dpr;
+    const next = frameView(
+      holder.clientWidth || rect.width,
+      holder.clientHeight || rect.height,
+      window.devicePixelRatio || 1,
+    );
+    if (sameView(this.view, next)) return;
+    this.view = next;
+    this.viewW = next.viewW;
+    this.viewH = next.viewH;
+    this.dpr = next.dpr;
     this.canvas.width = Math.floor(this.viewW * this.dpr);
     this.canvas.height = Math.floor(this.viewH * this.dpr);
     this.canvas.style.width = `${this.viewW}px`;
