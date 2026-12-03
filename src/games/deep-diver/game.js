@@ -3621,20 +3621,25 @@ function tapNet(point) {
   if (!dive.active || dive.bag >= bagSize(levelOf('bag'))) return false;
   /* Friends start to bolt at 190 units, so a net that stopped at 150 could
      never touch the fish the player could plainly see beside the diver —
-     including the pair seeded under the boat. Reach past the flight zone,
-     and let the Butterfly Net stretch it further. */
-  const reachLimit = 250 + levelOf('net') * 45;
+     including the pair seeded under the boat. The tap net now covers the
+     water on screen, the Butterfly Net stretches it further, and a tap on
+     a fish just out of range says so instead of doing nothing. */
+  const reachLimit = 320 + levelOf('net') * 45;
   let bestIndex = -1;
   let bestDist = 96;
+  let outOfRange = false;
   dive.friends.forEach((friend, index) => {
     const distance = Math.hypot(friend.x - point.x, friend.y - point.y);
+    if (distance >= bestDist) return;
     const reach = Math.hypot(friend.x - dive.diver.x, friend.y - dive.diver.y);
-    if (distance < bestDist && reach < reachLimit) {
+    if (reach < reachLimit) {
       bestDist = distance;
       bestIndex = index;
+    } else {
+      outOfRange = true;
     }
   });
-  if (bestIndex < 0) return false;
+  if (bestIndex < 0) return outOfRange ? 'far' : false;
   const friend = dive.friends[bestIndex];
   dive.friends.splice(bestIndex, 1);
   dive.rings.push({ x: friend.x, y: friend.y, life: 1 });
@@ -3652,7 +3657,9 @@ canvas.addEventListener('pointerdown', (event) => {
   const point = pointerWorld(event);
   dive.target = point;
   dive.rings.push({ x: point.x, y: point.y, life: 1 });
-  tapNet(point);
+  if (tapNet(point) === 'far') {
+    warnOnce('Swim closer — the net only reaches so far.', performance.now());
+  }
 });
 
 canvas.addEventListener('pointermove', (event) => {
