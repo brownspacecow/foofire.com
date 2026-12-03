@@ -2990,10 +2990,18 @@
         }
       }
 
+      /* Portrait phones: one row, full width. The emoji is decoration and it
+         is the 13px that pushes "Dive in" onto a second line in a 44px pill,
+         so labels stay whole and unadorned here. */
       @media (orientation: portrait) and (max-width: 440px) {
         body.dd-page .dd-hud .hud-actions {
           flex-wrap: nowrap;
           gap: 0.3rem;
+          width: 100%;
+        }
+
+        body.dd-page .dd-hud .hud-actions .hud-emoji {
+          display: none;
         }
 
         body.dd-page .dd-hud .hud-actions .ghost-button {
@@ -3001,24 +3009,13 @@
           min-width: 0;
           padding: 0.45rem 0.3rem;
           font-size: 0.46rem;
+          white-space: nowrap;
         }
 
         body.dd-page .dd-hud .hud-actions .icon-button {
           flex: 0 0 44px;
           width: 44px;
           height: 44px;
-        }
-      }
-
-      /* Narrow portrait: the emoji is decoration, and at 360 it is the 13px
-         that pushes "Dive in" onto a second line. */
-      @media (orientation: portrait) and (max-width: 360px) {
-        body.dd-page .hud-actions .hud-emoji {
-          display: none;
-        }
-
-        body.dd-page .hud-actions .ghost-button {
-          white-space: nowrap;
         }
       }
 
