@@ -67,6 +67,7 @@ const surfaceButton = document.querySelector('#surface-button');
 const shopButton = document.querySelector('#shop-button');
 const fullscreenButton = document.querySelector('#fullscreen-button');
 const muteButton = document.querySelector('#mute-button');
+const hintEl = document.querySelector('#hint');
 const airWrap = document.querySelector('#air-wrap');
 const airFill = document.querySelector('#air-fill');
 const depthLabel = document.querySelector('#depth-label');
@@ -1303,6 +1304,9 @@ const saleValue = (item) => {
 // -------------------------------------------------------------- messages
 function setMessage(text) {
   setText(messageEl, text);
+  /* The docked line sits in the same corner as the control hint, so the two
+     used to overprint each other; the intro card already teaches the controls. */
+  if (text && hintEl) hintEl.hidden = true;
 }
 
 function warnOnce(text, now) {
