@@ -1862,6 +1862,13 @@
           font-size: 0.7rem;
           line-height: 1.3;
         }
+
+        /* The pinned sell bar normally tucks its padding under the bottom
+           edge. On a 320px screen that put the button itself 1px past the
+           fold at every scroll position, so keep the whole bar inside. */
+        body.dd-page .shop-pane[data-pane="counter"] .pane-footer {
+          bottom: 0;
+        }
       }
 
       @media (prefers-reduced-motion: reduce) {
