@@ -2638,6 +2638,60 @@
           min-height: 48px;
         }
       }
+
+      /* The panes are the shop's navigation, so they run across its top as
+         one bar: five equal stops, a thumb tall, the open pane filled in.
+         This sits after every earlier tab rule, whose padding and wrapping
+         would otherwise break the bar apart. */
+      .shop-tabs,
+      body.dd-page .shop-tabs {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        flex-wrap: nowrap;
+        gap: 0;
+        padding: 0;
+      }
+
+      .shop-tab,
+      body.dd-page .shop-tab {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        justify-content: center;
+        gap: 0.15rem;
+        min-height: 48px;
+        padding: 0.34rem 0.1rem 0.28rem;
+        border: 0;
+        border-right: 2px solid var(--ink);
+        background: #16295a;
+        box-shadow: none;
+        text-align: center;
+      }
+
+      .shop-tab:last-child {
+        border-right: 0;
+      }
+
+      /* These two outrank the body rule above, which would otherwise paint
+         every stop the same and hide the open pane. */
+      body.dd-page .shop-tab:hover {
+        background: #21407d;
+      }
+
+      body.dd-page .shop-tab[aria-selected='true'] {
+        background: var(--accent-soft);
+        color: var(--ink);
+      }
+
+      .shop-tab .tab-icon,
+      body.dd-page .shop-tab .tab-icon {
+        font-size: 0.92rem;
+        line-height: 1;
+      }
+
+      .shop-tab .tab-label {
+        font-size: 0.38rem;
+        line-height: 1.35;
+      }
     </style>
     <link rel="icon" href="../../../public/favicon.svg" type="image/svg+xml" />
     <script src="../../utils/mobile-play.js" defer></script>
@@ -2741,6 +2795,24 @@
           </p>
 
           <div class="dd-shop" id="shop-view" hidden>
+            <nav class="shop-tabs" aria-label="Aquarium panels">
+              <button class="shop-tab" type="button" data-tab="counter" aria-selected="true">
+                <span class="tab-icon" aria-hidden="true">🧺</span><span class="tab-label">Counter</span>
+              </button>
+              <button class="shop-tab" type="button" data-tab="tanks" aria-selected="false">
+                <span class="tab-icon" aria-hidden="true">🐠</span><span class="tab-label">Tanks</span>
+              </button>
+              <button class="shop-tab" type="button" data-tab="display" aria-selected="false">
+                <span class="tab-icon" aria-hidden="true">🏆</span><span class="tab-label">Display</span>
+              </button>
+              <button class="shop-tab" type="button" data-tab="upgrades" aria-selected="false">
+                <span class="tab-icon" aria-hidden="true">🛍️</span><span class="tab-label">Upgrades</span>
+              </button>
+              <button class="shop-tab" type="button" data-tab="dex" aria-selected="false">
+                <span class="tab-icon" aria-hidden="true">📖</span><span class="tab-label">Collection</span>
+              </button>
+            </nav>
+
             <header class="shop-topline">
               <div>
                 <h2 class="shop-title">Reefside Aquarium</h2>
@@ -2761,24 +2833,6 @@
                 ✕
               </button>
             </header>
-
-            <nav class="shop-tabs" aria-label="Aquarium panels">
-              <button class="shop-tab" type="button" data-tab="counter" aria-selected="true">
-                <span class="tab-icon" aria-hidden="true">🧺</span><span class="tab-label">Counter</span>
-              </button>
-              <button class="shop-tab" type="button" data-tab="tanks" aria-selected="false">
-                <span class="tab-icon" aria-hidden="true">🐠</span><span class="tab-label">Tanks</span>
-              </button>
-              <button class="shop-tab" type="button" data-tab="display" aria-selected="false">
-                <span class="tab-icon" aria-hidden="true">🏆</span><span class="tab-label">Display</span>
-              </button>
-              <button class="shop-tab" type="button" data-tab="upgrades" aria-selected="false">
-                <span class="tab-icon" aria-hidden="true">🛍️</span><span class="tab-label">Upgrades</span>
-              </button>
-              <button class="shop-tab" type="button" data-tab="dex" aria-selected="false">
-                <span class="tab-icon" aria-hidden="true">📖</span><span class="tab-label">Collection</span>
-              </button>
-            </nav>
 
             <div class="shop-body">
               <section class="shop-pane" data-pane="counter">
