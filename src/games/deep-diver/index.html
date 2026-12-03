@@ -2717,6 +2717,25 @@
         html.dd-shop-open .dd-hud {
           display: none;
         }
+
+        /* The covered HUD was the only coin readout on a phone, so the shop
+           carries it: the balance and takings on one line, with the version
+           of the title row that no longer repeats the visitor line. */
+        html.dd-shop-open .dd-shop .shop-money {
+          display: flex;
+          flex-direction: row;
+          align-items: baseline;
+          gap: 0.4rem;
+          margin-left: auto;
+        }
+
+        html.dd-shop-open .dd-shop .shop-money .hud-label {
+          display: none;
+        }
+
+        html.dd-shop-open .dd-shop .shop-sub {
+          display: none;
+        }
       }
 
       /* Short landscape: the status line and a three-storey coin block were

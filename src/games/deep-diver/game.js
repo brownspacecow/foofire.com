@@ -3034,9 +3034,10 @@ function renderCounter() {
 
   haulEmpty.hidden = state.haul.length > 0;
   sellAllButton.disabled = state.haul.length === 0;
-  /* An empty basket has nothing to sell, and a dead bar floating over the
-     blank pane looked like a broken panel. */
-  if (counterFooter) counterFooter.hidden = state.haul.length === 0;
+  /* The sell bar stays docked even with an empty basket: it carries the
+     saving note, and on the full-screen phone shop it anchors the bottom
+     instead of leaving the pane to end in a void. Its button is disabled. */
+  if (counterFooter) counterFooter.hidden = false;
 }
 
 function renderTanks() {
