@@ -22,6 +22,7 @@ import {
   tankSlots,
   tankCount,
   displaySlots,
+  visitorCap,
   rollFind,
   rollCreature,
   LUCK_PER_LEVEL_FIND,
@@ -60,6 +61,7 @@ const tankCtx = tankCanvas ? tankCanvas.getContext('2d') : null;
 
 const coinCount = document.querySelector('#coin-count');
 const visitorCount = document.querySelector('#visitor-count');
+const visitorCapCount = document.querySelector('#visitor-cap');
 const incomeRate = document.querySelector('#income-rate');
 const bagCount = document.querySelector('#bag-count');
 const messageEl = document.querySelector('#message');
@@ -1109,6 +1111,17 @@ function seedGoals() {
 function checkGoals() {
   if (!state.goals.length) seedGoals();
   let changed = false;
+  /* The biggest gallery the crowd upgrades could ever build. An older save
+     can carry a visitors rung from before the room grew, and one asking for
+     more people than that could never be finished, so it comes down to the
+     room the aquarium can actually hold. */
+  const crowdRoof = visitorCap(
+    UPGRADE_BY_ID.get('lights').max,
+    UPGRADE_BY_ID.get('sign').max,
+  );
+  state.goals.forEach((goal) => {
+    if (goal.track === 'visitors' && goal.n > crowdRoof) goal.n = crowdRoof;
+  });
   state.goals.forEach((goal, index) => {
     if (goalProgress(goal).value < goal.n) return;
     const track = trackById(goal.track);
@@ -1117,17 +1130,21 @@ function checkGoals() {
     /* Rotate onto a track the dive log is not already showing. */
     const active = new Set(state.goals.filter((_, i) => i !== index).map((entry) => entry.track));
     const start = (GOAL_TRACKS.indexOf(track) + state.goalsDone + 1) % GOAL_TRACKS.length;
-    let next = GOAL_TRACKS[start];
+    const nextN = Math.round(goal.n * 1.5) + 2;
+    /* A visitors rung asking for more people than the room can ever hold
+       would sit in the log for good, so that track steps aside until the
+       gallery can grow into it. */
+    let next = GOAL_TRACKS.find((candidate) => !active.has(candidate.id)) || GOAL_TRACKS[start];
     for (let step = 0; step < GOAL_TRACKS.length; step += 1) {
       const candidate = GOAL_TRACKS[(start + step) % GOAL_TRACKS.length];
-      if (!active.has(candidate.id)) {
-        next = candidate;
-        break;
-      }
+      if (active.has(candidate.id)) continue;
+      if (candidate.id === 'visitors' && nextN > crowdRoof) continue;
+      next = candidate;
+      break;
     }
     state.goals[index] = {
       track: next.id,
-      n: Math.round(goal.n * 1.5) + 2,
+      n: nextN,
       reward: Math.round(goal.reward * 1.25),
     };
     setMessage(`Dive log: ${track.label} done. +${goal.reward} coins.`);
@@ -1417,23 +1434,30 @@ function aquariumStats() {
     return sum + (item ? item.appeal || 0 : 0);
   }, 0);
 
-  /* A little aquarium only holds so many people; sixty a day is a very good day. */
-  const visitors = Math.min(
-    60,
-    Math.floor(
-      (2 + appeal * 0.25 + displayAppeal * 0.2) *
-        (1 + levelOf('lights') * 0.05) *
-        (1 + levelOf('sign') * 0.12)
-    )
-  );
+  /* The gallery only holds so many people at once, but that roof moves: the
+     two crowd upgrades buy room for more people on top of the crowd they
+     pull in, so a tier bought on a full house still brings a bigger crowd. */
+  const lights = levelOf('lights');
+  const sign = levelOf('sign');
+  const cap = visitorCap(lights, sign);
+  const pull = 2 + appeal * 0.25 + displayAppeal * 0.2;
+  /* Round the pull down, but let every crowd tier carry its own headcount:
+     a few percent of a little aquarium rounded away to nobody, which made
+     the first Lights look like it had done nothing at all. */
+  const demand = Math.floor(pull * (1 + lights * 0.05) * (1 + sign * 0.12)) + lights + sign * 2;
+  const visitors = Math.min(cap, demand);
   const ticket = 1 + levelOf('ticket') * 0.6;
+  const snacks = levelOf('snacks');
 
   return {
     visitors,
+    cap,
+    full: demand >= cap,
     appeal,
     displayAppeal,
     ticket,
-    perSecond: visitors * ticket * 0.2 + levelOf('snacks') * 1,
+    /* The snack bar takes a little more the busier the gallery gets. */
+    perSecond: visitors * ticket * 0.2 + snacks * (1 + visitors * 0.02),
   };
 }
 
@@ -2714,7 +2738,7 @@ function drawAquariums(now) {
   const stats = aquariumStats();
   tankCtx.textAlign = 'right';
   tankCtx.fillStyle = '#7d938c';
-  tankCtx.fillText(`${stats.visitors} visitors today`, W - 20, 24);
+  tankCtx.fillText(`${stats.visitors}/${stats.cap} visitors today`, W - 20, 24);
 
   // One bad red light over the gallery.
   const lamp = tankCtx.createRadialGradient(W / 2, 0, 20, W / 2, 0, 470);
@@ -2803,8 +2827,9 @@ function drawAquariums(now) {
     tankCtx.fillText(`TANK ${index + 1}`, x + tankW / 2, tankY + tankH + 15);
   });
 
-  // Visitors walking along the gallery floor, paying as they go.
-  const people = Math.min(9, stats.visitors);
+  // Visitors walking along the gallery floor, paying as they go. A busier
+  // gallery keeps filling the floor instead of stopping at nine people.
+  const people = Math.min(30, stats.visitors);
   const palette = ['#2c3a38', '#3a2f33', '#29343f', '#3b3a2d', '#2f2a38', '#233b3a'];
   for (let i = 0; i < people; i += 1) {
     const goingRight = Math.floor(now / 9000 + i) % 2 === 0;
@@ -2946,6 +2971,9 @@ function renderHud() {
   const stats = aquariumStats();
   setText(coinCount, formatCoins(state.coins));
   setText(visitorCount, String(stats.visitors));
+  setText(visitorCapCount, `/${stats.cap}`);
+  const visitorStat = visitorCount ? visitorCount.closest('.hud-stat') : null;
+  if (visitorStat) visitorStat.classList.toggle('is-full', stats.full);
   setText(incomeRate, `${stats.perSecond.toFixed(1)}/s`);
   /* In the shop the basket is the haul waiting to be sold, which can be
      larger than one dive's bag; the capacity only belongs on a dive. */
@@ -2957,12 +2985,14 @@ function renderHud() {
   );
   renderGoals();
   setText(shopCoins, formatCoins(state.coins));
-  setText(shopIncome, `+${stats.perSecond.toFixed(1)} a second`);
+  setText(shopIncome, `+${stats.perSecond.toFixed(1)}/s`);
+  /* Say where the crowd sits against the room, and say so when the room is
+     full: "Visitors +12%" has to keep being a promise the gallery can hold. */
   setText(
     shopSub,
-    `${stats.visitors} ${stats.visitors === 1 ? 'visitor' : 'visitors'} a day · ${
-      stats.appeal + stats.displayAppeal
-    } appeal`
+    `${stats.visitors} of ${stats.cap} visitors a day${
+      stats.full ? ' · full house' : ''
+    } · ${stats.appeal + stats.displayAppeal} appeal`
   );
 }
 
@@ -3335,7 +3365,7 @@ function renderUpgrades() {
       buy.textContent = 'Maxed out';
       buy.disabled = true;
     } else {
-      buy.textContent = `Buy · ${cost} 🪙`;
+      buy.textContent = `Buy · ${formatCoins(cost)} 🪙`;
       buy.disabled = state.coins < cost;
       buy.addEventListener('click', () => buyUpgrade(upgrade.id));
     }

@@ -61,6 +61,19 @@
         overflow-wrap: anywhere;
       }
 
+      /* The room the gallery holds, right after the crowd: the visitor
+         number alone never said how close the place was to full. */
+      .hud-cap {
+        margin-left: 0.08rem;
+        font-size: 0.5rem;
+        color: #7fd4ff;
+      }
+
+      .hud-stat.is-full #visitor-count,
+      .hud-stat.is-full .hud-cap {
+        color: #ffb648;
+      }
+
       .dd-message {
         flex: 1 1 12rem;
         min-height: 1.6rem;
@@ -2733,8 +2746,45 @@
           display: none;
         }
 
+        /* The crowd line is the only place the shop says how full the
+           gallery is, so it keeps a row of its own under the title. The
+           close button rides the top-right corner instead of wrapping onto
+           a row underneath, which pays for the height the line takes. */
+        html.dd-shop-open .dd-shop .shop-topline {
+          position: relative;
+          align-items: flex-start;
+          padding: 0.45rem 3.6rem 0.4rem 0.6rem;
+        }
+
+        /* The title and the coins share the top row and the crowd line
+           takes the row under them, so the balance never strands itself
+           below the line it should sit beside. */
+        html.dd-shop-open .dd-shop .shop-topline > div:first-child {
+          display: contents;
+        }
+
+        html.dd-shop-open .dd-shop .shop-title {
+          order: 0;
+          min-width: 0;
+        }
+
+        html.dd-shop-open .dd-shop .shop-money {
+          order: 1;
+          flex: 0 0 auto;
+        }
+
         html.dd-shop-open .dd-shop .shop-sub {
-          display: none;
+          order: 2;
+          flex: 0 0 100%;
+          margin-top: 0.15rem;
+          font-size: 0.62rem;
+          line-height: 1.35;
+        }
+
+        html.dd-shop-open #shop-close {
+          position: absolute;
+          top: 0.4rem;
+          right: 0.4rem;
         }
       }
 
@@ -2802,7 +2852,10 @@
           </div>
           <div class="hud-stat">
             <span class="hud-label">Visitors</span>
-            <strong id="visitor-count">0</strong>
+            <strong
+              ><span id="visitor-count">0</span
+              ><span class="hud-cap" id="visitor-cap">/60</span></strong
+            >
           </div>
           <div class="hud-stat">
             <span class="hud-label">Takings</span>
@@ -2935,7 +2988,7 @@
             <header class="shop-topline">
               <div>
                 <h2 class="shop-title">Reefside Aquarium</h2>
-                <p class="shop-sub" id="shop-sub">2 visitors a day · 0 appeal</p>
+                <p class="shop-sub" id="shop-sub">2 of 60 visitors a day · 0 appeal</p>
               </div>
               <div class="shop-money">
                 <span class="hud-label">Coins</span>
