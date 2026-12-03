@@ -1097,8 +1097,10 @@ const goalProgress = (goal) => {
 
 function seedGoals() {
   if (state.goals.length) return;
+  /* The first rung of the dive log has to be reachable on the first dive:
+     a full basket pays out and the first upgrade stops feeling far away. */
   state.goals = [
-    { track: 'finds', n: 16, reward: 100 },
+    { track: 'finds', n: 8, reward: 100 },
     { track: 'trash', n: 10, reward: 95 },
     { track: 'visitors', n: 10, reward: 140 },
   ];
