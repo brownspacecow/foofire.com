@@ -161,6 +161,9 @@ const CREATURE_ROWS = [
   ['giant-clam', 'Giant Clam', '🦪', 'legendary', 420, 880, 'Opens up once a day just to say hello.'],
 ];
 
+/* The only salamander glyph is green, and an axolotl is not. */
+const EMOJI_TINT = { axolotl: 'hue-rotate(180deg) saturate(1.6)' };
+
 export const CREATURES = CREATURE_ROWS.map(([id, name, emoji, rarity, min, max, blurb]) => ({
   id,
   name,
@@ -172,6 +175,7 @@ export const CREATURES = CREATURE_ROWS.map(([id, name, emoji, rarity, min, max, 
   blurb,
   rarityLabel: RARITIES[rarity].label,
   color: RARITIES[rarity].color,
+  tint: EMOJI_TINT[id] || null,
   displayable: false,
   placeable: true,
   appeal: CREATURE_APPEAL[rarity] || 0,

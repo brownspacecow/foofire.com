@@ -1287,6 +1287,12 @@ function aquariumStats() {
   };
 }
 
+/** Write an item's glyph, tinted when the emoji needs recolouring (axolotl). */
+function paintEmoji(el, item) {
+  el.textContent = item.emoji;
+  el.style.filter = item.tint || '';
+}
+
 const displayFree = () => displaySlots(levelOf('display')) - state.display.length;
 
 const saleValue = (item) => {
@@ -2248,7 +2254,8 @@ function drawOcean(now) {
       ctx.shadowColor = entry.item.color || '#8ee6ff';
       ctx.shadowBlur = legendary ? 26 : 16;
     }
-    ctx.fillText(entry.item.emoji, sx, sy + Math.sin(now * 0.002 + entry.phase) * 3);
+          if (entry.item.tint) ctx.filter = entry.item.tint;
+      ctx.fillText(entry.item.emoji, sx, sy + Math.sin(now * 0.002 + entry.phase) * 3);
     ctx.restore();
   });
 
@@ -2272,6 +2279,7 @@ function drawOcean(now) {
     ctx.translate(sx, sy);
     if (friend.vx < 0) ctx.scale(-1, 1);
     ctx.font = `26px ${EMOJI}`;
+    if (friend.item.tint) ctx.filter = friend.item.tint;
     ctx.fillText(friend.item.emoji, 0, Math.sin(now * 0.004 + friend.phase) * 2);
     ctx.restore();
   });
@@ -2601,6 +2609,7 @@ function drawAquariums(now) {
         tankCtx.font = `22px ${EMOJI}`;
         tankCtx.textAlign = 'center';
         tankCtx.textBaseline = 'middle';
+        if (item.tint) tankCtx.filter = item.tint;
         tankCtx.fillText(item.emoji, 0, 0);
         tankCtx.restore();
       } else {
@@ -2766,7 +2775,7 @@ function renderCounter() {
 
     const emoji = document.createElement('span');
     emoji.className = 'haul-emoji';
-    emoji.textContent = item.emoji;
+    paintEmoji(emoji, item);
 
     const info = document.createElement('div');
     info.className = 'haul-info';
@@ -2858,7 +2867,7 @@ function renderTanks() {
 
         const emoji = document.createElement('span');
         emoji.className = 'slot-emoji';
-        emoji.textContent = item.emoji;
+        paintEmoji(emoji, item);
 
         const name = document.createElement('span');
         name.className = 'slot-name';
@@ -2936,7 +2945,7 @@ function renderAddBar() {
 
     const emoji = document.createElement('span');
     emoji.className = 'chip-emoji';
-    emoji.textContent = item.emoji;
+    paintEmoji(emoji, item);
 
     const name = document.createElement('span');
     name.textContent = item.name;
@@ -2974,7 +2983,7 @@ function renderDisplay() {
 
       const emoji = document.createElement('span');
       emoji.className = 'case-emoji';
-      emoji.textContent = item.emoji;
+      paintEmoji(emoji, item);
 
       const name = document.createElement('p');
       name.className = 'case-name';
@@ -3012,7 +3021,7 @@ function renderDisplay() {
 
     const emoji = document.createElement('span');
     emoji.className = 'haul-emoji';
-    emoji.textContent = item.emoji;
+    paintEmoji(emoji, item);
 
     const info = document.createElement('div');
     info.className = 'case-pick-info';
@@ -3124,7 +3133,8 @@ function renderDex() {
 
     const emoji = document.createElement('span');
     emoji.className = 'dex-emoji';
-    emoji.textContent = known ? item.emoji : '❔';
+    if (known) paintEmoji(emoji, item);
+    else emoji.textContent = '❔';
 
     const name = document.createElement('p');
     name.className = 'dex-name';
