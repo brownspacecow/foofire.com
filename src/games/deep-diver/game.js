@@ -2631,7 +2631,8 @@ function drawAquariums(now) {
     const goingRight = Math.floor(now / 9000 + i) % 2 === 0;
     const phase = ((now * 0.00006 * (0.7 + (i % 3) * 0.2) + i * 0.29) % 1 + 1) % 1;
     const px = goingRight ? 44 + phase * (W - 88) : W - 44 - phase * (W - 88);
-    const py = H - 30 - (i % 3) * 4;
+    /* Low in the gallery: any higher and the heads brushed the TANK labels. */
+    const py = H - 22 - (i % 3) * 3;
 
     tankCtx.fillStyle = palette[i % palette.length];
     tankCtx.fillRect(px - 4, py - 9, 8, 14);
@@ -3037,6 +3038,10 @@ function renderDisplay() {
   });
 
   caseEmpty.hidden = options.length > 0;
+  caseEmpty.textContent =
+    free > 0
+      ? 'Find something rare and it can go in the case.'
+      : 'The glass case is full — take something out and sell it to make room.';
 }
 
 function renderUpgrades() {
