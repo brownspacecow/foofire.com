@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Ashveil | Foofire Games</title>
+    <meta
+      name="description"
+      content="Ashveil: a hand-drawn gothic action RPG. Choose a hero of the Ninth Watch, cross the Bleakmoor, and descend into the Ossuary to silence the Choir. Click to move, click to kill, and take what the dead were keeping."
+    />
+    <meta property="og:title" content="Ashveil | Foofire Games" />
+    <meta
+      property="og:description"
+      content="A gothic action RPG in the ruined shadow of the Ninth Watch. Loot, levels, and a king who will not stop singing."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://foofire.com/src/games/ashveil/index.html" />
+    <meta property="og:image" content="https://foofire.com/public/screenshots/ashveil.png" />
+    <meta property="og:site_name" content="Foofire Games" />
+    <meta name="theme-color" content="#070605" />
+    <link rel="stylesheet" href="../../../styles.css" />
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="icon" href="../../../public/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body class="ashveil-page">
+    <a class="skip-link" href="#ashveil">Skip to the game</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="../../../index.html" class="logo">Foofire Games</a>
+        <nav class="nav-links">
+          <a href="../../../index.html">Home</a>
+          <a href="../../../games.html" aria-current="page">Games</a>
+          <a href="../../../scores.html">Scores</a>
+          <a href="../../../disclaimer.html">Legal</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="page-header ashveil-header">
+        <p class="eyebrow">Foofire Games presents · a gothic action RPG</p>
+        <h1>Ashveil</h1>
+        <p>
+          The Ninth Watch kept a lamp in the gate and a promise in the ground. The watch is gone. The
+          lamp is nearly out. Something in the Ossuary has been singing since the last bell, and the ash
+          has started falling upward.
+        </p>
+      </section>
+
+      <div id="ashveil" class="ashveil">
+        <canvas id="game-canvas" aria-label="Ashveil game world"></canvas>
+        <div class="fade" id="fade"></div>
+
+        <!-- ============================ HUD ============================ -->
+        <div class="hud" id="hud" hidden>
+          <div class="hud-left">
+            <div class="zone-card">
+              <h2 id="zone-name">Ashfall Gate</h2>
+              <p class="zone-sub" id="zone-sub">The last lamp before the moor</p>
+              <p class="quest-line" id="quest-line">Speak with Sister Maren.</p>
+            </div>
+          </div>
+
+          <div class="hud-right">
+            <div class="minimap-frame">
+              <canvas id="minimap" width="152" height="152" aria-label="Minimap"></canvas>
+              <span class="minimap-label">Ashveil</span>
+            </div>
+            <div class="hud-actions">
+              <button type="button" data-action="inventory" id="btn-pack" title="Pack (I)">Pack <kbd>I</kbd></button>
+              <button type="button" data-action="skills" title="Skills (K)">Skills <kbd>K</kbd></button>
+              <button type="button" data-action="quest" title="Task (J)">Task <kbd>J</kbd></button>
+              <button type="button" data-action="help" title="How to play (H)">Help <kbd>H</kbd></button>
+              <button type="button" data-action="mute" id="btn-mute" aria-pressed="false">Sound on</button>
+              <button type="button" data-action="pause" title="Pause (Esc)">Pause</button>
+            </div>
+          </div>
+
+          <div class="boss-bar" id="boss-bar" hidden>
+            <span class="boss-name" id="boss-name">Marrow</span>
+            <div class="boss-track"><div class="boss-fill" id="boss-fill"></div></div>
+          </div>
+
+          <div class="target-card" id="target-card" hidden>
+            <span class="target-name" id="target-name">Ash Husk</span>
+            <div class="target-track"><div class="target-fill" id="target-fill"></div></div>
+            <span class="target-meta" id="target-meta">Foe</span>
+          </div>
+
+          <div class="toasts" id="toasts" aria-live="polite"></div>
+          <div class="flash" id="flash"></div>
+
+          <div class="hud-bottom">
+            <div class="orb health">
+              <div class="orb-shell">
+                <div class="orb-liquid" id="hp-fill"></div>
+                <div class="orb-shine"></div>
+                <div class="orb-rim"></div>
+              </div>
+              <div class="orb-read">
+                <b id="hp-text">0 / 0</b>
+                <span>Life</span>
+              </div>
+            </div>
+
+            <div class="belt">
+              <div class="belt-top">
+                <button type="button" class="potion health" data-action="drink" data-kind="health" title="Healing draught (Q)">
+                  <span class="potion-glyph">ᛜ</span>
+                  <span class="potion-key">Q</span>
+                  <span class="potion-count" id="potion-health-count">0</span>
+                </button>
+                <div class="skill-bar" id="skill-bar" aria-label="Skills"></div>
+                <button type="button" class="potion mana" data-action="drink" data-kind="mana" title="Ether draught (E)">
+                  <span class="potion-glyph">ᚼ</span>
+                  <span class="potion-key">E</span>
+                  <span class="potion-count" id="potion-mana-count">0</span>
+                </button>
+              </div>
+              <div class="xp-row">
+                <span class="gold-chip"><span id="gold-amount">0</span> gold</span>
+                <div class="xp-track" aria-hidden="true"><div class="xp-fill" id="xp-fill"></div></div>
+                <span class="level-badge" id="level-badge">1</span>
+              </div>
+            </div>
+
+            <div class="orb mana">
+              <div class="orb-shell">
+                <div class="orb-liquid" id="mana-fill"></div>
+                <div class="orb-shine"></div>
+                <div class="orb-rim"></div>
+              </div>
+              <div class="orb-read">
+                <b id="mana-text">0 / 0</b>
+                <span>Ether</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- =========================== TITLE =========================== -->
+        <div class="scene scene-title" id="scene-title">
+          <div class="title-inner">
+            <p class="eyebrow">Foofire Games presents</p>
+            <h1 class="game-title"><span>ASH</span>VEIL</h1>
+            <p class="title-tag">A gothic action RPG in the shadow of the Ninth Watch</p>
+            <div class="class-list" id="class-list"></div>
+            <div class="title-actions">
+              <button type="button" class="bone-button primary" id="title-begin">Begin the descent</button>
+              <button type="button" class="bone-button" id="title-continue" hidden>Continue chronicle</button>
+            </div>
+            <p class="title-foot">Click to move · click to kill · 1–3 to cast · headphones advised</p>
+          </div>
+        </div>
+
+        <!-- =========================== DEATH =========================== -->
+        <div class="scene scene-death" id="scene-dead" hidden>
+          <div class="scene-card">
+            <p class="eyebrow">The lamp guttered</p>
+            <h2>You have fallen</h2>
+            <div id="death-body"></div>
+          </div>
+        </div>
+
+        <!-- ========================== VICTORY ========================== -->
+        <div class="scene scene-victory" id="scene-victory" hidden>
+          <div class="scene-card">
+            <p class="eyebrow">The Ninth Watch is relieved</p>
+            <h2>The Choir is silent</h2>
+            <div id="victory-body"></div>
+          </div>
+        </div>
+
+        <!-- =========================== PANELS ========================== -->
+        <div class="panel" id="panel-inventory" hidden>
+          <div class="panel-card wide">
+            <header class="panel-head">
+              <div>
+                <p class="eyebrow">Carried</p>
+                <h2>Pack</h2>
+              </div>
+              <button type="button" class="panel-close" data-action="close" aria-label="Close">✕</button>
+            </header>
+            <div id="inventory-body" class="panel-body"></div>
+          </div>
+        </div>
+
+        <div class="panel" id="panel-skills" hidden>
+          <div class="panel-card wide">
+            <header class="panel-head">
+              <div>
+                <p class="eyebrow">The Ninth Watch</p>
+                <h2>Skills</h2>
+              </div>
+              <button type="button" class="panel-close" data-action="close" aria-label="Close">✕</button>
+            </header>
+            <div id="skills-body" class="panel-body"></div>
+          </div>
+        </div>
+
+        <div class="panel" id="panel-quest" hidden>
+          <div class="panel-card">
+            <header class="panel-head">
+              <div>
+                <p class="eyebrow">The task</p>
+                <h2>Journal</h2>
+              </div>
+              <button type="button" class="panel-close" data-action="close" aria-label="Close">✕</button>
+            </header>
+            <div id="quest-body" class="panel-body"></div>
+          </div>
+        </div>
+
+        <div class="panel" id="panel-help" hidden>
+          <div class="panel-card wide">
+            <header class="panel-head">
+              <div>
+                <p class="eyebrow">How to play</p>
+                <h2>The lamp's advice</h2>
+              </div>
+              <button type="button" class="panel-close" data-action="close" aria-label="Close">✕</button>
+            </header>
+            <div id="help-body" class="panel-body"></div>
+          </div>
+        </div>
+
+        <div class="panel" id="panel-travel" hidden>
+          <div class="panel-card">
+            <header class="panel-head">
+              <div>
+                <p class="eyebrow">The standing stones</p>
+                <h2>Waypoint</h2>
+              </div>
+              <button type="button" class="panel-close" data-action="close" aria-label="Close">✕</button>
+            </header>
+            <p class="panel-prose">The cold flame remembers every place you have stood. It will take you back.</p>
+            <div id="travel-list" class="travel-list"></div>
+          </div>
+        </div>
+
+        <div class="panel" id="panel-shop" hidden>
+          <div class="panel-card wide">
+            <header class="panel-head">
+              <div>
+                <p class="eyebrow">Ashfall Gate</p>
+                <h2>Peddler Voss</h2>
+              </div>
+              <button type="button" class="panel-close" data-action="close" aria-label="Close">✕</button>
+            </header>
+            <div id="shop-body" class="panel-body"></div>
+          </div>
+        </div>
+
+        <div class="panel" id="panel-dialog" hidden>
+          <div class="panel-card">
+            <header class="panel-head">
+              <div>
+                <p class="eyebrow">Keeper of the lamp</p>
+                <h2>Sister Maren</h2>
+              </div>
+              <button type="button" class="panel-close" data-action="close" aria-label="Close">✕</button>
+            </header>
+            <div id="dialog-body" class="panel-body"></div>
+          </div>
+        </div>
+
+        <div class="panel" id="panel-pause" hidden>
+          <div class="panel-card">
+            <header class="panel-head">
+              <div>
+                <p class="eyebrow">Stillness</p>
+                <h2>Paused</h2>
+              </div>
+              <button type="button" class="panel-close" data-action="close" aria-label="Close">✕</button>
+            </header>
+            <div id="pause-body" class="panel-body"></div>
+          </div>
+        </div>
+
+        <div class="tooltip" id="tooltip" hidden></div>
+      </div>
+
+      <p class="ashveil-footnote">
+        Ashveil is played with a mouse and keyboard. Progress saves to this device. No accounts, no
+        downloads, no ads — just the moor and what lives under it.
+      </p>
+    </main>
+
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>

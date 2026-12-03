@@ -18,13 +18,14 @@ Tagline: **Games for kids.**
 src/
   main.js          # Portal: latest games + Games-page search/filter
   scores.js        # High-scores page
-  data/games.js    # The 25 games: id, category, title, description, image, path
+  data/games.js    # The 26 games: id, category, title, description, image, path
   utils/           # Shared scores, audio prefs, auto-pause, reduced-motion helpers
   vendor/
     three.module.js  # Shared Three.js r169, used by Earwarts + Keep.
                      # Other games still load three@0.168.0 from esm.sh;
                      # moving them to the shared copy is a planned follow-up.
   games/
+    ashveil/        # Ashveil: gothic action RPG — three classes, loot, the Ossuary
     earwarts/       # Earwarts Academy: listening / ear-training adventure
     muddle-keep/    # Keep: cheerful dungeon-keeper lair tycoon
     survive-family-vacation/  # Seven-chapter supernatural road-trip mystery
