@@ -3619,12 +3619,17 @@ let dragging = false;
 /** A tap near a sea friend scoops it up, so phones never need a net key. */
 function tapNet(point) {
   if (!dive.active || dive.bag >= bagSize(levelOf('bag'))) return false;
+  /* Friends start to bolt at 190 units, so a net that stopped at 150 could
+     never touch the fish the player could plainly see beside the diver —
+     including the pair seeded under the boat. Reach past the flight zone,
+     and let the Butterfly Net stretch it further. */
+  const reachLimit = 250 + levelOf('net') * 45;
   let bestIndex = -1;
-  let bestDist = 86;
+  let bestDist = 96;
   dive.friends.forEach((friend, index) => {
     const distance = Math.hypot(friend.x - point.x, friend.y - point.y);
     const reach = Math.hypot(friend.x - dive.diver.x, friend.y - dive.diver.y);
-    if (distance < bestDist && reach < 150) {
+    if (distance < bestDist && reach < reachLimit) {
       bestDist = distance;
       bestIndex = index;
     }
