@@ -228,6 +228,15 @@ export const games = [
   },
 
   {
+    id: 'ashveil',
+    category: 'adventure',
+    title: 'Ashveil',
+    description:
+      'A hand-drawn gothic action RPG in the shadow of the Ninth Watch. Choose an Emberknight, Bonecaller or Gloomrunner, cross the ash-fall moor, and descend through the Ossuary to silence the thing that has been singing since the last bell. Click to move, click to kill, and take what the dead were keeping.',
+    image: './public/screenshots/ashveil.jpg',
+    path: './src/games/ashveil/index.html',
+  },
+  {
     id: 'deep-diver',
     category: 'adventure',
     title: 'Deep Diver Aquarium',
