@@ -3,9 +3,9 @@
  * resolution, progression, zone travel, vendors, quest and save data.
  */
 
-import { TILE, T, ZONE_DEFS, generateZone, markSeen, tileAt, pixelToTile, isWalkable, findPath } from './world.js';
-import { CLASSES, CLASS_BY_ID } from './skills.js';
-import { createItem, aggregateStats, itemStats, makeShopStock, sellValue, RARITY, BASES } from './items.js';
+import { TILE, T, ZONE_DEFS, generateZone, markSeen, tileAt, pixelToTile, isWalkable, findPath } from './world.js?v=13decac731';
+import { CLASSES, CLASS_BY_ID } from './skills.js?v=207db0422c';
+import { createItem, aggregateStats, itemStats, makeShopStock, sellValue, RARITY, BASES } from './items.js?v=79f459c2da';
 import {
   createPlayer,
   createMonster,
@@ -23,12 +23,12 @@ import {
   pickupLoot,
   usePotion,
   freeSpotNear,
-} from './entities.js';
-import { renderGame, renderTerrain, drawMinimap } from './render.js';
-import { UI } from './ui.js';
-import { audio } from './audio.js';
-import { clamp, dist, RNG, angleTo } from './util.js';
-import { frameView, sameView } from './layout.js';
+} from './entities.js?v=7904d41609';
+import { renderGame, renderTerrain, drawMinimap } from './render.js?v=de0b94dc81';
+import { UI } from './ui.js?v=4a62cb3408';
+import { audio } from './audio.js?v=256c47d420';
+import { clamp, dist, RNG, angleTo } from './util.js?v=2f0a4b2956';
+import { frameView, sameView } from './layout.js?v=b6a99fa5cc';
 
 const SAVE_KEY = 'ashveil.save.v2';
 const INVENTORY_SIZE = 40;

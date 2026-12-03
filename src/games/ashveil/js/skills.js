@@ -3,9 +3,9 @@
  * instance (see game.js) and the world-space aim point.
  */
 
-import { audio } from './audio.js';
-import { TILE } from './world.js';
-import { clamp } from './util.js';
+import { audio } from './audio.js?v=256c47d420';
+import { TILE } from './world.js?v=13decac731';
+import { clamp } from './util.js?v=2f0a4b2956';
 
 const ICON = {
   charge: '<path d="M4 18c4-1 6-3 8-6l4-4"/><path d="m16 4 4-1-1 4"/><path d="M3 21c5 0 7-2 10-6"/>',
