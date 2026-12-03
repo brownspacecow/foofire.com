@@ -78,6 +78,18 @@ const FIND_ROWS = [
   ['soggy-newspaper', 'Soggy Newspaper', '📰', 'trash', 'trash', 2, 4, 'The headline still says SUNNY.'],
   ['straw-cup', 'Cup With Straw', '🥤', 'trash', 'trash', 2, 5, 'The straw is the only bit a fish can use.'],
   ['single-sandal', 'Single Sandal', '🩴', 'trash', 'trash', 3, 6, 'Somebody hopped home barefoot.'],
+  ['tangled-net', 'Tangled Net', '🕸️', 'trash', 'trash', 2, 5, 'Somebody’s fishing trip ended badly.'],
+  ['soggy-cardboard', 'Soggy Cardboard', '🗃️', 'trash', 'trash', 2, 4, 'It used to be a box. Now it is a suggestion of a box.'],
+  ['empty-jar', 'Empty Jar', '🫙', 'trash', 'trash', 2, 5, 'The label says PICKLES. It is the only clue.'],
+  ['plastic-fork', 'Plastic Fork', '🍴', 'trash', 'trash', 2, 4, 'One prong bent. It still works.'],
+  ['trolley-wheel', 'Trolley Wheel', '🛒', 'trash', 'trash', 3, 6, 'The trolley is somewhere. The wheel is here.'],
+  ['bottle-cap', 'Bottle Cap', '🔘', 'trash', 'trash', 2, 4, 'It came off a beer nobody remembers.'],
+  ['rubber-duck', 'Rubber Duck', '🦆', 'trash', 'trash', 3, 7, 'It has seen things. It is still smiling.'],
+  ['sunken-teapot', 'Sunken Teapot', '🫖', 'trash', 'trash', 3, 7, 'It pours seawater now. Very slowly.'],
+  ['ballet-shoe', 'Ballet Shoe', '🩰', 'trash', 'trash', 3, 6, 'Somebody left mid-swim.'],
+  ['chip-packet', 'Chip Packet', '🍟', 'trash', 'trash', 2, 4, 'The chips are long gone. The packet remains.'],
+  ['flat-battery', 'Flat Battery', '🔋', 'trash', 'trash', 2, 4, 'It has been at zero since the nineties.'],
+  ['lost-fishing-line', 'Lost Fishing Line', '🎣', 'trash', 'trash', 3, 6, 'Somebody’s line. Nobody’s fish.'],
 
   // ------------------------------------------------------ common treasure
   ['sea-glass', 'Sea Glass', '💠', 'treasure', 'common', 8, 14, 'The ocean sanded it round and blue.'],
@@ -86,6 +98,18 @@ const FIND_ROWS = [
   ['brass-key', 'Brass Key', '🔑', 'treasure', 'common', 10, 18, 'Nobody knows what it opens. Still nice.'],
   ['spiral-shell', 'Spiral Shell', '🐚', 'treasure', 'common', 8, 15, 'Hold it to your ear and the sea is in there.'],
   ['message-bottle', 'Message Bottle', '🍾', 'treasure', 'common', 12, 20, 'The note just says “hi :)” in very good handwriting.'],
+  ['smooth-pebble', 'Smooth Pebble', '🪨', 'treasure', 'common', 6, 12, 'The sea spent forty years on it and it shows.'],
+  ['sinker-weight', 'Sinker Weight', '⚖️', 'treasure', 'common', 8, 15, 'It held a fishing line. Now it holds a spot in the bag.'],
+  ['eight-ball', 'Lost Eight Ball', '🎱', 'treasure', 'common', 9, 16, 'The sea rolled it. It came up wet.'],
+  ['brass-hook', 'Brass Hook', '🪝', 'treasure', 'common', 10, 18, 'It caught a boot once and never recovered.'],
+  ['little-bell', 'Little Bell', '🔔', 'treasure', 'common', 12, 20, 'It rings a note and the whole reef goes quiet.'],
+  ['magnifier', 'Skipper’s Magnifier', '🔎', 'treasure', 'common', 9, 16, 'It shows exactly how small everything is down here.'],
+  ['lost-dice', 'Lost Dice', '🎲', 'treasure', 'common', 8, 15, 'Somebody was playing for keeps and lost.'],
+  ['white-bishop', 'White Bishop', '♟️', 'treasure', 'common', 10, 18, 'It fell off a table on a boat. A very long game.'],
+  ['wet-harmonica', 'Wet Harmonica', '🎵', 'treasure', 'common', 11, 19, 'It plays one note, and only one note.'],
+  ['skipper-goggles', 'Skipper’s Goggles', '🥽', 'treasure', 'common', 10, 18, 'The strap snapped. The skipper did not notice.'],
+  ['lost-comb', 'Lost Comb', '🪮', 'treasure', 'common', 6, 12, 'Somebody’s holiday hair is ruined.'],
+  ['key-on-string', 'Key on a String', '🗝️', 'treasure', 'common', 12, 20, 'Still on its string. Still opening nothing.'],
 
   // ---------------------------------------------------- uncommon treasure
   ['gold-ring', 'Gold Ring', '💍', 'treasure', 'uncommon', 35, 75, 'Somebody is going to be very happy about this.'],
@@ -94,6 +118,18 @@ const FIND_ROWS = [
   ['little-idol', 'Little Idol', '🗿', 'treasure', 'uncommon', 44, 94, 'It hums quietly when you pick it up.'],
   ['fish-fossil', 'Fish Fossil', '🦴', 'treasure', 'uncommon', 40, 85, 'This fish was having a much worse day than you.'],
   ['music-box', 'Sunken Music Box', '🎶', 'treasure', 'uncommon', 56, 125, 'It still plays three notes of something lovely.'],
+  ['sunken-pen', 'Sunken Fountain Pen', '🖊️', 'treasure', 'uncommon', 40, 90, 'It still has ink. It has a lot of water too.'],
+  ['waterlogged-camera', 'Waterlogged Camera', '📷', 'treasure', 'uncommon', 45, 100, 'Forty photos of the sea. None of the seal.'],
+  ['sunken-record', 'Sunken Record', '💿', 'treasure', 'uncommon', 40, 95, 'It still plays. It skips at the good part.'],
+  ['silver-medal', 'Second-Place Medal', '🥈', 'treasure', 'uncommon', 48, 105, 'Somebody was very nearly excellent.'],
+  ['theatre-mask', 'Old Theatre Mask', '🎭', 'treasure', 'uncommon', 55, 120, 'That was a very dramatic sinking.'],
+  ['brass-telescope', 'Brass Telescope', '🔭', 'treasure', 'uncommon', 52, 115, 'The reef was beautiful from up there.'],
+  ['skipper-whistle', 'Skipper’s Whistle', '📯', 'treasure', 'uncommon', 45, 100, 'The skipper blew it once. Then he went quiet.'],
+  ['sunken-teacup', 'Sunken Teacup', '☕', 'treasure', 'uncommon', 38, 90, 'It still has tea in it. It should not.'],
+  ['galley-lantern', 'Galley Lantern', '🏮', 'treasure', 'uncommon', 50, 110, 'It still burns when it is held up. Do not ask how.'],
+  ['bosuns-charm', 'Bosun’s Charm', '🧿', 'treasure', 'uncommon', 42, 95, 'It keeps the sea off the boat. On the boat it works.'],
+  ['sheet-music', 'Sodden Sheet Music', '🎼', 'treasure', 'uncommon', 35, 85, 'The pages are all a bit blurred now. The tune is not.'],
+  ['lost-suitcase', 'Lost Suitcase', '🧳', 'treasure', 'uncommon', 60, 130, 'It has a sandal inside and nothing else.'],
 
   // -------------------------------------------------------- rare treasure
   ['diamond-ring', 'Diamond Ring', '💎', 'treasure', 'rare', 150, 330, 'It sparkles even in the deep, where there is no light.'],
@@ -102,6 +138,20 @@ const FIND_ROWS = [
   ['deep-sapphire', 'Deep Sapphire', '🔷', 'treasure', 'rare', 160, 350, 'It is the exact colour of the water down here.'],
   ['captains-compass', 'Captain’s Compass', '🧭', 'treasure', 'rare', 170, 400, 'It points straight down. Not useful. Very pretty.'],
   ['treasure-map', 'Waterlogged Map', '🗺️', 'treasure', 'rare', 140, 300, 'X marks the spot. The spot is now underwater.'],
+  ['sunken-clock', 'Sunken Grandfather Clock', '🕰️', 'treasure', 'rare', 190, 400, 'It is still keeping perfect time.'],
+  ['bronze-lion', 'Little Bronze Lion', '🦁', 'treasure', 'rare', 180, 380, 'It was somebody’s very serious ornament.'],
+  ['little-dresser', 'Sunken Chest of Drawers', '🗄️', 'treasure', 'rare', 160, 350, 'Every drawer is full of sand and one sock.'],
+  ['waterlogged-violin', 'Waterlogged Violin', '🎻', 'treasure', 'rare', 195, 400, 'It plays a deep, slow note. By accident.'],
+  ['cut-ruby', 'Cut Ruby', '♦️', 'treasure', 'rare', 185, 395, 'The sea cut it. Very tidily, in fact.'],
+  ['sunken-opal', 'White Opal', '🪩', 'treasure', 'rare', 180, 390, 'It changes colour when you tilt it.'],
+  ['gold-rosette', 'Gold Rosette', '🏵️', 'treasure', 'rare', 170, 360, 'Somebody won a prize with this on.'],
+  ['framed-painting', 'Framed Painting', '🖼️', 'treasure', 'rare', 160, 350, 'The sea got into the frame. It improved it.'],
+  ['antique-scroll', 'Antique Scroll', '📜', 'treasure', 'rare', 150, 330, 'It is a treasure map of a treasure map.'],
+  ['sunken-model-ship', 'Model Ship in a Bottle', '⛵', 'treasure', 'rare', 175, 380, 'The bottle is full of seawater now, so the ship can sail.'],
+  ['silver-coupe', 'Silver Coupe', '🥂', 'treasure', 'rare', 165, 355, 'It still has a toast in it. The toast is seawater.'],
+  ['gold-doubloon', 'Gold Doubloon', '🟡', 'treasure', 'rare', 175, 360, 'A big yellow coin for a big yellow price.'],
+  ['ballroom-chandelier', 'Ballroom Chandelier', '🕯️', 'treasure', 'rare', 150, 330, 'It lit a very small cabin. It is somehow still on.'],
+  ['steamship-whistle', 'Steamship Whistle', '📢', 'treasure', 'rare', 155, 340, 'It sounded at the dock. The dock is forty metres down.'],
 
   // --------------------------------------------------- legendary treasure
   ['heart-of-the-ocean', 'Heart of the Ocean', '💗', 'treasure', 'legendary', 700, 1800, 'The big blue stone from the very last scene.'],
@@ -109,6 +159,16 @@ const FIND_ROWS = [
   ['golden-anchor', 'Golden Anchor', '⚓', 'treasure', 'legendary', 800, 2000, 'It held a ship. Now it holds a place in the case.'],
   ['old-phone', 'Phone From 2009', '📱', 'treasure', 'legendary', 500, 1200, 'Still at 41%. Somebody is still texting it.'],
   ['time-capsule', 'Time Capsule', '📦', 'treasure', 'legendary', 560, 1400, 'Sealed until 2098. Sorry, opening it anyway.'],
+  ['golden-throne', 'Golden Throne', '🪑', 'treasure', 'legendary', 850, 2000, 'Somebody sat on it and then the sea came in.'],
+  ['kings-sword', 'King’s Sword', '⚔️', 'treasure', 'legendary', 700, 1600, 'It is still sharp. Do not test that.'],
+  ['cursed-skull', 'Cursed Skull', '💀', 'treasure', 'legendary', 780, 1750, 'It came with a warning. The warning has rubbed off.'],
+  ['sunken-car', 'Sunken Car', '🚗', 'treasure', 'legendary', 600, 1500, 'The keys are still in it. It is still running.'],
+  ['old-diving-helmet', 'Old Diving Helmet', '⛑️', 'treasure', 'legendary', 500, 1200, 'Somebody came down here properly.'],
+  ['golden-tooth', 'Golden Tooth', '🦷', 'treasure', 'legendary', 480, 1150, 'The sea took the rest of him, very politely.'],
+  ['pirate-flag', 'Pirate Flag', '🏴‍☠️', 'treasure', 'legendary', 560, 1300, 'It still flies. It is very wet.'],
+  ['jewel-lotus', 'Jewel Lotus', '🪷', 'treasure', 'legendary', 620, 1400, 'It opens once a century, right on cue.'],
+  ['sunken-meteorite', 'Sunken Meteorite', '☄️', 'treasure', 'legendary', 750, 1700, 'It came a very long way to be here.'],
+  ['top-hat', 'Lost Top Hat', '🎩', 'treasure', 'legendary', 640, 1400, 'It held a very rich head. Probably a famous one.'],
 
   // ---------------------------------------------------------- the coral
   ['sea-fan', 'Sea Fan', '🌿', 'coral', 'common', 6, 14, 'It waves in the current like it is saying hello.'],
@@ -119,6 +179,25 @@ const FIND_ROWS = [
   ['glow-coral', 'Glow Coral', '🪸', 'coral', 'uncommon', 40, 90, 'It glows a little at night, all by itself.'],
   ['star-coral', 'Star Coral', '⭐', 'coral', 'rare', 90, 200, 'Every arm has a tiny arm of its own.'],
   ['bubble-coral', 'Bubble Coral', '🫧', 'coral', 'rare', 80, 180, 'It is full of bubbles and it is not sorry.'],
+
+  ['lettuce-coral', 'Lettuce Coral', '🥬', 'coral', 'common', 6, 13, 'It looks like lunch. It is not lunch.'],
+  ['finger-coral', 'Finger Coral', '🤙', 'coral', 'common', 5, 12, 'It is a small waving pink hand.'],
+  ['club-coral', 'Club Coral', '🏏', 'coral', 'common', 6, 14, 'It is entirely made of small clubs.'],
+  ['trumpet-coral', 'Trumpet Coral', '🎺', 'coral', 'common', 7, 14, 'It is very loud for something so quiet.'],
+  ['lemon-coral', 'Lemon Coral', '🍋', 'coral', 'common', 5, 12, 'Yellow enough to squint at.'],
+  ['daisy-coral', 'Daisy Coral', '🌼', 'coral', 'common', 6, 13, 'The flowers that are actually animals.'],
+
+  ['mushroom-coral', 'Mushroom Coral', '🍄', 'coral', 'uncommon', 30, 70, 'It looks like a mushroom. It is a coral. It is confused.'],
+  ['hammer-coral', 'Hammer Coral', '🔨', 'coral', 'uncommon', 32, 72, 'It built nothing. It is only shaped like a hammer.'],
+  ['torch-coral', 'Torch Coral', '🔦', 'coral', 'uncommon', 35, 80, 'It lights the way for exactly nobody.'],
+  ['candy-coral', 'Candy Coral', '🍬', 'coral', 'uncommon', 33, 75, 'Do not lick it. It regenerates anyway.'],
+  ['fire-coral', 'Fire Coral', '🔥', 'coral', 'uncommon', 40, 90, 'Do not touch it. Obviously.'],
+  ['elk-horn-coral', 'Elk Horn Coral', '🦌', 'coral', 'uncommon', 36, 82, 'It grew horns. It is not sorry.'],
+
+  ['acropora-coral', 'Acropora Coral', '🌸', 'coral', 'rare', 90, 200, 'It flowers once a year, underwater.'],
+  ['chalice-coral', 'Chalice Coral', '🏺', 'coral', 'rare', 94, 200, 'It holds a very small amount of sea.'],
+  ['elegance-coral', 'Elegance Coral', '💃', 'coral', 'rare', 85, 190, 'It sways like nobody is watching.'],
+  ['dragon-coral', 'Dragon Coral', '🐲', 'coral', 'rare', 100, 200, 'It is a very small dragon. It lives in a vase.'],
 ];
 
 export const FINDS = FIND_ROWS.map(([id, name, emoji, kind, rarity, min, max, blurb]) => {
@@ -173,6 +252,35 @@ const CREATURE_ROWS = [
   ['leafy-seadragon', 'Leafy Sea Dragon', '🐉', 'legendary', 400, 850, 'Looks like seaweed, swims like a small dragon.'],
   ['axolotl', 'Axolotl', '🦎', 'legendary', 380, 820, 'Smiles at everyone. It never stops smiling.'],
   ['giant-clam', 'Giant Clam', '🦪', 'legendary', 420, 880, 'Opens up once a day just to say hello.'],
+
+  // A few more friends for the tanks.
+  ['rockpool-frog', 'Rockpool Frog', '🐸', 'common', 10, 22, 'It walks on its fins when the water gets boring.'],
+  ['sea-cucumber', 'Sea Cucumber', '🥒', 'common', 8, 18, 'It breathes through its bottom and is fine with it.'],
+  ['hermit-crab', 'Hermit Crab', '🐚', 'common', 12, 26, 'A borrowed house and no plans to move out.'],
+  ['bay-prawn', 'Bay Prawn', '🍤', 'common', 10, 22, 'It is mostly a very small dragon.'],
+  ['brittle-star', 'Brittle Star', '🌟', 'common', 12, 24, 'A starfish that waves its arms about.'],
+  ['sand-hopper', 'Sand Hopper', '🦗', 'common', 8, 18, 'It jumps when the wave pulls back. Very small, very fast.'],
+
+  ['moray-eel', 'Moray Eel', '🐍', 'uncommon', 50, 100, 'It is a long argument with a face.'],
+  ['butterflyfish', 'Butterflyfish', '🦋', 'uncommon', 45, 90, 'It does not fly. It wishes it could.'],
+  ['angelfish', 'Angelfish', '👼', 'uncommon', 50, 100, 'It glides about like it owns the tank.'],
+  ['parrotfish', 'Parrotfish', '🦜', 'uncommon', 55, 105, 'It eats the coral and poops out the beach.'],
+  ['triggerfish', 'Triggerfish', '🤡', 'uncommon', 55, 105, 'It has a face on its side and a temper.'],
+  ['seahorse', 'Seahorse', '🐴', 'uncommon', 55, 105, 'It is a fish that decided to be a horse instead.'],
+
+  ['reef-shark', 'Reef Shark', '🦈', 'rare', 220, 320, 'It is just passing through. Probably.'],
+  ['little-penguin', 'Little Penguin', '🐧', 'rare', 160, 300, 'It swims better than it walks and it knows it.'],
+  ['eagle-ray', 'Eagle Ray', '🦅', 'rare', 150, 300, 'It flies through the water. It has the wings for it.'],
+  ['ocean-sunfish', 'Ocean Sunfish', '🌞', 'rare', 180, 310, 'It is a very large, very confused pancake.'],
+  ['manta-ray', 'Manta Ray', '🪁', 'rare', 200, 320, 'It flies through the water and never touches the bottom.'],
+  ['wobbegong', 'Wobbegong', '🧶', 'rare', 160, 300, 'It is a shark that pretends to be a carpet. It is a carpet.'],
+
+  ['alligator-gar', 'Alligator Gar', '🐊', 'legendary', 520, 1000, 'It is a fish that looks like it is not.'],
+  ['whale-shark', 'Whale Shark', '🐋', 'legendary', 700, 1000, 'It is a shark that decided to be a whale about it.'],
+  ['giant-squid', 'Giant Squid', '🦑', 'legendary', 480, 900, 'It has an eye the size of a dinner plate.'],
+  ['blue-ringed-octopus', 'Blue-Ringed Octopus', '🐙', 'legendary', 450, 850, 'Very pretty. Very much do not touch.'],
+  ['coelacanth', 'Coelacanth', '🐟', 'legendary', 500, 950, 'It was extinct for a while. It got better.'],
+  ['narwhal', 'Narwhal', '🐳', 'legendary', 600, 1000, 'It is a whale with a hat that is also a tooth.'],
 ];
 
 /* The only salamander glyph is green, and an axolotl is not. */
