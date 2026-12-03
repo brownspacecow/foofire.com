@@ -365,6 +365,7 @@
         top: 0.6rem;
         right: 0.6rem;
         z-index: 2;
+        min-height: 44px;
         padding: 0.5rem 0.6rem;
         font-size: 0.5rem;
       }
@@ -2870,8 +2871,29 @@
       /* Short landscape: the status line and a three-storey coin block were
          eating two fifths of the screen before the basket even started. */
       @media (orientation: landscape) and (max-height: 500px) {
+        /* The status line is the only place a sale, a drift-in or the
+           out-of-air return is announced, so landscape keeps it — as a slim
+           strip instead of a second header. */
         body.dd-page .dd-shop > .dd-message.is-docked {
-          display: none;
+          padding: 0.22rem 0.6rem;
+          font-size: 0.68rem;
+          line-height: 1.25;
+        }
+
+        /* A floating tip over a 290px playfield sat on the diver and the
+           reef. On a short screen it hugs the bottom, under the action. */
+        body.dd-page .dd-message:not(.is-docked) {
+          bottom: 2.4rem;
+          max-width: min(94%, 35rem);
+          padding: 0.22rem 0.5rem;
+          font-size: 0.68rem;
+          line-height: 1.25;
+        }
+
+        /* The caption belongs under the boat, not across its hull. */
+        body.dd-page .dd-cutscene-caption {
+          top: auto;
+          bottom: 0.4rem;
         }
 
         body.dd-page .dd-shop .shop-topline {
