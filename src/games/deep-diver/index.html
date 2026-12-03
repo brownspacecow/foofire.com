@@ -879,6 +879,41 @@
         cursor: pointer;
       }
 
+      /* Selling a piece off the shelf is a one-way trip, so it asks first:
+         the case builds the visitor takings, and a mis-tap would empty it. */
+      .case-confirm {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 0.7rem;
+        padding: 0.55rem 0.6rem;
+        background: #241636;
+        border: 3px solid var(--accent-soft);
+      }
+
+      .case-confirm[hidden] {
+        display: none;
+      }
+
+      .case-confirm-text {
+        flex: 1 1 13rem;
+        margin: 0;
+        font-size: 0.72rem;
+        line-height: 1.4;
+      }
+
+      .case-confirm-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin-left: auto;
+      }
+
+      .case-confirm-actions button {
+        min-height: 48px;
+      }
+
       .case-picker {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -2806,6 +2841,28 @@
                 </p>
                 <div class="case-frame">
                   <div class="case-slots" id="case-slots"></div>
+                </div>
+                <div
+                  class="case-confirm"
+                  id="case-confirm"
+                  role="group"
+                  aria-label="Confirm selling a piece from the display case"
+                  hidden
+                >
+                  <p class="case-confirm-text" id="case-confirm-text"></p>
+                  <div class="case-confirm-actions">
+                    <button
+                      class="ghost-button"
+                      id="case-confirm-keep"
+                      type="button"
+                      aria-describedby="case-confirm-text"
+                    >
+                      Keep it
+                    </button>
+                    <button class="panel-button" id="case-confirm-sell" type="button">
+                      Sell it
+                    </button>
+                  </div>
                 </div>
                 <h3 class="pane-heading">Ready to show off</h3>
                 <div class="case-picker" id="case-picker"></div>

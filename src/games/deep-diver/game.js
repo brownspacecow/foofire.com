@@ -139,6 +139,12 @@ const addList = document.querySelector('#add-list');
 const caseSlots = document.querySelector('#case-slots');
 const casePicker = document.querySelector('#case-picker');
 const caseEmpty = document.querySelector('#case-empty');
+const caseConfirm = document.querySelector('#case-confirm');
+const caseConfirmText = document.querySelector('#case-confirm-text');
+const caseConfirmKeep = document.querySelector('#case-confirm-keep');
+const caseConfirmSell = document.querySelector('#case-confirm-sell');
+/* The shelf waiting on a yes; null when no question is open. */
+let pendingShelf = null;
 const caseHeading = document.querySelector('.shop-pane[data-pane="display"] .pane-heading');
 const upgradeList = document.querySelector('#upgrade-list');
 const dexCount = document.querySelector('#dex-count');
@@ -3146,6 +3152,9 @@ function renderAddBar() {
 
 function renderDisplay() {
   if (!caseSlots) return;
+  /* The shelf list is rebuilt here, so a question about an old slot would
+     point at the wrong piece: drop it instead. */
+  clearShelfConfirm();
   const capacity = displaySlots(levelOf('display'));
   caseSlots.replaceChildren();
 
@@ -3173,7 +3182,8 @@ function renderDisplay() {
       remove.type = 'button';
       remove.className = 'case-remove';
       remove.textContent = `Remove & sell ${entry.value}`;
-      remove.addEventListener('click', () => removeFromDisplay(slot));
+      remove.setAttribute('aria-label', `Sell the ${item.name} off the shelf for ${entry.value} coins`);
+      remove.addEventListener('click', () => askRemoveFromDisplay(slot));
 
       card.append(emoji, name, rarity, remove);
     } else {
@@ -3404,9 +3414,31 @@ function showOff(index) {
   saveSoon();
 }
 
+/* Selling off the shelf is permanent: the case by the door loses the piece,
+   so ask before it happens instead of undoing a mis-tap. */
+function askRemoveFromDisplay(slot) {
+  const entry = state.display[slot];
+  if (!entry || !caseConfirm) return;
+  const item = itemById(entry.id);
+  pendingShelf = slot;
+  setText(
+    caseConfirmText,
+    `Sell the ${item ? item.name : 'piece'} off the shelf for ${formatCoins(entry.value)} coins? The case by the door loses it.`
+  );
+  caseConfirm.hidden = false;
+  sound.ui();
+  caseConfirmKeep.focus();
+}
+
+function clearShelfConfirm() {
+  pendingShelf = null;
+  if (caseConfirm) caseConfirm.hidden = true;
+}
+
 function removeFromDisplay(slot) {
   const entry = state.display[slot];
   if (!entry) return;
+  clearShelfConfirm();
   const item = itemById(entry.id);
   state.display.splice(slot, 1);
   state.coins += entry.value;
@@ -3642,6 +3674,21 @@ shopTabs.forEach((button) => {
 });
 
 sellAllButton.addEventListener('click', sellAllHaul);
+
+caseConfirmKeep.addEventListener('click', () => {
+  sound.ui();
+  clearShelfConfirm();
+});
+caseConfirmSell.addEventListener('click', () => {
+  if (pendingShelf === null) return;
+  removeFromDisplay(pendingShelf);
+});
+caseConfirm.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  event.stopPropagation();
+  sound.ui();
+  clearShelfConfirm();
+});
 if (addClose) {
   addClose.addEventListener('click', () => {
     state.selectedTank = null;
