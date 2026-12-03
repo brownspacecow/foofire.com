@@ -271,7 +271,10 @@ export const UPGRADES = [
     max: 5,
     costs: [350, 900, 2000, 4200, 8000],
     blurb: 'Better odds of the good stuff, even in shallow water.',
-    effect: (level) => `Rarity luck ${level === 0 ? 'normal' : `+${level * 20}%`}`,
+    effect: (level) =>
+      level === 0
+        ? 'Rarity luck normal'
+        : `Rare +${rarityGain(level, RARITIES.rare.luckBoost)}% · legendary +${rarityGain(level, RARITIES.legendary.luckBoost)}%`,
   },
   {
     id: 'net',
@@ -365,3 +368,16 @@ export const catchRadius = (level) => 40 + level * 18;
 export const tankSlots = (level) => 4 + level * 3;
 export const tankCount = (level) => 1 + level;
 export const displaySlots = (level) => 1 + level;
+
+/* Luck leans the rarity rolls. Each level adds this much at every depth, and
+   the reef (where depth luck bottoms out) is the case the shop quotes. */
+export const LUCK_PER_LEVEL_FIND = 0.47;
+export const LUCK_PER_LEVEL_FRIEND = 0.36;
+export const REEF_DEPTH_LUCK = 0.55;
+
+/** How much one more luck level moves a rarity's odds at the reef. */
+export function rarityGain(level, luckBoost) {
+  const after = 1 + luckBoost * (LUCK_PER_LEVEL_FIND * level + REEF_DEPTH_LUCK);
+  const before = 1 + luckBoost * (LUCK_PER_LEVEL_FIND * (level - 1) + REEF_DEPTH_LUCK);
+  return Math.round((after / before - 1) * 100);
+}

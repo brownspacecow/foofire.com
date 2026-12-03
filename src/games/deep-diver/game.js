@@ -24,6 +24,8 @@ import {
   displaySlots,
   rollFind,
   rollCreature,
+  LUCK_PER_LEVEL_FIND,
+  LUCK_PER_LEVEL_FRIEND,
 } from './content.js';
 import { submitScore } from '../../utils/scores.js';
 import { readMuted, writeMuted } from '../../utils/audio-prefs.js';
@@ -1375,7 +1377,7 @@ function spawnFind() {
        dark below (past the air budget) held most of the 220. Rarity is still
        gated by depth below, so the good stuff still waits in the dark. */
     const y = 260 + Math.random() * (FLOOR_LIMIT - 70 - 260);
-    const luckBonus = levelOf('luck') * 0.28 + depthLuck(depthBonus(y));
+    const luckBonus = levelOf('luck') * LUCK_PER_LEVEL_FIND + depthLuck(depthBonus(y));
     let roll = rollFind(luckBonus);
     /* The really big finds only wait down in the dark, not in the shallows. */
     for (let reroll = 0; reroll < 3 && roll && roll.item.rarity === 'legendary' && y < 2400; reroll += 1) {
@@ -1396,7 +1398,7 @@ function spawnFind() {
 function spawnFriend() {
   for (let attempt = 0; attempt < 6; attempt += 1) {
     const y = rand(240, FLOOR_LIMIT - 70);
-    const luckBonus = levelOf('luck') * 0.2 + Math.pow(depthBonus(y), 1.3) * 2.6;
+    const luckBonus = levelOf('luck') * LUCK_PER_LEVEL_FRIEND + Math.pow(depthBonus(y), 1.3) * 2.6;
     const item = rollCreature(luckBonus);
     if (!item) continue;
     const speed = { common: 62, uncommon: 70, rare: 78, legendary: 86 }[item.rarity] || 62;
