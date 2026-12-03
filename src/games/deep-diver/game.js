@@ -1942,13 +1942,7 @@ function startDive() {
   resizeOcean();
   container.classList.add('playing');
   updateButtons();
-  /* On a desk the water starts below the page copy, so the deep half of it
-     sits under the window edge and a click meant for the water lands on the
-     page instead. Bring the game up when a dive starts; the phone layouts
-     already fill the screen and this is a no-op there. */
-  if (window.matchMedia('(min-width: 761px)').matches && hudEl) {
-    hudEl.scrollIntoView({ block: 'start' });
-  }
+  bringGameIntoView();
   /* In the water the message floats in the hint's corner, so the two overprint
      each other; the hint is back on the boat, where it is read. */
   if (hintEl) hintEl.hidden = true;
@@ -2709,6 +2703,15 @@ function setMessageAndRender(text) {
   renderAll();
 }
 
+/* On a desk the game starts below the page copy, so the deep half of the water
+   lands under the window edge and a click meant for the water hits the page
+   instead. Bring the game up whenever the player enters it; the phone layouts
+   already fill the screen, so this is a no-op there. */
+function bringGameIntoView() {
+  if (!hudEl || !window.matchMedia('(min-width: 761px)').matches) return;
+  hudEl.scrollIntoView({ block: 'start' });
+}
+
 function openShop(tab) {
   if (dive.active) return;
   shopView.hidden = false;
@@ -3461,6 +3464,7 @@ shopButton.addEventListener('click', () => {
     return;
   }
   openShop('counter');
+  bringGameIntoView();
 });
 
 diveButton.addEventListener('click', () => {
