@@ -282,10 +282,12 @@ export class UI {
 
     if (game.boss && !game.boss.dead) {
       this.el.bossBar.hidden = false;
+      this.el.hud.classList.add('has-boss');
       this.el.bossFill.style.width = `${clamp(game.boss.hp / game.boss.maxHp, 0, 1) * 100}%`;
       this.el.bossName.textContent = game.boss.name;
     } else {
       this.el.bossBar.hidden = true;
+      this.el.hud.classList.remove('has-boss');
     }
 
     const target = game.monsters.find((m) => m.id === game.player.targetId && !m.dead);
@@ -361,12 +363,14 @@ export class UI {
 
   showBoss(boss) {
     this.el.bossBar.hidden = false;
+    this.el.hud.classList.add('has-boss');
     this.el.bossName.textContent = boss.name;
     this.el.bossFill.style.width = '100%';
   }
 
   hideBoss() {
     this.el.bossBar.hidden = true;
+    this.el.hud.classList.remove('has-boss');
   }
 
   fade(on) {
