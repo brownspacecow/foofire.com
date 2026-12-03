@@ -1330,6 +1330,10 @@
         text-align: left;
       }
 
+      .stat-cell.wide {
+        grid-column: 1 / -1;
+      }
+
       .stat-cell span {
         display: block;
         color: #3f7791;
@@ -1349,7 +1353,8 @@
         line-height: 1.6;
       }
 
-      #start-button {
+      #start-button,
+      #finale-reset {
         margin-top: 0.65rem;
         padding: 0.8rem 1.05rem;
         border: 3px solid var(--ink);
@@ -1364,15 +1369,80 @@
         box-shadow: 4px 4px 0 var(--ink);
       }
 
-      #start-button:hover {
+      #start-button:hover,
+      #finale-reset:hover {
         background: #ffe95c;
         transform: translate(-1px, -1px);
         box-shadow: 5px 5px 0 var(--ink);
       }
 
-      #start-button:active {
+      #start-button:active,
+      #finale-reset:active {
         transform: translate(3px, 3px);
         box-shadow: 1px 1px 0 var(--ink);
+      }
+
+      /* ------------------------------------------------- the end of the game
+         The Kraken cuts one scene, and then this card offers a fresh tank of
+         water. It is the start card's little brother: the same paper, the same
+         ink, and a brass plate that keeps the count of finished aquariums. */
+      .finale-wins {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+        margin: 0.75rem 0 0 !important;
+        padding: 0.5rem 0.7rem;
+        background: #fbfeff;
+        border: 3px solid #a4cfe2;
+        box-shadow: 3px 3px 0 #a4cfe2;
+      }
+
+      .finale-wins span {
+        color: #3f7791;
+        font-family: var(--font-pixel);
+        font-size: 0.4rem;
+        line-height: 1.8;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      .finale-wins strong {
+        color: #0f4c6e;
+        font-family: var(--font-pixel);
+        font-size: 1.1rem;
+        font-weight: 400;
+        line-height: 1.4;
+      }
+
+      .finale-note {
+        margin: 0.55rem 0 0 !important;
+        color: #4e7d95 !important;
+        font-size: 0.76rem !important;
+      }
+
+      .finale-actions {
+        display: grid;
+        gap: 0.5rem;
+        margin-top: 0.85rem;
+      }
+
+      #finale-keep {
+        min-height: 44px;
+        padding: 0.7rem 0.9rem;
+        border: 3px solid #a4cfe2;
+        background: #e6f4fb;
+        color: #16435c;
+        font-family: var(--font-pixel);
+        font-size: 0.5rem;
+        line-height: 1.7;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+
+      #finale-keep:hover {
+        background: #d3ecf8;
       }
 
       .overlay-fine {
@@ -1602,6 +1672,41 @@
           margin-top: 0.5rem;
         }
 
+        /* The ending card on a phone: the prose scrolls inside the card and
+           the two buttons stay pinned whole, because a 320px-tall game box
+           is not tall enough for the long version of the ending. */
+        #finale .dd-card {
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+        }
+
+        #finale .dd-card .card-kicker,
+        #finale .dd-card .finale-note {
+          display: none;
+        }
+
+        #finale .dd-card #finale-text {
+          flex: 1 1 auto;
+          min-height: 0;
+          overflow-y: auto;
+        }
+
+        #finale .dd-card .finale-wins,
+        #finale .dd-card .finale-actions {
+          flex: 0 0 auto;
+        }
+
+        #finale .dd-card .finale-actions {
+          margin-top: 0.55rem;
+        }
+
+        #finale-reset,
+        #finale-keep {
+          width: 100%;
+          margin-top: 0;
+        }
+
         #start-button {
           width: 100%;
           margin-top: 0.4rem;
@@ -1683,6 +1788,14 @@
         .dd-stats {
           display: none;
         }
+
+        /* A short phone has no room for the ending's prose and the plate
+           together: the title, the count and the two buttons are the part
+           that matters, so the paragraph steps out with the kicker. */
+        #finale .dd-card #finale-text {
+          display: none;
+        }
+
 
         .rules {
           gap: 0.26rem;
@@ -1962,6 +2075,30 @@
           width: 100%;
           min-height: 46px;
           margin-top: 0.2rem;
+        }
+
+        /* The ending card has the same fold: the plate and the fine print
+           step in tight, and both buttons sit whole, so a 390px-tall screen
+           never slices the one that keeps the aquarium. */
+        body.dd-page .dd-card .finale-wins {
+          margin-top: 0.35rem;
+          padding: 0.3rem 0.6rem;
+        }
+
+        body.dd-page .dd-card .finale-note {
+          display: none;
+        }
+
+        body.dd-page .dd-card .finale-actions {
+          gap: 0.35rem;
+          margin-top: 0.45rem;
+        }
+
+        body.dd-page .dd-card #finale-reset,
+        body.dd-page .dd-card #finale-keep {
+          width: 100%;
+          min-height: 46px;
+          margin-top: 0;
         }
       }
 
@@ -3461,6 +3598,7 @@
                 <li><span aria-hidden="true">🐠</span><span>Sea friends and coral go into the tanks. They do not like being looked at.</span></li>
                 <li><span aria-hidden="true">🏆</span><span>The rare finds go in the glass case by the door.</span></li>
                 <li><span aria-hidden="true">🎟️</span><span>Visitors pay at the door, all day, even while you are under.</span></li>
+                <li><span aria-hidden="true">🦑</span><span>One thing down there is enormous, faster than you, and worth the whole tank.</span></li>
               </ul>
               <p class="controls-line">
                 Swim with <kbd>WASD</kbd> / <kbd>arrows</kbd>, or drag on the water.
@@ -3469,6 +3607,28 @@
               <button id="start-button" type="button">Dive in</button>
               <div class="dd-stats" id="overlay-stats"></div>
               <p class="overlay-fine">No downloads. No accounts. Bring your own luck.</p>
+            </div>
+          </div>
+
+          <div class="dd-overlay dd-finale" id="finale" hidden aria-hidden="true">
+            <div class="dd-card">
+              <p class="card-kicker">The reef, finished</p>
+              <h2 id="finale-title">You brought up the Kraken</h2>
+              <p id="finale-text">
+                Every sea friend in the ocean is in the tanks, and the Kraken is in the glass case by
+                the door. The pier is still closed. The aquarium is not.
+              </p>
+              <p class="finale-wins">
+                <span>Games finished</span>
+                <strong id="finale-wins">1</strong>
+              </p>
+              <p class="finale-note">
+                The brass plate by the door keeps the count, even through a new aquarium.
+              </p>
+              <div class="finale-actions">
+                <button id="finale-reset" type="button">Start a new aquarium</button>
+                <button id="finale-keep" type="button">Keep this one</button>
+              </div>
             </div>
           </div>
         </div>

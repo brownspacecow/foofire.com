@@ -10,6 +10,9 @@ import {
   STARTER_TANK,
   FINDS,
   CREATURES,
+  SEA_FRIENDS,
+  KRAKEN,
+  KRAKEN_ID,
   itemById,
   TOTAL_DISCOVERIES,
   UPGRADES,
@@ -94,6 +97,11 @@ const cutsceneCanvas = document.querySelector('#cutscene-canvas');
 const cutsceneCtx = cutsceneCanvas ? cutsceneCanvas.getContext('2d') : null;
 const cutsceneCaption = document.querySelector('#cutscene-caption');
 const cutsceneSkip = document.querySelector('#cutscene-skip');
+const finale = document.querySelector('#finale');
+const finaleWins = document.querySelector('#finale-wins');
+const finaleText = document.querySelector('#finale-text');
+const finaleReset = document.querySelector('#finale-reset');
+const finaleKeep = document.querySelector('#finale-keep');
 
 function dockMessage() {
   const shopOpen = Boolean(shopView && !shopView.hidden);
@@ -167,6 +175,22 @@ const dexGrid = document.querySelector('#dex-grid');
 const SAVE_KEY = 'deepDiverAquarium.v1';
 const BANNER_MS = 2000;
 const GRAB_COOLDOWN = 0.7;
+
+/* The Kraken is the one creature in the ocean that is not rolled for: it is
+   placed deep, once in a while, and it will not be held by anything less
+   than the last Flippers and a full Air Tank. */
+/* It has a lair, not the whole water column: its ceiling is the deep
+   twilight and its floor is above the trench, so a chase can corner it
+   instead of being dragged into the pressure that drinks a tank. */
+const KRAKEN_TOP = 1400;
+const KRAKEN_FLOOR = 2950;
+const KRAKEN_SPAWN_TOP = 1900;
+const KRAKEN_SPAWN_BOTTOM = 2700;
+const KRAKEN_CHANCE = 0.34;
+const KRAKEN_CRUISE = 300;
+const KRAKEN_DASH = 356;
+const KRAKEN_NET = 46;
+const KRAKEN_CUTSCENE_SECONDS = 6.4;
 
 /* The reef drops away for a very long way: the first light only reaches the top. */
 const WORLD = { w: 2200, h: 4200 };
@@ -978,6 +1002,16 @@ const sound = (() => {
       tone(34, 2.6, { type: 'sine', gain: 0.035, slide: 26 });
       noise(1.8, { gain: 0.012, freq: 240, sweep: 120 });
     },
+    /* The end of the game: a deep, slow thing under the boat, then two clear
+       notes on top of it so a phone speaker carries the moment. */
+    kraken: () => {
+      duckMusic(0.6, 0.5);
+      tone(38, 2.6, { type: 'sine', gain: 0.075, slide: 26 });
+      tone(57, 1.9, { type: 'triangle', gain: 0.03, delay: 0.1, slide: 38 });
+      noise(2.2, { gain: 0.02, freq: 120, sweep: 60 });
+      tone(760, 0.5, { type: 'triangle', gain: 0.045, delay: 0.5, slide: 1180 });
+      tone(1140, 0.8, { type: 'sine', gain: 0.03, delay: 0.9, slide: 1520 });
+    },
     ui: () => {
       tone(240, 0.045, { type: 'square', gain: 0.016, slide: 200 });
     },
@@ -1066,6 +1100,11 @@ const state = {
   stats: { dives: 0, finds: 0, bestFind: 0, earned: 0, caught: 0, trash: 0 },
   goals: [],
   goalsDone: 0,
+  /* Games finished, and whether the ending has already been watched: the
+     counter is the one thing a reset keeps. */
+  wins: 0,
+  finished: false,
+  celebrated: false,
   perSecond: 0,
   storageAvailable: true,
 };
@@ -1077,6 +1116,7 @@ const dive = {
   bag: 0,
   items: [],
   friends: [],
+  kraken: null,
   bubbles: [],
   pops: [],
   diver: { x: WORLD.w / 2, y: 200, vx: 0, vy: 0, angle: Math.PI / 2, facing: 1 },
@@ -1163,7 +1203,9 @@ function checkGoals() {
       n: nextN,
       reward: Math.round(goal.reward * 1.25),
     };
-    setMessage(`Dive log: ${track.label} done. +${goal.reward} coins.`);
+    if (performance.now() >= messageHoldUntil) {
+      setMessage(`Dive log: ${track.label} done. +${goal.reward} coins.`);
+    }
     sound.buy();
     changed = true;
   });
@@ -1243,6 +1285,9 @@ function saveNow() {
         discovered: [...state.discovered],
         goals: state.goals,
         goalsDone: state.goalsDone,
+        wins: state.wins,
+        finished: state.finished,
+        celebrated: state.celebrated,
         started: state.started,
         diving: dive.active,
         stats: {
@@ -1394,6 +1439,10 @@ function loadGame() {
     }
     if (Number.isFinite(Number(data.goalsDone))) state.goalsDone = clamp(Math.round(Number(data.goalsDone)), 0, 99_999);
 
+    if (Number.isFinite(Number(data.wins))) state.wins = clamp(Math.round(Number(data.wins)), 0, 99_999);
+    if (data.finished === true) state.finished = true;
+    if (data.celebrated === true) state.celebrated = true;
+
     if (data.stats && typeof data.stats === 'object') {
       const clean = (value, max) =>
         Number.isFinite(Number(value)) ? clamp(Math.round(Number(value)), 0, max) : 0;
@@ -1493,6 +1542,17 @@ const saleValue = (item) => {
 // -------------------------------------------------------------- messages
 function setMessage(text) {
   setText(messageEl, text);
+}
+
+/* The line a player must read — the Kraken is in the case, the ledger is
+   still short, surface now — can land in the same breath as a rung of the
+   dive log, whose reward message took the line and left the count unsaid.
+   A held message keeps the rail for a moment; the rungs step around it. */
+let messageHoldUntil = 0;
+
+function holdMessage(text, seconds = 3.5) {
+  messageHoldUntil = performance.now() + seconds * 1000;
+  setMessage(text);
 }
 
 function warnOnce(text, now) {
@@ -1654,6 +1714,7 @@ function seedShallows() {
 }
 
 function resetDiveScene() {
+  dive.kraken = null;
   dive.rings = [];
   dive.chain = 0;
   dive.chainUntil = 0;
@@ -1776,6 +1837,10 @@ function collect(entry) {
     state.discovered.add(item.id);
     submitScore(GAME_ID, state.discovered.size);
   }
+
+  /* The Kraken can be netted before the rest of the ledger fills up, so the
+     last friend it was waiting for has to check the ending too. */
+  if (state.discovered.has(KRAKEN_ID) && endingReady()) checkEnding();
 
   saveSoon();
 
@@ -1975,6 +2040,10 @@ function updateDive(dt, now) {
     }
   }
 
+  updateKraken(dt, now);
+  /* The last catch can end the dive, so nothing below reads the old one. */
+  if (!dive.active) return;
+
   for (let i = dive.pops.length - 1; i >= 0; i -= 1) {
     const pop = dive.pops[i];
     pop.y -= 26 * dt;
@@ -2075,7 +2144,7 @@ function nearTheLight() {
 }
 
 function updateButtons() {
-  const overlayOpen = !overlay.hidden;
+  const overlayOpen = !overlay.hidden || Boolean(finale && !finale.hidden);
   const shopOpen = !shopView.hidden;
   /* The aquarium is a boat-side screen and its button is the door: it opens
      the panel and closes it again. Leaving it disabled while the panel was
@@ -2113,6 +2182,7 @@ function startDive() {
   holdPerf(0.5);
   dive.active = true;
   dive.bag = 0;
+  dive.kraken = null;
   dive.tanked = 0;
   dive.haulStart = state.haul.length;
   dive.pressureWarned = false;
@@ -2152,6 +2222,9 @@ function startDive() {
   sound.unlock();
   sound.setMode('dive');
   sound.surface();
+  /* Placed after the dive's own line, so the boat's message does not
+     swallow the news that something enormous is down there. */
+  maybeSpawnKraken();
   saveSoon();
 }
 
@@ -2210,6 +2283,15 @@ function surfaceDive(reason) {
      Running out of air still returns at once, so the banner saying what the
      dark took lands while the dive is still the last thing that happened. */
   const arrive = () => {
+    /* The ending is not a shop trip: on a phone the shop is a full screen
+       above the water, and a scene played underneath it is a scene nobody
+       sees. The last scene plays over the water and the card follows it. */
+    if (reason === 'finale') {
+      setMessage('Every sea friend in the reef is in the tanks. There is something in the glass case.');
+      if (prefersReducedMotion()) showFinale();
+      else playKrakenCutscene(showFinale);
+      return;
+    }
     openShop('counter');
     if (reason === 'air') {
       setMessage(
@@ -2245,11 +2327,341 @@ function surfaceDive(reason) {
       );
     }
   };
+  /* The ending is one scene, not two: the ride home is already familiar and
+     the last scene is the one the player has been playing for. */
   if (reason === 'manual' && cutsceneCanvas && !prefersReducedMotion()) {
     playBoatCutscene(arrive);
   } else {
     arrive();
   }
+}
+
+// ------------------------------------------------------------- the Kraken
+/* The Kraken is not rolled for like the other friends: it is placed in the
+   dark part of the reef, it cruises until a lamp gets close and then it
+   leaves at a speed no Flippers but the last pair can follow, and it will
+   not be held without a full Air Tank carrying the chase. Netting it is the
+   end of the game, so every part of the hunt has to be earned. */
+const canHoldKraken = () =>
+  levelOf('fins') >= UPGRADE_BY_ID.get('fins').max &&
+  levelOf('air') >= UPGRADE_BY_ID.get('air').max;
+
+const seaFriendsCaught = () =>
+  SEA_FRIENDS.reduce((sum, item) => sum + (state.discovered.has(item.id) ? 1 : 0), 0);
+
+const seaFriendsLeft = () => SEA_FRIENDS.length - seaFriendsCaught();
+
+const endingReady = () => SEA_FRIENDS.every((item) => state.discovered.has(item.id));
+
+function maybeSpawnKraken() {
+  if (state.finished) return;
+  if (Math.random() > KRAKEN_CHANCE) return;
+  dive.kraken = {
+    item: KRAKEN,
+    x: rand(BOUNDS.minX + 140, BOUNDS.maxX - 140),
+    y: rand(KRAKEN_SPAWN_TOP, KRAKEN_SPAWN_BOTTOM),
+    vx: rand(-30, 30),
+    vy: rand(-20, 20),
+    phase: rand(0, TAU),
+    stirred: false,
+    slippedAt: 0,
+  };
+  sound.shadow();
+  showBanner('Something enormous', 'far below, and moving', 'legendary');
+  setMessage(
+    canHoldKraken()
+      ? 'The water went cold. The Kraken is down there — net it to finish the aquarium.'
+      : 'The water went cold. Something enormous is below, and it is faster than you. Max Flippers and Air Tank.'
+  );
+}
+
+function krakenSlip(kraken, now) {
+  kraken.slippedAt = now;
+  const awayX = kraken.x - dive.diver.x;
+  const awayY = kraken.y - dive.diver.y;
+  const dist = Math.hypot(awayX, awayY) || 1;
+  kraken.x = clamp(kraken.x + (awayX / dist) * 320, BOUNDS.minX + 60, BOUNDS.maxX - 60);
+  kraken.y = clamp(kraken.y + Math.max(80, (awayY / dist) * 320), KRAKEN_TOP, KRAKEN_FLOOR);
+  kraken.vx = (awayX / dist) * KRAKEN_DASH;
+  kraken.vy = Math.abs(awayY / dist) * KRAKEN_DASH;
+  dive.shake = 12;
+  sound.deny();
+  popText(dive.diver.x, dive.diver.y - 30, 'It slips the net!', '#ff9ee4');
+  setMessage('It tore free. The Kraken needs the last Flippers and a full Air Tank to hold.');
+}
+
+function catchKraken() {
+  if (!dive.kraken) return;
+  dive.kraken = null;
+  const worth = saleValue(KRAKEN);
+  state.haul.push({ id: KRAKEN.id, value: worth });
+  state.discovered.add(KRAKEN.id);
+  state.stats.caught += 1;
+  state.stats.finds += 1;
+  if (worth > state.stats.bestFind) state.stats.bestFind = worth;
+  submitScore(GAME_ID, state.discovered.size);
+  dive.shake = 16;
+  showBanner('THE KRAKEN', `${worth} coins, and a very quiet reef`, 'legendary');
+  holdMessage(
+    endingReady()
+      ? 'The Kraken is in the case, and the ledger is full. Surface — the aquarium has something to show you.'
+      : `The Kraken is in the case. The ledger still wants ${seaFriendsLeft()} more ${seaFriendsLeft() === 1 ? 'friend' : 'friends'}.`
+  );
+  sound.kraken();
+  saveSoon();
+  checkEnding();
+}
+
+function updateKraken(dt, now) {
+  const kraken = dive.kraken;
+  if (!kraken) return;
+  const diver = dive.diver;
+  const awayX = kraken.x - diver.x;
+  const awayY = kraken.y - diver.y;
+  const dist = Math.hypot(awayX, awayY) || 1;
+
+  /* It holds the deep water until a lamp gets close, and then it is the
+     fastest thing on the reef. */
+  const stirred = dist < 200;
+  if (stirred && !kraken.stirred) {
+    kraken.stirred = true;
+    sound.sting();
+    popText(kraken.x, kraken.y - 70, 'The Kraken wakes', '#ff9ee4');
+  }
+
+  let vx;
+  let vy;
+  if (stirred) {
+    kraken.phase += dt * 2.4;
+    const weave = Math.sin(kraken.phase) * 14;
+    vx = (awayX / dist) * KRAKEN_DASH - (awayY / dist) * weave;
+    vy = (awayY / dist) * KRAKEN_DASH + (awayX / dist) * weave;
+  } else {
+    kraken.phase += dt * 0.7;
+    vx = Math.cos(kraken.phase) * KRAKEN_CRUISE * 0.75;
+    vy = Math.sin(kraken.phase * 0.8) * KRAKEN_CRUISE * 0.35;
+    if (kraken.y < KRAKEN_TOP + 300) vy += KRAKEN_CRUISE * 0.3;
+  }
+
+  const turn = Math.min(1, dt * 2.2);
+  kraken.vx += (vx - kraken.vx) * turn;
+  kraken.vy += (vy - kraken.vy) * turn;
+  kraken.x = clamp(kraken.x + kraken.vx * dt, BOUNDS.minX + 60, BOUNDS.maxX - 60);
+  kraken.y = clamp(kraken.y + kraken.vy * dt, KRAKEN_TOP, KRAKEN_FLOOR);
+
+  if (dist < 460 && !canHoldKraken()) {
+    warnOnce('The Kraken is faster than this — max Flippers and Air Tank to hold it.', now);
+  }
+
+  const net = catchRadius(levelOf('net')) + KRAKEN_NET;
+  if (dist >= net) return;
+  if (canHoldKraken()) catchKraken();
+  else if (now - (kraken.slippedAt || 0) > 3200) krakenSlip(kraken, now);
+}
+
+/* Off the screen it is not invisible: a cold pink light sits on the edge
+   of the water and points the way. It is drawn over the dark, after the
+   lamp's own shadow, because under that shadow a marker at the far edge
+   was almost black. Without it the hunt was a guess in the dark, which is
+   a lovely idea and a terrible way to spend a tank. */
+function drawKrakenBeacon(now) {
+  const kraken = dive.kraken;
+  if (!kraken) return;
+  const w = dive.view.w || 1;
+  const h = dive.view.h || 1;
+  const sx = kraken.x - (dive.cam.x - w / 2);
+  const sy = kraken.y - (dive.cam.y - h / 2);
+  if (sx > -40 && sx < w + 40 && sy > -40 && sy < h + 40) return;
+
+  const edgeX = clamp(sx, 30, w - 30);
+  const edgeY = clamp(sy, 92, h - 64);
+  const pulse = 0.55 + Math.sin(now * 0.0045) * 0.45;
+  const way = ctx.createRadialGradient(edgeX, edgeY, 2, edgeX, edgeY, 46);
+  way.addColorStop(0, `rgba(255, 74, 190, ${(0.5 + pulse * 0.34).toFixed(3)})`);
+  way.addColorStop(0.5, `rgba(255, 74, 190, ${(0.18 + pulse * 0.12).toFixed(3)})`);
+  way.addColorStop(1, 'rgba(255, 74, 190, 0)');
+  ctx.fillStyle = way;
+  ctx.beginPath();
+  ctx.arc(edgeX, edgeY, 46, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = `rgba(255, 74, 190, ${(0.7 + pulse * 0.28).toFixed(3)})`;
+  ctx.beginPath();
+  ctx.arc(edgeX, edgeY, 8, 0, TAU);
+  ctx.fill();
+}
+
+function drawKraken(now, left, top) {
+  const kraken = dive.kraken;
+  if (!kraken) return;
+  const sx = kraken.x - left;
+  const sy = kraken.y - top;
+  const w = dive.view.w || 1;
+  const h = dive.view.h || 1;
+
+  if (sx < -280 || sx > w + 280 || sy < -280 || sy > h + 280) return;
+
+  const t = now * 0.001;
+  const awake = kraken.stirred ? 1 : 0.55;
+
+  /* Its own cold light in the dark, so it can be seen from further away
+     than anything else on the reef. */
+  const halo = ctx.createRadialGradient(sx, sy, 10, sx, sy, 230);
+  halo.addColorStop(0, `rgba(255, 122, 217, ${(0.24 + 0.1 * awake).toFixed(3)})`);
+  halo.addColorStop(0.45, 'rgba(178, 46, 150, 0.13)');
+  halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(sx, sy, 230, 0, TAU);
+  ctx.fill();
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 8; i += 1) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const step = Math.floor(i / 2);
+    const sway = Math.sin(t * 2.2 + i * 1.3) * 0.18 * awake;
+    const reach = 72 + step * 20;
+    const rootX = sx + side * (26 - step * 4);
+    const rootY = sy + 14;
+    const tipX = rootX + side * reach * (0.85 + sway);
+    const tipY = rootY + reach * (0.9 - step * 0.05) + Math.sin(t * 2 + i) * 9;
+    ctx.strokeStyle = 'rgba(74, 20, 74, 0.94)';
+    ctx.lineWidth = 14 - step * 1.2;
+    ctx.beginPath();
+    ctx.moveTo(rootX, rootY);
+    ctx.quadraticCurveTo(rootX + side * reach * 0.42, rootY + reach * 0.5, tipX, tipY);
+    ctx.stroke();
+    ctx.strokeStyle = `rgba(232, 116, 208, ${0.26 * awake + 0.1})`;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(rootX, rootY);
+    ctx.quadraticCurveTo(rootX + side * reach * 0.42, rootY + reach * 0.5, tipX, tipY);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#3d0f38';
+  ctx.beginPath();
+  ctx.ellipse(sx, sy, 70, 86, 0, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(160, 52, 146, 0.46)';
+  ctx.beginPath();
+  ctx.ellipse(sx - 18, sy - 16, 28, 38, -0.24, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(118, 38, 114, 0.85)';
+  ctx.beginPath();
+  ctx.moveTo(sx - 22, sy - 70);
+  ctx.quadraticCurveTo(sx, sy - 108, sx + 22, sy - 70);
+  ctx.closePath();
+  ctx.fill();
+
+  const eye = 18;
+  [-1, 1].forEach((side) => {
+    const ex = sx + side * 24;
+    const ey = sy + 8;
+    const slit = 1 + Math.sin(now * 0.0022 + side) * 0.08;
+    ctx.fillStyle = '#ffd93d';
+    ctx.beginPath();
+    ctx.ellipse(ex, ey, eye, eye * 0.88, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#1a0714';
+    ctx.beginPath();
+    ctx.ellipse(ex, ey, eye * 0.26, eye * 0.78 * slit, 0, 0, TAU);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+function checkEnding() {
+  if (state.finished) return;
+  if (!state.discovered.has(KRAKEN_ID)) return;
+  if (!endingReady()) {
+    const left = seaFriendsLeft();
+    holdMessage(
+      `The Kraken is in the case. The ledger still wants ${left} more ${left === 1 ? 'friend' : 'friends'}.`
+    );
+    return;
+  }
+  /* One ending per aquarium: the counter moves here, so a reload in the
+     middle of the last scene cannot count the same game twice. */
+  state.finished = true;
+  state.celebrated = false;
+  state.wins += 1;
+  submitScore(GAME_ID, state.discovered.size);
+  saveNow();
+  if (dive.active) {
+    setMessage('Every sea friend in the reef is in the tanks. Surface — the aquarium has something to show you.');
+    surfaceDive('finale');
+    return;
+  }
+  if (prefersReducedMotion()) showFinale();
+  else playKrakenCutscene(showFinale);
+}
+
+function renderFinale() {
+  if (!finale) return;
+  setText(finaleWins, String(state.wins));
+  if (finaleText) {
+    setText(
+      finaleText,
+      `All ${SEA_FRIENDS.length} sea friends in the reef are in the tanks, the Kraken is in the glass case by the door, and the pier is still closed. The aquarium is not.`
+    );
+  }
+}
+
+function showFinale() {
+  if (!finale) return;
+  shopView.hidden = true;
+  overlay.hidden = true;
+  /* The water keeps moving behind the card: the ending sits over the reef
+     it was played for, not over a flat empty panel. */
+  container.classList.add('playing');
+  if (hintEl) hintEl.hidden = false;
+  finale.hidden = false;
+  finale.setAttribute('aria-hidden', 'false');
+  renderFinale();
+  updateButtons();
+  bringGameIntoView();
+  setMessage(
+    `The aquarium is finished — ${state.wins === 1 ? 'once' : `${state.wins} times`} now.`
+  );
+  saveNow();
+}
+
+/* The ending offers a fresh aquarium. Everything spent and collected goes
+   back to the first day; the brass plate by the door keeps the count. */
+function resetAquarium() {
+  const wins = state.wins;
+  state.coins = STARTING_COINS;
+  state.coinsFraction = 0;
+  state.levels = blankLevels();
+  state.tanks = [STARTER_TANK.slice()];
+  state.collection = [];
+  state.haul = [];
+  state.display = [];
+  state.discovered = new Set(STARTER_TANK);
+  state.selectedTank = null;
+  state.stats = { dives: 0, finds: 0, bestFind: 0, earned: 0, caught: 0, trash: 0 };
+  state.goals = [];
+  state.goalsDone = 0;
+  state.perSecond = 0;
+  state.wins = wins;
+  state.finished = false;
+  state.celebrated = false;
+  state.started = true;
+  goalSignature = '';
+  clearShelfConfirm();
+  if (finale) {
+    finale.hidden = true;
+    finale.setAttribute('aria-hidden', 'true');
+  }
+  ensureTanks();
+  saveNow();
+  openShop('counter');
+  renderAll();
+  sound.buy();
+  setMessage(
+    `A new aquarium, and the old one gets a brass plate by the door: finished ${wins} ${wins === 1 ? 'time' : 'times'}.`
+  );
 }
 
 // --------------------------------------------------------- ocean drawing
@@ -2519,6 +2931,8 @@ function drawOcean(now) {
     ctx.restore();
   });
 
+  drawKraken(now, left, top);
+
   // Silt hanging in the water in long, slow bands.
   for (let i = 0; i < 3; i += 1) {
     const bandY = ((i * 0.34 + 0.16) * h + Math.sin(now * 0.00013 + i * 2.1) * 46) % h;
@@ -2585,6 +2999,9 @@ function drawOcean(now) {
     ctx.fillRect(0, 0, w, h);
   }
 
+  /* The way to the Kraken is over all of that: the dark and the air's own
+     red edges must not dim the only light that points at it. */
+  drawKrakenBeacon(now);
 }
 
 const shadows = [];
@@ -3058,6 +3475,7 @@ function renderAll() {
   renderUpgrades();
   renderDex();
   renderOverlayStats();
+  renderFinale();
 }
 
 function renderCounter() {
@@ -3438,17 +3856,18 @@ const DEX_SECTIONS = [
   { label: 'Rare treasure', test: (item) => item.kind === 'treasure' && item.rarity === 'rare' },
   { label: 'Legendary treasure', test: (item) => item.kind === 'treasure' && item.rarity === 'legendary' },
   { label: 'Coral', test: (item) => item.kind === 'coral' },
-  { label: 'Common sea friends', test: (item) => item.kind === 'creature' && item.rarity === 'common' },
-  { label: 'Uncommon sea friends', test: (item) => item.kind === 'creature' && item.rarity === 'uncommon' },
-  { label: 'Rare sea friends', test: (item) => item.kind === 'creature' && item.rarity === 'rare' },
-  { label: 'Legendary sea friends', test: (item) => item.kind === 'creature' && item.rarity === 'legendary' },
+  { label: 'Common sea friends', test: (item) => item.kind === 'creature' && !item.boss && item.rarity === 'common' },
+  { label: 'Uncommon sea friends', test: (item) => item.kind === 'creature' && !item.boss && item.rarity === 'uncommon' },
+  { label: 'Rare sea friends', test: (item) => item.kind === 'creature' && !item.boss && item.rarity === 'rare' },
+  { label: 'Legendary sea friends', test: (item) => item.kind === 'creature' && !item.boss && item.rarity === 'legendary' },
+  { label: 'The Deep', test: (item) => item.boss === true },
 ];
 
 function renderDex() {
   if (!dexGrid) return;
   dexGrid.replaceChildren();
 
-  const all = [...FINDS, ...CREATURES];
+  const all = [...FINDS, ...CREATURES, KRAKEN];
 
   DEX_SECTIONS.forEach((section) => {
     const items = all.filter(section.test);
@@ -3468,7 +3887,14 @@ function renderDex() {
     items.forEach((item) => renderDexCard(item));
   });
 
-  setText(dexCount, `${state.discovered.size} of ${TOTAL_DISCOVERIES} discoveries`);
+  /* The ledger is the way to the end of the game, so the catalogue says how
+     many of the sea friends it is still waiting for, and how many aquariums
+     have been finished already. */
+  const ledger = state.discovered.has(KRAKEN_ID)
+    ? ` · the Kraken is caught · ${seaFriendsCaught()} / ${SEA_FRIENDS.length} sea friends`
+    : '';
+  const wins = state.wins > 0 ? ` · aquarium finished ${state.wins}×` : '';
+  setText(dexCount, `${state.discovered.size} of ${TOTAL_DISCOVERIES} discoveries${ledger}${wins}`);
 }
 
 function renderDexCard(item) {
@@ -3509,10 +3935,13 @@ function renderOverlayStats() {
     ['Best find', `${state.stats.bestFind} 🪙`],
     ['Coins', formatCoins(state.coins)],
   ];
+  /* The count of finished aquariums survives a reset, so the start card
+     keeps it too instead of greeting a veteran as a first-timer. */
+  if (state.wins > 0) cells.push(['Games finished', String(state.wins), true]);
 
-  cells.forEach(([label, value]) => {
+  cells.forEach(([label, value, wide]) => {
     const cell = document.createElement('div');
-    cell.className = 'stat-cell';
+    cell.className = `stat-cell${wide ? ' wide' : ''}`;
 
     const span = document.createElement('span');
     span.textContent = label;
@@ -4229,7 +4658,9 @@ function drawCutscene(now, t) {
   }
 }
 
-function playBoatCutscene(done) {
+/* The boat ride home and the end of the game are the same little screen:
+   a canvas, a caption, and a skip that never costs anything. */
+function playCutscene({ seconds, captionFor, draw, start, skipLabel }, done) {
   if (!cutscene || !cutsceneCanvas || !cutsceneCtx) {
     done();
     return;
@@ -4238,9 +4669,10 @@ function playBoatCutscene(done) {
   cutsceneAfter = done;
   cutscene.hidden = false;
   cutscene.setAttribute('aria-hidden', 'false');
-  setText(cutsceneCaption, cutsceneCaptionFor(0));
+  setText(cutsceneCaption, captionFor(0));
+  setText(cutsceneSkip, skipLabel);
   updateButtons();
-  sound.ride();
+  if (start) start();
   resizeCutscene();
   window.addEventListener('resize', resizeCutscene);
 
@@ -4258,6 +4690,7 @@ function playBoatCutscene(done) {
     cutscene.hidden = true;
     cutscene.setAttribute('aria-hidden', 'true');
     setText(cutsceneCaption, '');
+    setText(cutsceneSkip, 'Skip ride');
     const after = cutsceneAfter;
     cutsceneAfter = null;
     updateButtons();
@@ -4281,9 +4714,9 @@ function playBoatCutscene(done) {
 
   const step = (now) => {
     if (!cutscenePlaying) return;
-    const t = clamp((now - startedAt) / (CUTSCENE_SECONDS * 1000), 0, 1);
-    drawCutscene(now, t);
-    setText(cutsceneCaption, cutsceneCaptionFor(t));
+    const t = clamp((now - startedAt) / (seconds * 1000), 0, 1);
+    draw(now, t);
+    setText(cutsceneCaption, captionFor(t));
     if (t >= 1) {
       finish();
       return;
@@ -4291,6 +4724,197 @@ function playBoatCutscene(done) {
     raf = window.requestAnimationFrame(step);
   };
   raf = window.requestAnimationFrame(step);
+}
+
+function playBoatCutscene(done) {
+  playCutscene(
+    {
+      seconds: CUTSCENE_SECONDS,
+      captionFor: cutsceneCaptionFor,
+      draw: drawCutscene,
+      start: sound.ride,
+      skipLabel: 'Skip ride',
+    },
+    done
+  );
+}
+
+function playKrakenCutscene(done) {
+  playCutscene(
+    {
+      seconds: KRAKEN_CUTSCENE_SECONDS,
+      captionFor: krakenCaptionFor,
+      draw: drawKrakenCutscene,
+      start: sound.kraken,
+      skipLabel: 'Skip scene',
+    },
+    done
+  );
+}
+
+function krakenCaptionFor(t) {
+  if (t < 0.22) return 'The net holds. The whole reef goes quiet.';
+  if (t < 0.48) return 'It comes up with you, arm over arm over arm.';
+  if (t < 0.74) return 'It fills the glass case, and every tank beside it.';
+  return 'The aquarium is finished. It was never only yours.';
+}
+
+function drawKrakenCutscene(now, t) {
+  const paint = cutsceneCtx;
+  const w = cutsceneView.w;
+  const h = cutsceneView.h;
+  if (!paint || !w || !h) return;
+
+  const rise = easeInOut(clamp(t / 0.62, 0, 1));
+  const light = clamp(t / 0.8, 0, 1);
+  const scale = Math.min(w / 380, h / 280);
+
+  paint.clearRect(0, 0, w, h);
+
+  // Black water, warming as the aquarium lights come up.
+  const sea = paint.createLinearGradient(0, 0, 0, h);
+  sea.addColorStop(0, rgb(mix([4, 12, 20], [42, 78, 106], light)));
+  sea.addColorStop(0.6, rgb(mix([3, 8, 14], [16, 42, 62], light)));
+  sea.addColorStop(1, rgb(mix([1, 3, 6], [8, 22, 34], light)));
+  paint.fillStyle = sea;
+  paint.fillRect(0, 0, w, h);
+
+  // Shafts of tank light from above once they are on.
+  if (light > 0.02) {
+    paint.save();
+    paint.globalAlpha = light * 0.1;
+    paint.fillStyle = '#9fe8ff';
+    for (let i = 0; i < 5; i += 1) {
+      const base = ((i * 0.24 + 0.1) * w + Math.sin(now * 0.0007 + i) * 16) % (w + 120) - 60;
+      paint.beginPath();
+      paint.moveTo(base, -10);
+      paint.lineTo(base + 44, -10);
+      paint.lineTo(base + 120, h * 0.9);
+      paint.lineTo(base + 24, h * 0.9);
+      paint.closePath();
+      paint.fill();
+    }
+    paint.restore();
+  }
+
+  const cx = w * 0.5;
+  const bodyY = h * 0.92 - rise * h * 0.34;
+  const mantleW = 86 * scale;
+  const mantleH = 104 * scale;
+
+  // Its own cold light in the dark, before the body.
+  const halo = paint.createRadialGradient(cx, bodyY, 6, cx, bodyY, 170 + rise * 100);
+  halo.addColorStop(0, `rgba(255, 122, 217, ${0.24 + rise * 0.3})`);
+  halo.addColorStop(0.5, 'rgba(178, 46, 150, 0.16)');
+  halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  paint.fillStyle = halo;
+  paint.fillRect(0, 0, w, h);
+
+  // Eight arms, drawn under the mantle so they grow out of it.
+  paint.lineCap = 'round';
+  for (let i = 0; i < 8; i += 1) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const step = Math.floor(i / 2);
+    const sway = Math.sin(now * 0.0016 + i * 1.4) * 0.16;
+    const reach = (74 + step * 26 + rise * 26) * scale;
+    const rootX = cx + side * (mantleW * 0.4 - step * 8 * scale);
+    const rootY = bodyY + mantleH * 0.35;
+    const tipX = rootX + side * reach * (0.8 + sway);
+    const tipY = rootY + reach * (1.05 - step * 0.08);
+    paint.strokeStyle = 'rgba(74, 20, 72, 0.95)';
+    paint.lineWidth = (16 - step * 1.6) * scale;
+    paint.beginPath();
+    paint.moveTo(rootX, rootY);
+    paint.quadraticCurveTo(rootX + side * reach * 0.45, rootY + reach * 0.55, tipX, tipY);
+    paint.stroke();
+    paint.strokeStyle = 'rgba(226, 108, 202, 0.34)';
+    paint.lineWidth = 4 * scale;
+    paint.beginPath();
+    paint.moveTo(rootX, rootY);
+    paint.quadraticCurveTo(rootX + side * reach * 0.45, rootY + reach * 0.55, tipX, tipY);
+    paint.stroke();
+    // A pale sucker or two down each arm.
+    paint.fillStyle = 'rgba(255, 190, 236, 0.4)';
+    for (let suck = 1; suck <= 3; suck += 1) {
+      const at = suck / 4;
+      const sx2 = rootX + (tipX - rootX) * at + side * 2;
+      const sy2 = rootY + (tipY - rootY) * at;
+      paint.beginPath();
+      paint.arc(sx2, sy2, 2.4 * scale, 0, TAU);
+      paint.fill();
+    }
+  }
+
+  // The mantle, with its fin and two eyes lit from inside.
+  paint.fillStyle = '#3d0f38';
+  paint.beginPath();
+  paint.ellipse(cx, bodyY, mantleW, mantleH, 0, 0, TAU);
+  paint.fill();
+  paint.fillStyle = 'rgba(160, 52, 146, 0.5)';
+  paint.beginPath();
+  paint.ellipse(
+    cx - mantleW * 0.26,
+    bodyY - mantleH * 0.2,
+    mantleW * 0.4,
+    mantleH * 0.44,
+    -0.24,
+    0,
+    TAU
+  );
+  paint.fill();
+  paint.fillStyle = 'rgba(120, 40, 116, 0.82)';
+  paint.beginPath();
+  paint.moveTo(cx - mantleW * 0.3, bodyY - mantleH * 0.82);
+  paint.quadraticCurveTo(cx, bodyY - mantleH * 1.3, cx + mantleW * 0.3, bodyY - mantleH * 0.82);
+  paint.closePath();
+  paint.fill();
+
+  const eye = 22 * scale;
+  [-1, 1].forEach((side) => {
+    const ex = cx + side * mantleW * 0.34;
+    const ey = bodyY + mantleH * 0.1;
+    const slit = 1 + Math.sin(now * 0.0022 + side) * 0.1;
+    paint.fillStyle = '#ffd93d';
+    paint.beginPath();
+    paint.ellipse(ex, ey, eye, eye * 0.9, 0, 0, TAU);
+    paint.fill();
+    paint.fillStyle = '#1a0714';
+    paint.beginPath();
+    paint.ellipse(ex, ey, eye * 0.28, eye * 0.82 * slit, 0, 0, TAU);
+    paint.fill();
+  });
+
+  // The diver on one arm, still holding on.
+  paint.save();
+  paint.translate(cx + mantleW * 0.75, bodyY + mantleH * 0.2);
+  paint.fillStyle = '#ffd9a8';
+  paint.beginPath();
+  paint.arc(0, -8 * scale, 4.6 * scale, 0, TAU);
+  paint.fill();
+  paint.fillStyle = '#2e6f8f';
+  paint.beginPath();
+  paint.ellipse(0, 4 * scale, 5.4 * scale, 8.4 * scale, 0, 0, TAU);
+  paint.fill();
+  paint.restore();
+
+  // Bubbles all the way up.
+  paint.fillStyle = 'rgba(206, 244, 255, 0.4)';
+  for (let i = 0; i < 26; i += 1) {
+    const bx = cx + Math.sin(i * 2.7 + now * 0.001) * mantleW * 1.8;
+    const by = h - ((i * 71 + now * 0.05) % (h * 1.2));
+    paint.beginPath();
+    paint.arc(bx, by, 1.4 + (i % 3), 0, TAU);
+    paint.fill();
+  }
+
+  // Fade in from the water, and out into the card's own blue.
+  if (t < 0.1) {
+    paint.fillStyle = `rgba(4, 10, 16, ${(1 - t / 0.1).toFixed(3)})`;
+    paint.fillRect(0, 0, w, h);
+  } else if (t > 0.9) {
+    paint.fillStyle = `rgba(10, 19, 48, ${((t - 0.9) / 0.1).toFixed(3)})`;
+    paint.fillRect(0, 0, w, h);
+  }
 }
 
 // ------------------------------------------------------------- wiring
@@ -4361,6 +4985,24 @@ if (addClose) {
   });
 }
 if (sellExtrasButton) sellExtrasButton.addEventListener('click', sellExtras);
+
+if (finaleReset) {
+  finaleReset.addEventListener('click', () => {
+    sound.unlock();
+    resetAquarium();
+  });
+}
+if (finaleKeep) {
+  finaleKeep.addEventListener('click', () => {
+    sound.ui();
+    state.celebrated = true;
+    finale.hidden = true;
+    finale.setAttribute('aria-hidden', 'true');
+    openShop('counter');
+    saveSoon();
+    setMessage('The aquarium stays as it is. The Kraken is still by the door.');
+  });
+}
 
 window.addEventListener('resize', () => {
   resizeOcean();
@@ -4522,6 +5164,9 @@ function boot() {
     overlay.hidden = true;
     openShop('counter');
   }
+  /* A finished aquarium opens on its own ending again, unless the player
+     already said they want to keep the one they built. */
+  if (state.finished && !state.celebrated) showFinale();
   setMessage(
     interruptedDive
       ? 'Back on the boat — that dive ended when the page reloaded.'

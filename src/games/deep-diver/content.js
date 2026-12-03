@@ -303,16 +303,46 @@ export const CREATURES = CREATURE_ROWS.map(([id, name, emoji, rarity, min, max, 
   appeal: CREATURE_APPEAL[rarity] || 0,
 }));
 
+/* --------------------------------------------------------------- the deep
+   One creature in the whole ocean is not in a table and is never rolled:
+   the Kraken. It keeps to the black end of the reef, it leaves faster than
+   every pair of Flippers but the last, and the chase after it drinks a whole
+   tank of air. Netting it is the end of the game, so it is placed by hand,
+   once in a while, and it is the one thing the shop's glass case is for. */
+export const KRAKEN = {
+  id: 'kraken',
+  name: 'The Kraken',
+  emoji: '🐙',
+  kind: 'creature',
+  rarity: 'legendary',
+  min: 2600,
+  max: 4800,
+  blurb: 'It was down here before the pier, and it would like the reef back.',
+  rarityLabel: 'The Deep',
+  color: '#ff7ad9',
+  tint: 'hue-rotate(286deg) saturate(2.2)',
+  displayable: true,
+  placeable: false,
+  boss: true,
+  appeal: 220,
+};
+
+export const KRAKEN_ID = KRAKEN.id;
+
+/* Everything that lives in the water, the Kraken included: these are the
+   friends the ledger asks for, and netting the last of them is the end. */
+export const SEA_FRIENDS = [...CREATURES, KRAKEN];
+
 /* Coral was mapped above; give it its tank appeal too. */
 export const CORAL = FINDS.filter((item) => item.kind === 'coral');
 export const PLACEABLES = [...CREATURES, ...CORAL];
-export const DISPLAYABLES = FINDS.filter((item) => item.displayable);
+export const DISPLAYABLES = [...FINDS, KRAKEN].filter((item) => item.displayable);
 
-const ITEM_BY_ID = new Map([...FINDS, ...CREATURES].map((item) => [item.id, item]));
+const ITEM_BY_ID = new Map([...FINDS, ...CREATURES, KRAKEN].map((item) => [item.id, item]));
 
 export const itemById = (id) => ITEM_BY_ID.get(id) || null;
 
-export const TOTAL_DISCOVERIES = FINDS.length + CREATURES.length;
+export const TOTAL_DISCOVERIES = FINDS.length + CREATURES.length + 1;
 
 /** Rarity weights for one luck bonus, normalised into a 0..1 table. */
 export function rarityTable(luckBonus = 0) {
