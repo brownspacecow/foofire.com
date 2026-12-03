@@ -2759,10 +2759,11 @@
           display: none;
         }
 
-        /* One title line keeps the row to the height of the close button;
-           the visitor count reads in the Counter's own goals. */
-        body.dd-page .dd-shop .shop-sub {
-          display: none;
+        /* The sticky sell bar hangs 0.8rem below the scrollport to cover the
+           body's padding; in landscape that clipped its bottom edge, so it
+           sits on the edge instead (its shadow still fills the gap). */
+        body.dd-page .dd-shop .pane-footer {
+          bottom: 0;
         }
       }
     </style>
