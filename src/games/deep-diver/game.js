@@ -2865,6 +2865,12 @@ function setMessageAndRender(text) {
 function bringGameIntoView() {
   if (!hudEl || !window.matchMedia('(min-width: 761px)').matches) return;
   hudEl.scrollIntoView({ block: 'start' });
+  /* The site header stays stuck to the top of the page, so a plain jump
+     tucks the game's own top row underneath it on a wide window. Step
+     back by its height so the top bar is still the first thing you read. */
+  const header = document.querySelector('.site-header');
+  const sticky = header ? Math.round(header.getBoundingClientRect().height) : 0;
+  if (sticky > 0 && window.scrollY > 0) window.scrollBy(0, -sticky);
 }
 
 /* Back out of the aquarium without diving, so its button is a real door and
