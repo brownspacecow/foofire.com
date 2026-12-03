@@ -181,6 +181,8 @@ const sound = (() => {
   let muted = false;
   let ambience = null;
   let musicTimer = null;
+  /* Which tune is playing: the reef loop under water, the boat carol above. */
+  let musicMode = 'boat';
 
   const ensure = () => {
     if (muted) return null;
@@ -334,6 +336,32 @@ const sound = (() => {
       { bass: 'A2', pad: ['E3', 'G3', 'A3', 'C#4'], lead: ['E4', 'G4', 'A4', 'C#5', 'D5'] },
     ],
   };
+
+  /* ------------------------------------------------------- the boat carol
+     The pier's own tune: the same 92 BPM creepy 8-bit carol the zombie deer
+     game plays, note for note, rebuilt on this synth. It plays whenever the
+     diver is out of the water, so the reef loop belongs to the dive. */
+  const CAROL_BPM = 92;
+  const CAROL_STEP = 60 / CAROL_BPM / 4;
+  const CAROL_LOOP = 64;
+  const midiHz = (note) => 440 * Math.pow(2, (note - 69) / 12);
+
+  /* [step, midi note] */
+  const CAROL_BASS = [
+    [0, 38], [3, 38], [6, 41], [10, 45],
+    [16, 46], [19, 46], [22, 43], [26, 45],
+    [32, 41], [35, 41], [38, 40], [42, 45],
+    [48, 46], [51, 46], [54, 48], [58, 45],
+  ];
+  /* [step, midi note, length in 16ths] */
+  const CAROL_MELODY = [
+    [0, 74, 2], [2, 77, 1], [4, 76, 2], [7, 74, 1], [10, 69, 2], [13, 70, 1], [14, 69, 2],
+    [16, 67, 2], [19, 65, 1], [21, 64, 2], [24, 62, 2], [28, 61, 2],
+    [32, 65, 2], [34, 67, 1], [36, 69, 2], [39, 70, 1], [40, 69, 2], [43, 67, 1], [45, 65, 2], [47, 64, 1],
+    [48, 75, 2], [50, 74, 1], [52, 72, 2], [55, 70, 1], [56, 69, 2], [60, 74, 3],
+  ];
+  const CAROL_BELLS = [[0, 86], [16, 82], [32, 84], [48, 81]];
+  const CAROL_HARMONY = [[8, 62], [24, 58], [40, 60], [56, 57]];
 
   /* A short noise tail stands in for a plate reverb, so the pads bloom. */
   const reverbBuffer = (ac, seconds = 1.7) => {
@@ -574,6 +602,63 @@ const sound = (() => {
       });
     };
 
+    /* One square/triangle voice for the carol, through the same music bus so
+       a catch still ducks it and the mute switch still silences it. */
+    const carolTone = (type, freq, at, length, gain, cutoff) => {
+      const osc = ac.createOscillator();
+      osc.type = type;
+      osc.frequency.value = freq;
+      const lp = ac.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = cutoff;
+      lp.Q.value = 0.7;
+      const amp = ac.createGain();
+      amp.gain.setValueAtTime(0.0001, at);
+      amp.gain.exponentialRampToValueAtTime(gain, at + 0.012);
+      amp.gain.exponentialRampToValueAtTime(0.0001, at + Math.max(0.07, length));
+      osc.connect(lp);
+      lp.connect(amp);
+      amp.connect(leadBus);
+      osc.start(at);
+      osc.stop(at + length + 0.08);
+    };
+
+    /* The carol at Zombie Deer's tempo and arrangement: marching square bass,
+       a music-box melody, triangle harmony and sleigh-bell ticks. */
+    const scheduleCarol = (index, at) => {
+      const step = index % CAROL_LOOP;
+
+      CAROL_BASS.forEach(([s, note]) => {
+        if (s !== step) return;
+        const freq = midiHz(note);
+        carolTone('square', freq, at, CAROL_STEP * 2.6, 0.04, 820);
+        carolTone('triangle', freq * 2, at, CAROL_STEP * 1.1, 0.014, 3200);
+      });
+
+      CAROL_MELODY.forEach(([s, note, steps = 1]) => {
+        if (s !== step) return;
+        const freq = midiHz(note);
+        const length = CAROL_STEP * steps * 0.94;
+        carolTone('square', freq, at, length, 0.045, 2400);
+        carolTone('triangle', freq * 0.5, at, length * 0.8, 0.016, 1600);
+      });
+
+      CAROL_HARMONY.forEach(([s, note]) => {
+        if (s !== step) return;
+        carolTone('triangle', midiHz(note), at, CAROL_STEP * 3.2, 0.018, 1200);
+      });
+
+      CAROL_BELLS.forEach(([s, note]) => {
+        if (s !== step) return;
+        carolTone('sine', midiHz(note), at, 0.6, 0.028, 6000);
+        playHat(at, 0.008);
+      });
+
+      /* Sleigh-bell shuffle: an eighth-note tick with a softer ghost note. */
+      if (step % 4 === 0) playHat(at, 0.009);
+      if (step % 8 === 6) playHat(at + 0.02, 0.005);
+    };
+
     const playKick = (at, gain) => {
       const osc = ac.createOscillator();
       osc.type = 'sine';
@@ -677,6 +762,10 @@ const sound = (() => {
       nextBeat: ac.currentTime + 0.3,
       beatIndex: 0,
       schedule: scheduleBeat,
+      mode: musicMode,
+      carolIndex: 0,
+      carolNext: ac.currentTime + 0.2,
+      scheduleCarol,
     };
 
     bus.gain.setTargetAtTime(0.9, ac.currentTime, 1.8);
@@ -691,9 +780,20 @@ const sound = (() => {
     musicTimer = window.setInterval(() => {
       if (!audio || !ambience || muted) return;
       const now = audio.currentTime;
-      if (ambience.nextBeat < now - 0.6) ambience.nextBeat = now + 0.08;
       const horizon = now + 0.45;
       let guard = 0;
+      /* Above water the carol runs; under water the lo-fi reef loop does. */
+      if (ambience.mode === 'boat') {
+        if (ambience.carolNext < now - 0.6) ambience.carolNext = now + 0.08;
+        while (ambience.carolNext < horizon && guard < 24) {
+          ambience.scheduleCarol(ambience.carolIndex, ambience.carolNext);
+          ambience.carolNext += CAROL_STEP;
+          ambience.carolIndex = (ambience.carolIndex + 1) % CAROL_LOOP;
+          guard += 1;
+        }
+        return;
+      }
+      if (ambience.nextBeat < now - 0.6) ambience.nextBeat = now + 0.08;
       while (ambience.nextBeat < horizon && guard < 24) {
         ambience.schedule(ambience.beatIndex, ambience.nextBeat);
         ambience.nextBeat += 60 / LO_FI.bpm;
@@ -725,6 +825,20 @@ const sound = (() => {
       return ac;
     },
     isMuted: () => muted,
+    /* Swap the tune: 'dive' for the reef loop, 'boat' for the carol. */
+    setMode: (mode) => {
+      musicMode = mode;
+      if (!ambience || ambience.mode === mode) return;
+      ambience.mode = mode;
+      const now = audio ? audio.currentTime : 0;
+      if (mode === 'boat') {
+        ambience.carolIndex = 0;
+        ambience.carolNext = now + 0.12;
+      } else {
+        ambience.beatIndex = 0;
+        ambience.nextBeat = now + 0.12;
+      }
+    },
     setMuted: (value) => {
       muted = value;
       if (muted) {
@@ -1976,6 +2090,7 @@ function startDive() {
       : 'Take what the reef gives you. Space nets a friend nearby. Surface in the light.',
   );
   sound.unlock();
+  sound.setMode('dive');
   sound.surface();
   saveSoon();
 }
@@ -2027,6 +2142,7 @@ function surfaceDive(reason) {
   shopButton.disabled = false;
   container.classList.remove('playing');
 
+  sound.setMode('boat');
   sound.surface();
   saveNow();
   openShop('counter');
