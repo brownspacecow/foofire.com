@@ -600,7 +600,10 @@
       /* ------------------------------------------------------ the counter */
       .haul-list {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        /* A rem floor, not a pixel one: the desk layout raises the root font
+           a lot, and 240px columns squeezed these 23px names into broken
+           syllables ("The atre") with the sell button crowding them out. */
+        grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
         gap: 0.55rem;
       }
 
@@ -2012,7 +2015,10 @@
       }
 
       body.dd-page .site-header {
-        background: rgba(4, 7, 9, 0.92);
+        /* Entering the game scrolls the page intro up under this sticky bar;
+           at 92% its lines ghosted through the logo and nav, so the bar is
+           painted solid. */
+        background: #04070a;
         border-bottom: 2px solid #14201f;
       }
 
@@ -2681,6 +2687,10 @@
         body.dd-page .dd-overlay {
           position: fixed;
           inset: 0;
+          /* The fixed desk card floats over the page's own title and intro
+             copy. At 26% clear their clipped lines read as broken text
+             around the card, so the desk scrim goes nearly solid. */
+          background: radial-gradient(circle at 50% 42%, rgba(6, 10, 12, 0.97), rgba(1, 2, 3, 1));
         }
 
         body.dd-page .dd-card {

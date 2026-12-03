@@ -2940,6 +2940,19 @@ function bringGameIntoView() {
   if (sticky > 0 && window.scrollY > 0) window.scrollBy(0, -sticky);
 }
 
+/* scrollIntoView walks every scrollable ancestor, the page included. On a
+   desk that yanked the whole shop off-screen (tabs and all) when the add bar
+   or a shelf question opened; scroll the pane, then put the page back. */
+function scrollShopPaneTo(el, block = 'start') {
+  if (!el) return;
+  const pageX = window.scrollX;
+  const pageY = window.scrollY;
+  el.scrollIntoView({ block, inline: 'nearest' });
+  if (window.scrollX !== pageX || window.scrollY !== pageY) {
+    window.scrollTo(pageX, pageY);
+  }
+}
+
 /* Back out of the aquarium without diving, so its button is a real door and
    not a one-way trip into a screen with no way out. */
 function closeShop() {
@@ -2960,11 +2973,9 @@ function openShop(tab) {
   updateButtons();
   selectTab(tab || 'counter');
   renderAll();
-  /* A full basket makes a long list; make sure the sell button is in reach
-     without hunting for it first. */
-  if (sellAllButton && !sellAllButton.disabled) {
-    sellAllButton.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }
+  /* The counter's sell bar is pinned to the bottom of the pane, so it is
+     already in reach. Scrolling to it pushed the pane's own hint under that
+     bar, leaving a half-sentence showing at rest; open at the top instead. */
 }
 
 function selectTab(tab) {
@@ -3209,9 +3220,10 @@ function renderAddBar() {
   addBar.hidden = false;
   addBarVisible = true;
   if (justOpened) {
-    /* Start, not centre: on a short phone the list is taller than the pane,
-       and the title and the close button must stay in view. */
-    requestAnimationFrame(() => addBar.scrollIntoView({ block: 'start' }));
+    /* Nearest, not start: an add bar that is already on screen must not drag
+       the tank card above it half out of view. When the list is long the
+       title still lands at the top of the pane. */
+    requestAnimationFrame(() => scrollShopPaneTo(addBar, 'nearest'));
   }
   addTitle.textContent = `Add to Tank ${index + 1} · ${tank.length} / ${tankSlots(
     levelOf('tankSize')
@@ -3575,7 +3587,7 @@ function askRemoveFromDisplay(slot) {
   sound.ui();
   /* A full case can push the question below the panel's fold, so bring it
      into view before handing it the focus. */
-  caseConfirm.scrollIntoView({ block: 'nearest' });
+  scrollShopPaneTo(caseConfirm, 'nearest');
   caseConfirmKeep.focus({ preventScroll: true });
 }
 
