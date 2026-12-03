@@ -2476,8 +2476,10 @@
       }
 
       @media (max-width: 440px) {
+        /* Clear the control hint underneath: at 2.9rem a two-line message sat
+           inside the hint's box, so any state showing both overprinted. */
         .dd-message {
-          bottom: 2.9rem;
+          bottom: 3.4rem;
           max-width: 94%;
           font-size: 0.72rem;
         }
