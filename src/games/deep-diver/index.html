@@ -2702,9 +2702,18 @@
         line-height: 1.35;
       }
 
-      /* On a phone the shop is the screen, so the HUD above it only repeated
-         the shop's own coins and gave the player a second Close. */
+      /* On a phone the shop is its own screen: the pane bar sits on the top
+         edge, and the page header and HUD step aside, so the shop never
+         shrinks into a band above an empty stretch of page. */
       @media (max-width: 760px) {
+        html.dd-shop-open .dd-shop,
+        body.dd-shop-open .dd-shop {
+          position: fixed;
+          inset: 0;
+          z-index: 20;
+          padding-top: env(safe-area-inset-top, 0px);
+        }
+
         html.dd-shop-open .dd-hud {
           display: none;
         }
