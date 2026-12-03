@@ -1893,9 +1893,13 @@
           order: 2;
         }
 
+        /* The hint leads on a short landscape screen: the sticky sell bar
+           docks to the bottom of the pane, and a hint ordered after the
+           basket could scroll under it mid-list. Above the basket it is
+           always whole, and the basket still scrolls to its sell button. */
         body.dd-page .shop-pane[data-pane="counter"] .pane-hint {
-          order: 3;
-          margin: 0.5rem 0 0;
+          order: 1;
+          margin: 0 0 0.45rem;
         }
 
         body.dd-page .shop-pane[data-pane="counter"] #goal-list {
