@@ -157,8 +157,16 @@ const FLOOR_Y = WORLD.h - 330;
    the finds all have to stop above it: without this they swim and spawn in the
    sand below the visible sea floor. */
 const FLOOR_LIMIT = FLOOR_Y - 26;
+/* One depth scale for the whole HUD. The zone names, the surfacing gate and
+   the refused-surface message all read from these numbers, so the label can
+   never offer a surface the gate refuses, and a refusal can name the band the
+   player is being asked to swim up into. */
+const PX_PER_METRE = 16;
 /* Surfacing is only offered in the light: you have to swim back up for it. */
-const SURFACE_RANGE = 320;
+const ZONE_NAMES = ['sunlit', 'twilight', 'midnight', 'abyss'];
+const ZONE_EDGES = [20, 85, 150];
+const SURFACE_ZONE = ZONE_NAMES[0];
+const metresDeep = (y) => y / PX_PER_METRE;
 /* A deeper reef needs more of everything down it to still feel alive. */
 const FIND_TARGET = 220;
 const CREATURE_TARGET = 90;
@@ -1368,13 +1376,12 @@ function depthBonus(y) {
   return clamp((y - 220) / (WORLD.h - 430), 0, 1);
 }
 
-/* The water tells you how far down you are without a gauge. */
+/* The water tells you how far down you are without a gauge. The first edge is
+   the surfacing gate, so "sunlit" always means "you can surface from here". */
 function depthZone(y) {
-  const metres = y / 16;
-  if (metres < 30) return 'sunlit';
-  if (metres < 85) return 'twilight';
-  if (metres < 150) return 'midnight';
-  return 'abyss';
+  const metres = metresDeep(y);
+  const index = ZONE_EDGES.findIndex((edge) => metres < edge);
+  return ZONE_NAMES[index === -1 ? ZONE_NAMES.length - 1 : index];
 }
 
 /* Air does not last as long down in the dark: the pressure drinks it. */
@@ -1814,7 +1821,7 @@ function updateDive(dt, now) {
     setMessage('The air is going. Something down here noticed.');
   }
   airWrap.classList.toggle('empty', airRatio <= 0.08);
-  setText(depthLabel, `${Math.round(diver.y / 16)} m · ${depthZone(diver.y)}`);
+  setText(depthLabel, `${Math.round(metresDeep(diver.y))} m · ${depthZone(diver.y)}`);
 
   /* Warn while there is still time to swim home, not after the tank is dry. */
   const ascentSeconds = Math.max(1.5, (diver.y - 300) / swimSpeed(levelOf('fins')));
@@ -1886,7 +1893,9 @@ function grabNearby() {
 }
 
 function nearTheLight() {
-  return dive.active && dive.diver.y <= SURFACE_RANGE;
+  /* The gate is the sunlit band itself, not a second number that can drift
+     away from what the depth label is showing. */
+  return dive.active && depthZone(dive.diver.y) === SURFACE_ZONE;
 }
 
 function updateButtons() {
@@ -1915,7 +1924,7 @@ function updateButtons() {
   surfaceButton.classList.toggle('is-locked', dive.active && !canSurface);
   surfaceButton.title =
     dive.active && !canSurface
-      ? 'Surface — swim back up into the light first'
+      ? `Surface — swim up into the ${SURFACE_ZONE} water first`
       : 'Surface and see what came with you';
 }
 
@@ -1971,7 +1980,7 @@ function surfaceDive(reason) {
   if (!dive.active) return;
   if (reason === 'manual' && !nearTheLight()) {
     sound.deny();
-    setMessage('Too deep to surface — swim back up into the light.');
+    setMessage(`Too deep to surface — swim up into the ${SURFACE_ZONE} water.`);
     return;
   }
   dive.active = false;
