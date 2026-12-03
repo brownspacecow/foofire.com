@@ -1304,9 +1304,6 @@ const saleValue = (item) => {
 // -------------------------------------------------------------- messages
 function setMessage(text) {
   setText(messageEl, text);
-  /* The docked line sits in the same corner as the control hint, so the two
-     used to overprint each other; the intro card already teaches the controls. */
-  if (text && hintEl) hintEl.hidden = true;
 }
 
 function warnOnce(text, now) {
@@ -1937,6 +1934,9 @@ function startDive() {
   resizeOcean();
   container.classList.add('playing');
   updateButtons();
+  /* In the water the message floats in the hint's corner, so the two overprint
+     each other; the hint is back on the boat, where it is read. */
+  if (hintEl) hintEl.hidden = true;
   setMessage(
     coarsePointerQuery.matches || window.matchMedia('(max-width: 760px)').matches
       ? 'Take what the reef gives you. Tap a friend nearby to net it. Surface in the light.'
@@ -1955,6 +1955,7 @@ function surfaceDive(reason) {
     return;
   }
   dive.active = false;
+  if (hintEl) hintEl.hidden = false;
   holdPerf(0.6);
   /* Back on the boat: the depth readout should not keep the last dive's
      number while the shop is open. */
