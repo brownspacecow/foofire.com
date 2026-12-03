@@ -3268,12 +3268,15 @@ function removeFromTank(index, slot) {
   if (!tank) return;
   const id = tank[slot];
   if (!id) return;
+  const item = itemById(id);
 
   tank.splice(slot, 1);
   state.collection.push(id);
   state.selectedTank = index;
   sound.ui();
-  renderAll();
+  /* Otherwise "That tank is full" would still be on screen after the player
+     just made room, which reads as a stale refusal. */
+  setMessageAndRender(`Took the ${item ? item.name : 'friend'} out of Tank ${index + 1}.`);
   saveSoon();
 }
 
