@@ -97,8 +97,14 @@ function dockMessage() {
      than the layout budget and pushed the whole page past the viewport. */
   const target = shopOpen ? shopView : container;
   if (messageEl.parentElement !== target) {
-    if (shopOpen) shopView.insertBefore(messageEl, shopView.firstChild);
-    else container.insertBefore(messageEl, banner);
+    /* The pane bar owns the top of the shop, so the status line docks
+       under it rather than above it. */
+    if (shopOpen) {
+      const tabs = shopView.querySelector('.shop-tabs');
+      shopView.insertBefore(messageEl, tabs ? tabs.nextSibling : shopView.firstChild);
+    } else {
+      container.insertBefore(messageEl, banner);
+    }
   }
   messageEl.classList.toggle('is-docked', shopOpen);
   /* The start card carries its own intro, and on small phones the room it
@@ -1091,8 +1097,10 @@ const goalProgress = (goal) => {
 
 function seedGoals() {
   if (state.goals.length) return;
+  /* The first rung of the dive log has to be reachable on the first dive:
+     a full basket pays out and the first upgrade stops feeling far away. */
   state.goals = [
-    { track: 'finds', n: 16, reward: 100 },
+    { track: 'finds', n: 6, reward: 100 },
     { track: 'trash', n: 10, reward: 95 },
     { track: 'visitors', n: 10, reward: 140 },
   ];
@@ -1574,7 +1582,8 @@ function fillOcean() {
 /* The reef gets picked over near the surface, which left the first screen
    of every dive as empty water: a new player swam down into nothing while
    the air ran out. Seed a handful of shallow finds and a friend or two
-   under the boat so the first dive always has something to swim at. */
+   inside the first frame — short landscape screens cut off anything much
+   below the boat, so the seed distances stay close enough for every view. */
 function seedShallows() {
   for (let i = 0; i < 3; i += 1) {
     const roll = rollFind(0.4);
@@ -1582,8 +1591,8 @@ function seedShallows() {
     dive.items.push({
       item: roll.item,
       value: roll.value,
-      x: WORLD.w / 2 + rand(-150, 150),
-      y: 300 + i * 80 + rand(-20, 20),
+      x: WORLD.w / 2 + (i === 1 ? 130 : -130) + rand(-30, 30),
+      y: dive.diver.y + 40 + i * 45 + rand(-8, 8),
       phase: rand(0, TAU),
     });
   }
@@ -1593,8 +1602,8 @@ function seedShallows() {
     const speed = { common: 62, uncommon: 70, rare: 78, legendary: 86 }[item.rarity] || 62;
     dive.friends.push({
       item,
-      x: WORLD.w / 2 + (i === 0 ? -170 : 170),
-      y: 380 + i * 120,
+      x: WORLD.w / 2 + (i === 0 ? -110 : 110),
+      y: dive.diver.y + 55 + i * 50,
       vx: rand(-1, 1),
       vy: rand(-1, 1),
       phase: rand(0, TAU),
@@ -2856,6 +2865,12 @@ function setMessageAndRender(text) {
 function bringGameIntoView() {
   if (!hudEl || !window.matchMedia('(min-width: 761px)').matches) return;
   hudEl.scrollIntoView({ block: 'start' });
+  /* The site header stays stuck to the top of the page, so a plain jump
+     tucks the game's own top row underneath it on a wide window. Step
+     back by its height so the top bar is still the first thing you read. */
+  const header = document.querySelector('.site-header');
+  const sticky = header ? Math.round(header.getBoundingClientRect().height) : 0;
+  if (sticky > 0 && window.scrollY > 0) window.scrollBy(0, -sticky);
 }
 
 /* Back out of the aquarium without diving, so its button is a real door and
@@ -2887,7 +2902,10 @@ function openShop(tab) {
 
 function selectTab(tab) {
   shopTabs.forEach((button) => {
-    button.setAttribute('aria-selected', String(button.dataset.tab === tab));
+    const open = button.dataset.tab === tab;
+    button.setAttribute('aria-selected', String(open));
+    /* One stop in the bar is tabbable at a time; the arrows walk the rest. */
+    button.setAttribute('tabindex', open ? '0' : '-1');
   });
   shopPanes.forEach((pane) => {
     pane.hidden = pane.dataset.pane !== tab;
@@ -2900,8 +2918,28 @@ function selectTab(tab) {
     state.selectedTank = state.selectedTank != null ? state.selectedTank : 0;
     renderTanks();
   }
+  /* Leaving the case drops any half-asked question about a shelf. */
+  if (tab !== 'display') clearShelfConfirm();
   if (tab === 'display') renderDisplay();
   if (tab === 'dex') renderDex();
+}
+
+/* A tab bar is one tab stop: arrows and Home/End move the selection. */
+const shopTabBar = document.querySelector('.shop-tabs');
+if (shopTabBar) {
+  shopTabBar.addEventListener('keydown', (event) => {
+    const index = shopTabs.indexOf(document.activeElement);
+    if (index < 0) return;
+    let next = null;
+    if (event.key === 'ArrowRight') next = (index + 1) % shopTabs.length;
+    else if (event.key === 'ArrowLeft') next = (index - 1 + shopTabs.length) % shopTabs.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = shopTabs.length - 1;
+    if (next === null) return;
+    event.preventDefault();
+    selectTab(shopTabs[next].dataset.tab);
+    shopTabs[next].focus();
+  });
 }
 
 function renderHud() {
@@ -3005,9 +3043,10 @@ function renderCounter() {
 
   haulEmpty.hidden = state.haul.length > 0;
   sellAllButton.disabled = state.haul.length === 0;
-  /* An empty basket has nothing to sell, and a dead bar floating over the
-     blank pane looked like a broken panel. */
-  if (counterFooter) counterFooter.hidden = state.haul.length === 0;
+  /* The sell bar stays docked even with an empty basket: it carries the
+     saving note, and on the full-screen phone shop it anchors the bottom
+     instead of leaving the pane to end in a void. Its button is disabled. */
+  if (counterFooter) counterFooter.hidden = false;
 }
 
 function renderTanks() {
@@ -3427,7 +3466,10 @@ function askRemoveFromDisplay(slot) {
   );
   caseConfirm.hidden = false;
   sound.ui();
-  caseConfirmKeep.focus();
+  /* A full case can push the question below the panel's fold, so bring it
+     into view before handing it the focus. */
+  caseConfirm.scrollIntoView({ block: 'nearest' });
+  caseConfirmKeep.focus({ preventScroll: true });
 }
 
 function clearShelfConfirm() {
@@ -3583,15 +3625,28 @@ const pointerWorld = (event) => {
 
 let dragging = false;
 
+/** The farthest point of the visible water from the diver. A fish the player
+    can see is a fish the net can reach, on a phone and on a wide desktop
+    window alike; the Butterfly Net adds to that on top. */
+function netReach() {
+  const halfW = dive.view.w / 2;
+  const halfH = dive.view.h / 2;
+  const dx = Math.max(dive.diver.x - (dive.cam.x - halfW), dive.cam.x + halfW - dive.diver.x);
+  const dy = Math.max(dive.diver.y - (dive.cam.y - halfH), dive.cam.y + halfH - dive.diver.y);
+  return Math.hypot(Math.max(0, dx), Math.max(0, dy)) + levelOf('net') * 45;
+}
+
 /** A tap near a sea friend scoops it up, so phones never need a net key. */
 function tapNet(point) {
   if (!dive.active || dive.bag >= bagSize(levelOf('bag'))) return false;
+  const reachLimit = netReach();
   let bestIndex = -1;
-  let bestDist = 86;
+  let bestDist = 96;
   dive.friends.forEach((friend, index) => {
     const distance = Math.hypot(friend.x - point.x, friend.y - point.y);
+    if (distance >= bestDist) return;
     const reach = Math.hypot(friend.x - dive.diver.x, friend.y - dive.diver.y);
-    if (distance < bestDist && reach < 150) {
+    if (reach < reachLimit) {
       bestDist = distance;
       bestIndex = index;
     }

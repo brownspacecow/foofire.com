@@ -886,7 +886,7 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 0.5rem;
-        margin-top: 0.7rem;
+        margin-top: 0.6rem;
         padding: 0.55rem 0.6rem;
         background: #241636;
         border: 3px solid var(--accent-soft);
@@ -2638,6 +2638,134 @@
           min-height: 48px;
         }
       }
+
+      /* The panes are the shop's navigation, so they run across its top as
+         one bar: five equal stops, a thumb tall, the open pane filled in.
+         This sits after every earlier tab rule, whose padding and wrapping
+         would otherwise break the bar apart. */
+      .shop-tabs,
+      body.dd-page .shop-tabs {
+        /* The docked status line still claims the first row for itself, so
+           the bar takes the row above it. */
+        order: -2;
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        flex-wrap: nowrap;
+        gap: 0;
+        padding: 0;
+      }
+
+      .dd-shop > .dd-message.is-docked,
+      body.dd-page .dd-shop > .dd-message.is-docked {
+        order: -1;
+      }
+
+      .shop-tab,
+      body.dd-page .shop-tab {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        justify-content: center;
+        gap: 0.15rem;
+        min-height: 48px;
+        padding: 0.34rem 0.1rem 0.28rem;
+        border: 0;
+        border-right: 2px solid var(--ink);
+        background: #16295a;
+        box-shadow: none;
+        text-align: center;
+      }
+
+      .shop-tab:last-child {
+        border-right: 0;
+      }
+
+      /* These two outrank the body rule above, which would otherwise paint
+         every stop the same and hide the open pane. */
+      body.dd-page .shop-tab:hover {
+        background: #21407d;
+      }
+
+      body.dd-page .shop-tab[aria-selected='true'] {
+        background: var(--accent-soft);
+        color: var(--ink);
+      }
+
+      .shop-tab .tab-icon,
+      body.dd-page .shop-tab .tab-icon {
+        font-size: 0.92rem;
+        line-height: 1;
+      }
+
+      .shop-tab .tab-label {
+        font-size: 0.38rem;
+        line-height: 1.35;
+      }
+
+      /* On a phone the shop is its own screen: the pane bar sits on the top
+         edge, and the page header and HUD step aside, so the shop never
+         shrinks into a band above an empty stretch of page. */
+      @media (max-width: 760px) {
+        html.dd-shop-open .dd-shop,
+        body.dd-shop-open .dd-shop {
+          position: fixed;
+          inset: 0;
+          z-index: 20;
+          padding-top: env(safe-area-inset-top, 0px);
+        }
+
+        html.dd-shop-open .dd-hud {
+          display: none;
+        }
+
+        /* The covered HUD was the only coin readout on a phone, so the shop
+           carries it: the balance and takings on one line, with the version
+           of the title row that no longer repeats the visitor line. */
+        html.dd-shop-open .dd-shop .shop-money {
+          display: flex;
+          flex-direction: row;
+          align-items: baseline;
+          gap: 0.4rem;
+          margin-left: auto;
+        }
+
+        html.dd-shop-open .dd-shop .shop-money .hud-label {
+          display: none;
+        }
+
+        html.dd-shop-open .dd-shop .shop-sub {
+          display: none;
+        }
+      }
+
+      /* Short landscape: the status line and a three-storey coin block were
+         eating two fifths of the screen before the basket even started. */
+      @media (orientation: landscape) and (max-height: 500px) {
+        body.dd-page .dd-shop > .dd-message.is-docked {
+          display: none;
+        }
+
+        body.dd-page .dd-shop .shop-topline {
+          padding: 0.3rem 0.6rem;
+        }
+
+        body.dd-page .dd-shop .shop-money {
+          flex-direction: row;
+          align-items: baseline;
+          gap: 0.45rem;
+        }
+
+        body.dd-page .dd-shop .shop-money .hud-label {
+          display: none;
+        }
+
+        /* The sticky sell bar hangs 0.8rem below the scrollport to cover the
+           body's padding; in landscape that clipped its bottom edge, so it
+           sits on the edge instead (its shadow still fills the gap). */
+        body.dd-page .dd-shop .pane-footer {
+          bottom: 0;
+        }
+      }
     </style>
     <link rel="icon" href="../../../public/favicon.svg" type="image/svg+xml" />
     <script src="../../utils/mobile-play.js" defer></script>
@@ -2741,6 +2869,69 @@
           </p>
 
           <div class="dd-shop" id="shop-view" hidden>
+            <nav class="shop-tabs" role="tablist" aria-label="Aquarium panels">
+              <button
+                class="shop-tab"
+                id="tab-counter"
+                type="button"
+                role="tab"
+                data-tab="counter"
+                aria-controls="pane-counter"
+                aria-selected="true"
+                tabindex="0"
+              >
+                <span class="tab-icon" aria-hidden="true">🧺</span><span class="tab-label">Counter</span>
+              </button>
+              <button
+                class="shop-tab"
+                id="tab-tanks"
+                type="button"
+                role="tab"
+                data-tab="tanks"
+                aria-controls="pane-tanks"
+                aria-selected="false"
+                tabindex="-1"
+              >
+                <span class="tab-icon" aria-hidden="true">🐠</span><span class="tab-label">Tanks</span>
+              </button>
+              <button
+                class="shop-tab"
+                id="tab-display"
+                type="button"
+                role="tab"
+                data-tab="display"
+                aria-controls="pane-display"
+                aria-selected="false"
+                tabindex="-1"
+              >
+                <span class="tab-icon" aria-hidden="true">🏆</span><span class="tab-label">Display</span>
+              </button>
+              <button
+                class="shop-tab"
+                id="tab-upgrades"
+                type="button"
+                role="tab"
+                data-tab="upgrades"
+                aria-controls="pane-upgrades"
+                aria-selected="false"
+                tabindex="-1"
+              >
+                <span class="tab-icon" aria-hidden="true">🛍️</span><span class="tab-label">Upgrades</span>
+              </button>
+              <button
+                class="shop-tab"
+                id="tab-dex"
+                type="button"
+                role="tab"
+                data-tab="dex"
+                aria-controls="pane-dex"
+                aria-selected="false"
+                tabindex="-1"
+              >
+                <span class="tab-icon" aria-hidden="true">📖</span><span class="tab-label">Collection</span>
+              </button>
+            </nav>
+
             <header class="shop-topline">
               <div>
                 <h2 class="shop-title">Reefside Aquarium</h2>
@@ -2762,26 +2953,14 @@
               </button>
             </header>
 
-            <nav class="shop-tabs" aria-label="Aquarium panels">
-              <button class="shop-tab" type="button" data-tab="counter" aria-selected="true">
-                <span class="tab-icon" aria-hidden="true">🧺</span><span class="tab-label">Counter</span>
-              </button>
-              <button class="shop-tab" type="button" data-tab="tanks" aria-selected="false">
-                <span class="tab-icon" aria-hidden="true">🐠</span><span class="tab-label">Tanks</span>
-              </button>
-              <button class="shop-tab" type="button" data-tab="display" aria-selected="false">
-                <span class="tab-icon" aria-hidden="true">🏆</span><span class="tab-label">Display</span>
-              </button>
-              <button class="shop-tab" type="button" data-tab="upgrades" aria-selected="false">
-                <span class="tab-icon" aria-hidden="true">🛍️</span><span class="tab-label">Upgrades</span>
-              </button>
-              <button class="shop-tab" type="button" data-tab="dex" aria-selected="false">
-                <span class="tab-icon" aria-hidden="true">📖</span><span class="tab-label">Collection</span>
-              </button>
-            </nav>
-
             <div class="shop-body">
-              <section class="shop-pane" data-pane="counter">
+              <section
+                class="shop-pane"
+                id="pane-counter"
+                role="tabpanel"
+                aria-labelledby="tab-counter"
+                data-pane="counter"
+              >
                 <p class="pane-hint">
                   Sell what you dragged up, or move the really good stuff into the display case
                   by the door.
@@ -2797,7 +2976,14 @@
                 </div>
               </section>
 
-              <section class="shop-pane" data-pane="tanks" hidden>
+              <section
+                class="shop-pane"
+                id="pane-tanks"
+                role="tabpanel"
+                aria-labelledby="tab-tanks"
+                data-pane="tanks"
+                hidden
+              >
                 <p class="pane-hint">
                   Every friend and every coral you place makes the aquarium more exciting, and
                   visitors pay more at the door.
@@ -2834,14 +3020,18 @@
                 </div>
               </section>
 
-              <section class="shop-pane" data-pane="display" hidden>
+              <section
+                class="shop-pane"
+                id="pane-display"
+                role="tabpanel"
+                aria-labelledby="tab-display"
+                data-pane="display"
+                hidden
+              >
                 <p class="pane-hint">
                   Rare finds go in the glass case by the door. Every visitor stops to look, and
                   you can always take one out and sell it.
                 </p>
-                <div class="case-frame">
-                  <div class="case-slots" id="case-slots"></div>
-                </div>
                 <div
                   class="case-confirm"
                   id="case-confirm"
@@ -2864,6 +3054,9 @@
                     </button>
                   </div>
                 </div>
+                <div class="case-frame">
+                  <div class="case-slots" id="case-slots"></div>
+                </div>
                 <h3 class="pane-heading">Ready to show off</h3>
                 <div class="case-picker" id="case-picker"></div>
                 <p class="pane-empty" id="case-empty" hidden>
@@ -2871,7 +3064,14 @@
                 </p>
               </section>
 
-              <section class="shop-pane" data-pane="upgrades" hidden>
+              <section
+                class="shop-pane"
+                id="pane-upgrades"
+                role="tabpanel"
+                aria-labelledby="tab-upgrades"
+                data-pane="upgrades"
+                hidden
+              >
                 <p class="pane-hint">
                   Spend your coins on better gear for the water, and on more reasons for
                   visitors to come inside.
@@ -2879,7 +3079,14 @@
                 <div class="shop-grid" id="upgrade-list"></div>
               </section>
 
-              <section class="shop-pane" data-pane="dex" hidden>
+              <section
+                class="shop-pane"
+                id="pane-dex"
+                role="tabpanel"
+                aria-labelledby="tab-dex"
+                data-pane="dex"
+                hidden
+              >
                 <p class="pane-hint" id="dex-count">0 discoveries</p>
                 <div class="dex-grid" id="dex-grid"></div>
               </section>

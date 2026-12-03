@@ -113,14 +113,18 @@ const FIND_ROWS = [
 
 export const FINDS = FIND_ROWS.map(([id, name, emoji, kind, rarity, min, max, blurb]) => {
   const displayable = kind !== 'coral' && (rarity === 'rare' || rarity === 'legendary');
+  /* The shallow reef is nearly all trash and common treasure. Lifting those
+     two tiers is what makes a first dive pay for its air; the rarer finds
+     and everything deeper keep their own values. */
+  const shallowLift = rarity === 'trash' ? 1.8 : rarity === 'common' ? 1.4 : 1;
   return {
     id,
     name,
     emoji,
     kind,
     rarity,
-    min,
-    max,
+    min: Math.round(min * shallowLift),
+    max: Math.round(max * shallowLift),
     blurb,
     rarityLabel: RARITIES[rarity].label,
     color: RARITIES[rarity].color,
@@ -246,7 +250,7 @@ export const UPGRADES = [
     name: 'Flippers',
     emoji: '🤿',
     max: 5,
-    costs: [200, 600, 1400, 3200, 6000],
+    costs: [150, 600, 1400, 3200, 6000],
     blurb: 'Swim faster so the quick friends stop getting away.',
     effect: (level) => `${swimSpeed(level)} swim speed`,
   },
@@ -255,7 +259,7 @@ export const UPGRADES = [
     name: 'Air Tank',
     emoji: '🫧',
     max: 5,
-    costs: [250, 450, 1100, 2600, 5500],
+    costs: [180, 450, 1100, 2600, 5500],
     blurb: 'More air means longer dives, and the deep is where it matters.',
     effect: (level) => `${airSeconds(level)} seconds of air`,
   },
@@ -264,7 +268,7 @@ export const UPGRADES = [
     name: 'Dive Bag',
     emoji: '🎒',
     max: 4,
-    costs: [200, 600, 1500, 3500],
+    costs: [150, 600, 1500, 3500],
     blurb: 'Carry more finds before you have to swim back up.',
     effect: (level) => `${bagSize(level)} finds per dive`,
   },
@@ -285,7 +289,7 @@ export const UPGRADES = [
     name: 'Butterfly Net',
     emoji: '🥅',
     max: 4,
-    costs: [300, 800, 1800, 4000],
+    costs: [260, 800, 1800, 4000],
     blurb: 'Scoop up sea friends from further away.',
     effect: (level) => `${catchRadius(level)} cm net`,
   },
@@ -294,7 +298,7 @@ export const UPGRADES = [
     name: 'Fish Tanks',
     emoji: '🐠',
     max: 4,
-    costs: [170, 700, 2100, 5400],
+    costs: [130, 700, 2100, 5400],
     blurb: 'Build another tank on the wall for another friend.',
     effect: (level) => `${tankCount(level)} tanks on the wall`,
   },
