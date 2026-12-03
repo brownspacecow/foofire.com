@@ -2701,6 +2701,36 @@
         font-size: 0.38rem;
         line-height: 1.35;
       }
+
+      /* On a phone the shop is the screen, so the HUD above it only repeated
+         the shop's own coins and gave the player a second Close. */
+      @media (max-width: 760px) {
+        html.dd-shop-open .dd-hud {
+          display: none;
+        }
+      }
+
+      /* Short landscape: the status line and a three-storey coin block were
+         eating two fifths of the screen before the basket even started. */
+      @media (orientation: landscape) and (max-height: 500px) {
+        body.dd-page .dd-shop > .dd-message.is-docked {
+          display: none;
+        }
+
+        body.dd-page .dd-shop .shop-topline {
+          padding: 0.3rem 0.6rem;
+        }
+
+        body.dd-page .dd-shop .shop-money {
+          flex-direction: row;
+          align-items: baseline;
+          gap: 0.45rem;
+        }
+
+        body.dd-page .dd-shop .shop-money .hud-label {
+          display: none;
+        }
+      }
     </style>
     <link rel="icon" href="../../../public/favicon.svg" type="image/svg+xml" />
     <script src="../../utils/mobile-play.js" defer></script>
