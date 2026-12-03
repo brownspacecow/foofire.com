@@ -2877,6 +2877,16 @@
           right: 0.4rem;
         }
       }
+      /* The floating close button hangs a few pixels below the shop header at
+         the narrowest widths and printed over the first line of a pane
+         ("...by the d|oor", "Ev|ery visitor"). Reserve that corner so no
+         text starts underneath it, without moving the wider layouts. */
+      @media (max-width: 380px) {
+        html.dd-shop-open .dd-shop .shop-body,
+        body.dd-shop-open .dd-shop .shop-body {
+          padding-top: 1.4rem;
+        }
+      }
 
       /* Short landscape: the status line and a three-storey coin block were
          eating two fifths of the screen before the basket even started. */
