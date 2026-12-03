@@ -2476,17 +2476,31 @@ function drawKrakenBeacon(now) {
   const edgeX = clamp(sx, 30, w - 30);
   const edgeY = clamp(sy, 92, h - 64);
   const pulse = 0.55 + Math.sin(now * 0.0045) * 0.45;
-  const way = ctx.createRadialGradient(edgeX, edgeY, 2, edgeX, edgeY, 46);
-  way.addColorStop(0, `rgba(255, 74, 190, ${(0.5 + pulse * 0.34).toFixed(3)})`);
-  way.addColorStop(0.5, `rgba(255, 74, 190, ${(0.18 + pulse * 0.12).toFixed(3)})`);
+  const way = ctx.createRadialGradient(edgeX, edgeY, 2, edgeX, edgeY, 64);
+  way.addColorStop(0, `rgba(255, 74, 190, ${(0.58 + pulse * 0.34).toFixed(3)})`);
+  way.addColorStop(0.5, `rgba(255, 74, 190, ${(0.22 + pulse * 0.14).toFixed(3)})`);
   way.addColorStop(1, 'rgba(255, 74, 190, 0)');
   ctx.fillStyle = way;
   ctx.beginPath();
-  ctx.arc(edgeX, edgeY, 46, 0, TAU);
+  ctx.arc(edgeX, edgeY, 64, 0, TAU);
   ctx.fill();
-  ctx.fillStyle = `rgba(255, 74, 190, ${(0.7 + pulse * 0.28).toFixed(3)})`;
+  /* A chevron on the rim of the glow points the way it went: a dot on the
+     edge alone reads as decoration, not as a direction. */
+  const angle = Math.atan2(sy - edgeY, sx - edgeX);
+  ctx.save();
+  ctx.translate(edgeX + Math.cos(angle) * 40, edgeY + Math.sin(angle) * 40);
+  ctx.rotate(angle);
+  ctx.fillStyle = `rgba(255, 158, 232, ${(0.8 + pulse * 0.2).toFixed(3)})`;
   ctx.beginPath();
-  ctx.arc(edgeX, edgeY, 8, 0, TAU);
+  ctx.moveTo(13, 0);
+  ctx.lineTo(-9, -11);
+  ctx.lineTo(-9, 11);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = `rgba(255, 74, 190, ${(0.78 + pulse * 0.22).toFixed(3)})`;
+  ctx.beginPath();
+  ctx.arc(edgeX, edgeY, 11, 0, TAU);
   ctx.fill();
 }
 
@@ -2498,20 +2512,20 @@ function drawKraken(now, left, top) {
   const w = dive.view.w || 1;
   const h = dive.view.h || 1;
 
-  if (sx < -280 || sx > w + 280 || sy < -280 || sy > h + 280) return;
+  if (sx < -380 || sx > w + 380 || sy < -380 || sy > h + 380) return;
 
   const t = now * 0.001;
   const awake = kraken.stirred ? 1 : 0.55;
 
   /* Its own cold light in the dark, so it can be seen from further away
      than anything else on the reef. */
-  const halo = ctx.createRadialGradient(sx, sy, 10, sx, sy, 230);
-  halo.addColorStop(0, `rgba(255, 122, 217, ${(0.24 + 0.1 * awake).toFixed(3)})`);
-  halo.addColorStop(0.45, 'rgba(178, 46, 150, 0.13)');
+  const halo = ctx.createRadialGradient(sx, sy, 12, sx, sy, 330);
+  halo.addColorStop(0, `rgba(255, 122, 217, ${(0.32 + 0.12 * awake).toFixed(3)})`);
+  halo.addColorStop(0.45, 'rgba(178, 46, 150, 0.18)');
   halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = halo;
   ctx.beginPath();
-  ctx.arc(sx, sy, 230, 0, TAU);
+  ctx.arc(sx, sy, 330, 0, TAU);
   ctx.fill();
 
   ctx.save();
@@ -2520,13 +2534,13 @@ function drawKraken(now, left, top) {
     const side = i % 2 === 0 ? -1 : 1;
     const step = Math.floor(i / 2);
     const sway = Math.sin(t * 2.2 + i * 1.3) * 0.18 * awake;
-    const reach = 72 + step * 20;
-    const rootX = sx + side * (26 - step * 4);
-    const rootY = sy + 14;
+    const reach = 104 + step * 30;
+    const rootX = sx + side * (38 - step * 5);
+    const rootY = sy + 18;
     const tipX = rootX + side * reach * (0.85 + sway);
     const tipY = rootY + reach * (0.9 - step * 0.05) + Math.sin(t * 2 + i) * 9;
     ctx.strokeStyle = 'rgba(74, 20, 74, 0.94)';
-    ctx.lineWidth = 14 - step * 1.2;
+    ctx.lineWidth = 18 - step * 1.6;
     ctx.beginPath();
     ctx.moveTo(rootX, rootY);
     ctx.quadraticCurveTo(rootX + side * reach * 0.42, rootY + reach * 0.5, tipX, tipY);
@@ -2541,23 +2555,28 @@ function drawKraken(now, left, top) {
 
   ctx.fillStyle = '#3d0f38';
   ctx.beginPath();
-  ctx.ellipse(sx, sy, 70, 86, 0, 0, TAU);
+  ctx.ellipse(sx, sy, 100, 124, 0, 0, TAU);
   ctx.fill();
+  /* Its edge catches the cold light, so the whole body reads in the dark
+     and not only the eyes. */
+  ctx.strokeStyle = `rgba(255, 122, 217, ${(0.2 + 0.16 * awake).toFixed(3)})`;
+  ctx.lineWidth = 3;
+  ctx.stroke();
   ctx.fillStyle = 'rgba(160, 52, 146, 0.46)';
   ctx.beginPath();
-  ctx.ellipse(sx - 18, sy - 16, 28, 38, -0.24, 0, TAU);
+  ctx.ellipse(sx - 26, sy - 24, 40, 54, -0.24, 0, TAU);
   ctx.fill();
   ctx.fillStyle = 'rgba(118, 38, 114, 0.85)';
   ctx.beginPath();
-  ctx.moveTo(sx - 22, sy - 70);
-  ctx.quadraticCurveTo(sx, sy - 108, sx + 22, sy - 70);
+  ctx.moveTo(sx - 32, sy - 100);
+  ctx.quadraticCurveTo(sx, sy - 154, sx + 32, sy - 100);
   ctx.closePath();
   ctx.fill();
 
-  const eye = 18;
+  const eye = 26;
   [-1, 1].forEach((side) => {
-    const ex = sx + side * 24;
-    const ey = sy + 8;
+    const ex = sx + side * 34;
+    const ey = sy + 12;
     const slit = 1 + Math.sin(now * 0.0022 + side) * 0.08;
     ctx.fillStyle = '#ffd93d';
     ctx.beginPath();
