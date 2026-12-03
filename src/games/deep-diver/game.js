@@ -1280,7 +1280,7 @@ function aquariumStats() {
     appeal,
     displayAppeal,
     ticket,
-    perSecond: visitors * ticket * 0.06 + levelOf('snacks') * 0.3,
+    perSecond: visitors * ticket * 0.2 + levelOf('snacks') * 1,
   };
 }
 
@@ -3076,7 +3076,9 @@ function renderUpgrades() {
 
     const effect = document.createElement('p');
     effect.className = 'upgrade-effect';
-    effect.textContent = upgrade.effect(level);
+    /* Show what the next purchase buys: reading the current level made every
+       unbought tier advertise "+0%" or "+0.0 coins a second". */
+    effect.textContent = upgrade.effect(cost == null ? level : level + 1);
 
     const buy = document.createElement('button');
     buy.type = 'button';

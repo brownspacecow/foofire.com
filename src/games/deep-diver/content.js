@@ -315,8 +315,8 @@ export const UPGRADES = [
     emoji: '💡',
     max: 4,
     costs: [110, 380, 1300, 3400],
-    blurb: 'Soft lights make every tank look its very best.',
-    effect: (level) => `Appeal +${level * 6}%`,
+    blurb: 'Better lighting lifts the place: every level pulls in a few more visitors.',
+    effect: (level) => `Visitors +${level * 5}%`,
   },
   {
     id: 'sign',
@@ -324,8 +324,8 @@ export const UPGRADES = [
     emoji: '🪧',
     max: 4,
     costs: [100, 340, 1100, 3000],
-    blurb: 'A big glowing sign brings more people off the street.',
-    effect: (level) => `Visitors +${level * 10}%`,
+    blurb: 'Word gets around the boardwalk: every level brings more people in.',
+    effect: (level) => `Visitors +${level * 12}%`,
   },
   {
     id: 'ticket',
@@ -343,7 +343,7 @@ export const UPGRADES = [
     max: 3,
     costs: [240, 900, 2600],
     blurb: 'Popcorn and juice by the exit, earning all day long.',
-    effect: (level) => `+${(level * 0.3).toFixed(1)} coins a second`,
+    effect: (level) => `+${level} coins a second`,
   },
 ];
 
