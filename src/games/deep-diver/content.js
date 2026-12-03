@@ -274,7 +274,7 @@ export const UPGRADES = [
     effect: (level) =>
       level === 0
         ? 'Rarity luck normal'
-        : `Rare +${rarityGain(level, RARITIES.rare.luckBoost)}% · legendary +${rarityGain(level, RARITIES.legendary.luckBoost)}%`,
+        : `Rare +${rarityShareGain(level, 'rare')}% · legendary +${rarityShareGain(level, 'legendary')}%`,
   },
   {
     id: 'net',
@@ -381,5 +381,20 @@ export const DEEP_DEPTH_LUCK = 2.84;
 export function rarityGain(level, luckBoost, depthLuck = DEEP_DEPTH_LUCK) {
   const after = 1 + luckBoost * (LUCK_PER_LEVEL_FIND * level + depthLuck);
   const before = 1 + luckBoost * (LUCK_PER_LEVEL_FIND * (level - 1) + depthLuck);
+  return Math.round((after / before - 1) * 100);
+}
+
+/** Share of finds that come back a given rarity, at one depth's luck. */
+function findShare(level, id, depthLuck) {
+  const table = rarityTable(LUCK_PER_LEVEL_FIND * level + depthLuck);
+  const total = table.reduce((sum, entry) => sum + entry.weight, 0) || 1;
+  const entry = table.find((candidate) => candidate.rarity.id === id);
+  return (entry ? entry.weight : 0) / total;
+}
+
+/** How much one more luck level moves the share of finds that rarity is. */
+export function rarityShareGain(level, id, depthLuck = DEEP_DEPTH_LUCK) {
+  const after = findShare(level, id, depthLuck);
+  const before = findShare(level - 1, id, depthLuck);
   return Math.round((after / before - 1) * 100);
 }
