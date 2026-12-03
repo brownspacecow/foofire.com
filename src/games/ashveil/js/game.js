@@ -106,6 +106,13 @@ export class Game {
     this.resize();
     this.buildPreviewScene();
     window.addEventListener('resize', () => this.resize());
+    // The frame can change size without the window doing so — a scrollbar
+    // arriving, or the phone's play mode taking the screen — and a canvas left
+    // at the old size gets clipped. Watch the frame itself.
+    if (typeof ResizeObserver !== 'undefined') {
+      this.frameObserver = new ResizeObserver(() => this.resize());
+      this.frameObserver.observe(this.canvas.parentElement || this.canvas);
+    }
 
     this.lastFrame = performance.now();
     requestAnimationFrame((now) => this.loop(now));
@@ -181,7 +188,13 @@ export class Game {
     this.ui.syncHero();
     this.enterZone('town', 'default', { skipFade: true });
     this.ui.flashBig(cls.name);
-    this.ui.toast('Click to move. Click a foe to attack. Press 1–3 for skills.', '#d8c9a2');
+    const byTouch = window.matchMedia?.('(hover: none), (pointer: coarse)').matches;
+    this.ui.toast(
+      byTouch
+        ? 'Tap to move. Tap a foe to attack. Tap a skill to cast.'
+        : 'Click to move. Click a foe to attack. Press 1–3 for skills.',
+      '#d8c9a2',
+    );
     this.save();
   }
 
@@ -549,9 +562,13 @@ export class Game {
     // is exactly what a fullscreen switch or a window resize needs to escape.
     const holder = this.canvas.parentElement || this.canvas;
     const rect = holder.getBoundingClientRect();
-    this.viewW = Math.max(320, holder.clientWidth || rect.width);
-    this.viewH = Math.max(240, holder.clientHeight || rect.height);
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const viewW = Math.max(320, holder.clientWidth || rect.width);
+    const viewH = Math.max(240, holder.clientHeight || rect.height);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (viewW === this.viewW && viewH === this.viewH && dpr === this.dpr) return;
+    this.viewW = viewW;
+    this.viewH = viewH;
+    this.dpr = dpr;
     this.canvas.width = Math.floor(this.viewW * this.dpr);
     this.canvas.height = Math.floor(this.viewH * this.dpr);
     this.canvas.style.width = `${this.viewW}px`;

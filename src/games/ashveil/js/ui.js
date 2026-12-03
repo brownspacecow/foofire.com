@@ -107,6 +107,10 @@ export class UI {
       node.hidden = key !== name;
     }
     this.el.hud.hidden = name !== 'playing';
+    const frame = this.game.canvas.parentElement;
+    // A run keeps the full-height frame through death and victory, so those
+    // cards do not collapse the playfield out from under the player.
+    frame?.classList.toggle('is-playing', name !== 'title');
     if (name === 'title') this.el.titleContinue.hidden = !this.game.hasSave();
   }
 
@@ -841,6 +845,7 @@ export class UI {
             <li><kbd>J</kbd><span>The task, and what you know.</span></li>
             <li><kbd>Esc</kbd><span>Close a panel, or pause.</span></li>
             <li><kbd>M</kbd><span>Travel from a waypoint.</span></li>
+            <li><kbd>Touch</kbd><span>Tap to move or strike. The skill buttons cast, and a long press reads a relic.</span></li>
           </ul>
         </section>
         <section>
