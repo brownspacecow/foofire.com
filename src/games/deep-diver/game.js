@@ -1048,6 +1048,9 @@ function renderGoals() {
 
 // ------------------------------------------------------------ save / load
 let saveTimer = 0;
+/* Set when the save says a dive was running, so the boat can say what happened
+   to it instead of pretending nothing was lost. */
+let interruptedDive = false;
 
 function saveNow() {
   saveTimer = 0;
@@ -1066,6 +1069,8 @@ function saveNow() {
         discovered: [...state.discovered],
         goals: state.goals,
         goalsDone: state.goalsDone,
+        started: state.started,
+        diving: dive.active,
         stats: {
           dives: Math.round(state.stats.dives),
           finds: Math.round(state.stats.finds),
@@ -1109,6 +1114,9 @@ function loadGame() {
   try {
     const data = JSON.parse(raw);
     if (!data || typeof data !== 'object') return;
+
+    if (data.started === true) state.started = true;
+    if (data.diving === true) interruptedDive = true;
 
     if (Number.isFinite(data.coins)) {
       state.coins = clamp(Math.floor(data.coins), 0, 9_999_999);
@@ -3622,7 +3630,15 @@ function boot() {
   renderAll();
   updateButtons();
 
-  setMessage('The water is waiting. Dive when you are ready.');
+  /* A returning player is already past the start card; a quiet reload should
+     not replay the intro, and a reload mid-dive should not drop the run
+     without a word. */
+  if (state.started) overlay.hidden = true;
+  setMessage(
+    interruptedDive
+      ? 'Back on the boat — that dive ended when the page reloaded.'
+      : 'The water is waiting. Dive when you are ready.',
+  );
 }
 
 boot();
