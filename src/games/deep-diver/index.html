@@ -25,54 +25,6 @@
         padding: 0 1rem 3.5rem;
       }
 
-      /* The HUD, tabs and buttons are pixel-font rem sizes tuned for a phone
-         held close. On a desktop the page reads at arm's length, where the
-         same sizes land around 6-7px, so the root scales them back up. The
-         phone layouts keep the 16px root and are untouched. */
-      @media (min-width: 761px) {
-        html {
-          font-size: 20px;
-        }
-
-        /* At this size the card carries more text than the water box it sits
-           in on a laptop, so the intro takes the window like a title screen
-           and the kicker, record line and fine print stand down exactly as
-           they do on a phone: the blurb, the rules and the start button are
-           what a first run needs. The rules scroll only if a very short
-           window cannot hold them, and the button stays put. */
-        .dd-overlay {
-          position: fixed;
-          inset: 0;
-        }
-
-        .dd-card {
-          display: flex;
-          flex-direction: column;
-        }
-
-        .dd-card .card-kicker,
-        .dd-card .dd-stats,
-        .dd-card .overlay-fine {
-          display: none;
-        }
-
-        .dd-card .rules {
-          flex: 1 1 auto;
-          min-height: 0;
-          overflow-y: auto;
-        }
-
-        #start-button {
-          flex: 0 0 auto;
-        }
-      }
-
-      @media (min-width: 1200px) {
-        html {
-          font-size: 23px;
-        }
-      }
-
       .dd-hud {
         display: flex;
         flex-wrap: wrap;
@@ -2579,6 +2531,55 @@
 
         .goal-row {
           font-size: 0.72rem;
+        }
+      }
+
+      /* The HUD, tabs and buttons are pixel-font rem sizes tuned for a phone
+         held close. On a desktop the page reads at arm's length, where the
+         same sizes land around 6-7px, so the root scales them back up. The
+         phone layouts keep the 16px root and are untouched. This sits last
+         so it also wins over the base rules it adjusts. */
+      @media (min-width: 761px) {
+        html {
+          font-size: 20px;
+        }
+
+        /* At this size the card carries more text than the water box it sits
+           in on a laptop, so the intro takes the window like a title screen
+           and the kicker, record line and fine print stand down exactly as
+           they do on a phone: the blurb, the rules and the start button are
+           what a first run needs. The rules scroll only if a very short
+           window cannot hold them, and the button stays put. */
+        body.dd-page .dd-overlay {
+          position: fixed;
+          inset: 0;
+        }
+
+        body.dd-page .dd-card {
+          display: flex;
+          flex-direction: column;
+        }
+
+        body.dd-page .dd-card .card-kicker,
+        body.dd-page .dd-card .dd-stats,
+        body.dd-page .dd-card .overlay-fine {
+          display: none;
+        }
+
+        body.dd-page .dd-card .rules {
+          flex: 1 1 auto;
+          min-height: 0;
+          overflow-y: auto;
+        }
+
+        body.dd-page #start-button {
+          flex: 0 0 auto;
+        }
+      }
+
+      @media (min-width: 1200px) {
+        html {
+          font-size: 23px;
         }
       }
     </style>
