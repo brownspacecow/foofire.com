@@ -3,7 +3,7 @@
  * stat aggregation. Everything is procedural, Diablo-style.
  */
 
-import { RNG, clamp } from './util.js';
+import { RNG, clamp } from './util.js?v=2f0a4b2956';
 
 export const RARITY = {
   common: { key: 'common', label: 'Common', color: '#cfc8b8', weight: 14, affixes: [0, 0] },

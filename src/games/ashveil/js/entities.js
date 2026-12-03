@@ -3,8 +3,8 @@
  * projectiles, ground effects, loot and particles. Rendering lives in render.js.
  */
 
-import { audio } from './audio.js';
-import { getMonster, ELITE_MODS } from './monsters.js';
+import { audio } from './audio.js?v=256c47d420';
+import { getMonster, ELITE_MODS } from './monsters.js?v=3dd1fd66cc';
 import {
   TILE,
   T,
@@ -14,8 +14,8 @@ import {
   lineOfSight,
   pixelToTile,
   tileCenter,
-} from './world.js';
-import { clamp, dist, angleTo, approachAngle, TAU, RNG } from './util.js';
+} from './world.js?v=13decac731';
+import { clamp, dist, angleTo, approachAngle, TAU, RNG } from './util.js?v=2f0a4b2956';
 
 const rng = new RNG('ashveil-entities');
 let entityId = 0;

@@ -3,7 +3,7 @@
  * the Choir Pit. Tiles, props, lights, spawns, exits and A* pathfinding.
  */
 
-import { RNG, clamp, dist2 } from './util.js';
+import { RNG, clamp, dist2 } from './util.js?v=2f0a4b2956';
 
 export const TILE = 64;
 export const T = {

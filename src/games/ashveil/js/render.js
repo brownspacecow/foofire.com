@@ -3,9 +3,9 @@
  * creatures and props are drawn in depth order, then lamplight, fog, embers.
  */
 
-import { TILE, T } from './world.js';
-import { clamp, dist, TAU, shade, alpha, mixHex } from './util.js';
-import { RARITY } from './items.js';
+import { TILE, T } from './world.js?v=13decac731';
+import { clamp, dist, TAU, shade, alpha, mixHex } from './util.js?v=2f0a4b2956';
+import { RARITY } from './items.js?v=79f459c2da';
 
 const hash2 = (x, y, seed = 0) => {
   let h = Math.imul(x + 374761393, 668265263) ^ Math.imul(y + 1442695041, 2246822519) ^ seed;
