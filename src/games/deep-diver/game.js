@@ -89,6 +89,11 @@ const gameShell = document.querySelector('.dd-game');
 
 const shopView = document.querySelector('#shop-view');
 const shopClose = document.querySelector('#shop-close');
+const cutscene = document.querySelector('#cutscene');
+const cutsceneCanvas = document.querySelector('#cutscene-canvas');
+const cutsceneCtx = cutsceneCanvas ? cutsceneCanvas.getContext('2d') : null;
+const cutsceneCaption = document.querySelector('#cutscene-caption');
+const cutsceneSkip = document.querySelector('#cutscene-skip');
 
 function dockMessage() {
   const shopOpen = Boolean(shopView && !shopView.hidden);
@@ -956,6 +961,14 @@ const sound = (() => {
       noise(0.5, { gain: 0.035, freq: 260, sweep: 2400 });
       noise(0.35, { gain: 0.03, freq: 700, type: 'bandpass', q: 0.7, delay: 0.4, sweep: 180 });
       tone(220, 0.3, { type: 'sine', gain: 0.02, slide: 90 });
+    },
+    /* The little outboard waking up behind the splash, so the ride home has
+       an engine under it and not just the boat's own ambience. */
+    ride: () => {
+      duckMusic(0.45, 0.3);
+      noise(0.95, { gain: 0.016, freq: 90, sweep: 150 });
+      tone(58, 0.9, { type: 'square', gain: 0.012, slide: 44 });
+      tone(96, 0.45, { type: 'triangle', gain: 0.01, delay: 0.3, slide: 72 });
     },
     sting: () => {
       tone(46, 2.2, { type: 'sine', gain: 0.05, slide: 30 });
@@ -2064,7 +2077,7 @@ function updateButtons() {
   /* The aquarium is a boat-side screen and its button is the door: it opens
      the panel and closes it again. Leaving it disabled while the panel was
      open made it a dead control, because surfacing opens the panel. */
-  shopButton.disabled = overlayOpen;
+  shopButton.disabled = overlayOpen || cutscenePlaying;
   shopButton.textContent = shopOpen ? '✕ Close' : '🐠 Aquarium';
   shopButton.setAttribute('aria-expanded', String(shopOpen));
   shopButton.title = overlayOpen
@@ -2075,12 +2088,12 @@ function updateButtons() {
   /* Diving belongs on the boat itself, not only inside the panel: with the
      panel closed the player still needs a way back into the water. */
   diveButton.hidden = dive.active;
-  diveButton.disabled = dive.active;
+  diveButton.disabled = dive.active || cutscenePlaying;
   /* Surfacing is the only way out of a dive, so the button stays live even
      when the diver is out of range: a tap then says why instead of being
      swallowed by a disabled control. */
   const canSurface = nearTheLight();
-  surfaceButton.disabled = !dive.active;
+  surfaceButton.disabled = !dive.active || cutscenePlaying;
   surfaceButton.classList.toggle('is-locked', dive.active && !canSurface);
   surfaceButton.title =
     dive.active && !canSurface
@@ -2187,29 +2200,44 @@ function surfaceDive(reason) {
   sound.setMode('boat');
   sound.surface();
   saveNow();
-  openShop('counter');
-  if (reason === 'air') {
-    setMessage(
-      lost > 0
-        ? tanked > 0
-          ? `Out of air! The dark took ${lost} ${lost === 1 ? 'find' : 'finds'} back. ${Math.max(0, basketCaught - lost)} kept in the basket, ${tanked} for the tanks.`
-          : `Out of air! The dark took ${lost} ${lost === 1 ? 'find' : 'finds'} back. You kept the rest.`
-        : 'Out of air! Something brought you back up. Look what came with you.',
-    );
-    showBanner(
-      'Out of air!',
-      lost > 0 ? `The dark took ${lost} back` : 'Everything you found came back up',
-      'surface',
-    );
-  } else if (count === 0) {
-    setMessage('Back on the boat with empty hands. The tanks are still watching.');
+  /* Surfacing by hand is a boat ride home rather than a jump cut into the
+     panel; the ride lands on the island where the shop and the tanks sit.
+     Running out of air still returns at once, so the banner saying what the
+     dark took lands while the dive is still the last thing that happened. */
+  const arrive = () => {
+    openShop('counter');
+    if (reason === 'air') {
+      setMessage(
+        lost > 0
+          ? tanked > 0
+            ? `Out of air! The dark took ${lost} ${lost === 1 ? 'find' : 'finds'} back. ${Math.max(0, basketCaught - lost)} kept in the basket, ${tanked} for the tanks.`
+            : `Out of air! The dark took ${lost} ${lost === 1 ? 'find' : 'finds'} back. You kept the rest.`
+          : 'Out of air! Something brought you back up. Look what came with you.',
+      );
+      showBanner(
+        'Out of air!',
+        lost > 0 ? `The dark took ${lost} back` : 'Everything you found came back up',
+        'surface',
+      );
+    } else if (count === 0) {
+      setMessage('Back on the boat with empty hands. The tanks are still watching.');
+    } else {
+      setMessage(
+        tanked > 0
+          ? `Back on the boat with ${count} ${count === 1 ? 'find' : 'finds'} — ${basketCaught} in the basket, ${tanked} for the tanks.`
+          : `Back on the boat with ${count} ${count === 1 ? 'find' : 'finds'}. Nothing followed you.`,
+      );
+      showBanner(
+        `Back up with ${count}`,
+        count === 1 ? 'find in the basket' : 'finds in the basket',
+        'surface',
+      );
+    }
+  };
+  if (reason === 'manual' && cutsceneCanvas && !prefersReducedMotion()) {
+    playBoatCutscene(arrive);
   } else {
-    setMessage(
-      tanked > 0
-        ? `Back on the boat with ${count} ${count === 1 ? 'find' : 'finds'} — ${basketCaught} in the basket, ${tanked} for the tanks.`
-        : `Back on the boat with ${count} ${count === 1 ? 'find' : 'finds'}. Nothing followed you.`,
-    );
-    showBanner(`Back up with ${count}`, count === 1 ? 'find in the basket' : 'finds in the basket', 'surface');
+    arrive();
   }
 }
 
@@ -3753,6 +3781,495 @@ canvas.addEventListener('pointerup', endDrag);
 canvas.addEventListener('pointercancel', endDrag);
 canvas.addEventListener('pointerleave', endDrag);
 
+// ---------------------------------------------------------- the boat ride
+/* Surfacing used to cut from the water straight into the shop panel. A short
+   ride home does the explaining instead: the diver climbs the ladder, the boat
+   crosses the bay, and the island with the shop and the tanks comes up out of
+   the dark. It is a cutscene, so it is short, it can be skipped, and it never
+   costs air, coins or a dive. */
+const cutsceneView = { w: 0, h: 0 };
+const CUTSCENE_SECONDS = 3.4;
+let cutscenePlaying = false;
+let cutsceneAfter = null;
+
+const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+
+function cutsceneCaptionFor(t) {
+  if (t < 0.34) return 'Up the ladder, and back on the boat.';
+  if (t < 0.78) return 'Across the bay, out to the reef where the tanks are.';
+  return 'Reefside Aquarium — still open at this hour.';
+}
+
+function resizeCutscene() {
+  if (!cutsceneCanvas || !cutsceneCtx) return;
+  const cssW = Math.max(240, Math.round(cutsceneCanvas.clientWidth || 0));
+  const cssH = Math.max(240, Math.round(cutsceneCanvas.clientHeight || 0));
+  cutsceneView.w = cssW;
+  cutsceneView.h = cssH;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const width = Math.round(cssW * dpr);
+  const height = Math.round(cssH * dpr);
+  /* Phones fire resize while rotating; only resize when it moved. */
+  if (cutsceneCanvas.width !== width || cutsceneCanvas.height !== height) {
+    cutsceneCanvas.width = width;
+    cutsceneCanvas.height = height;
+  }
+  cutsceneCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function drawCutscene(now, t) {
+  const paint = cutsceneCtx;
+  const w = cutsceneView.w;
+  const h = cutsceneView.h;
+  if (!paint || !w || !h) return;
+
+  const horizon = Math.round(h * 0.6);
+  /* Arrive before the last caption, so the final beat shows the boat at the
+     dock instead of still crossing the bay under "still open". */
+  const ride = easeInOut(clamp((t - 0.2) / 0.6, 0, 1));
+  const climb = easeInOut(clamp(t / 0.28, 0, 1));
+  const lit = clamp(0.25 + ride * 0.9, 0, 1);
+
+  paint.clearRect(0, 0, w, h);
+
+  // A night sky that only warms up near the island.
+  const sky = paint.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, '#060d16');
+  sky.addColorStop(0.55, '#102233');
+  sky.addColorStop(1, '#2a414d');
+  paint.fillStyle = sky;
+  paint.fillRect(0, 0, w, horizon);
+
+  for (let i = 0; i < 48; i += 1) {
+    const x = (((i * 197.3) % w) + w) % w;
+    const y = ((i * 71.7) % (horizon * 0.74)) + 6;
+    const twinkle = 0.25 + 0.4 * Math.abs(Math.sin(now * 0.0009 + i * 1.7));
+    paint.fillStyle = `rgba(214, 236, 228, ${twinkle.toFixed(3)})`;
+    paint.fillRect(x, y, 1.7, 1.7);
+  }
+
+  // The moon, and the path it leaves on the water.
+  const moonX = w * 0.16;
+  const moonY = horizon * 0.26;
+  const moonR = clamp(Math.min(w, h) * 0.045, 9, 22);
+  const halo = paint.createRadialGradient(moonX, moonY, moonR * 0.4, moonX, moonY, moonR * 6);
+  halo.addColorStop(0, 'rgba(226, 244, 222, 0.32)');
+  halo.addColorStop(1, 'rgba(226, 244, 222, 0)');
+  paint.fillStyle = halo;
+  paint.fillRect(moonX - moonR * 6, moonY - moonR * 6, moonR * 12, moonR * 12);
+  paint.fillStyle = '#e6f2d9';
+  paint.beginPath();
+  paint.arc(moonX, moonY, moonR, 0, TAU);
+  paint.fill();
+  paint.fillStyle = 'rgba(178, 198, 176, 0.4)';
+  paint.beginPath();
+  paint.arc(moonX - moonR * 0.3, moonY - moonR * 0.22, moonR * 0.26, 0, TAU);
+  paint.arc(moonX + moonR * 0.34, moonY + moonR * 0.3, moonR * 0.17, 0, TAU);
+  paint.fill();
+
+  const sea = paint.createLinearGradient(0, horizon, 0, h);
+  sea.addColorStop(0, '#193b45');
+  sea.addColorStop(0.4, '#0c232e');
+  sea.addColorStop(1, '#040f15');
+  paint.fillStyle = sea;
+  paint.fillRect(0, horizon, w, h - horizon);
+
+  for (let i = 0; i < 7; i += 1) {
+    const pathW = moonR * (1.6 + i * 0.6);
+    const pathY = horizon + 5 + i * (h - horizon) * 0.052;
+    paint.fillStyle = `rgba(198, 226, 208, ${(0.11 - i * 0.012).toFixed(3)})`;
+    paint.fillRect(moonX - pathW / 2 + Math.sin(now * 0.001 + i) * 5, pathY, pathW, 1.6);
+  }
+
+  paint.lineWidth = 2;
+  for (let i = 0; i < 5; i += 1) {
+    paint.strokeStyle = 'rgba(170, 214, 206, 0.14)';
+    const waveY = horizon + (i + 1) * ((h - horizon) / 6);
+    paint.beginPath();
+    for (let x = 0; x <= w; x += 26) {
+      const y = waveY + Math.sin(x * 0.018 + now * 0.0016 + i) * 2.2;
+      if (x === 0) paint.moveTo(x, y);
+      else paint.lineTo(x, y);
+    }
+    paint.stroke();
+  }
+
+  // The island, sliding up out of the dark as the boat comes in. It is a low
+  // reef mound, not a cliff: at phone width a tall one ate the whole right
+  // of the frame and cut the aquarium in half.
+  const islandW = Math.min(w * 0.62, 460) * (0.85 + 0.15 * ride);
+  const islandH = islandW * 0.2;
+  const islandX = w * (1.18 - 0.46 * ride);
+  const baseY = horizon + 2;
+  const left = islandX - islandW / 2;
+
+  paint.fillStyle = '#071216';
+  paint.beginPath();
+  paint.moveTo(left, baseY + 10);
+  paint.bezierCurveTo(
+    left + islandW * 0.1,
+    baseY - islandH * 0.2,
+    islandX - islandW * 0.26,
+    baseY - islandH,
+    islandX - islandW * 0.04,
+    baseY - islandH,
+  );
+  paint.bezierCurveTo(
+    islandX + islandW * 0.16,
+    baseY - islandH,
+    islandX + islandW * 0.3,
+    baseY - islandH * 0.45,
+    islandX + islandW * 0.44,
+    baseY - islandH * 0.12,
+  );
+  paint.quadraticCurveTo(islandX + islandW * 0.48, baseY - islandH * 0.02, islandX + islandW / 2, baseY + 10);
+  paint.closePath();
+  paint.fill();
+  /* A thin edge of light along the shore, so the mound separates from the
+     water instead of being one more black shape on it. */
+  paint.strokeStyle = `rgba(120, 160, 148, ${(0.16 + 0.1 * lit).toFixed(3)})`;
+  paint.lineWidth = 1.6;
+  paint.stroke();
+
+  const u = islandW / 300;
+  const plateauY = baseY - islandH + 2;
+  const shopX = islandX - islandW * 0.12;
+  const tankX = islandX + islandW * 0.11;
+
+  const warm = paint.createRadialGradient(
+    islandX,
+    baseY - islandH * 0.7,
+    2,
+    islandX,
+    baseY - islandH * 0.7,
+    islandW * 0.32,
+  );
+  warm.addColorStop(0, `rgba(255, 208, 128, ${(0.16 * lit).toFixed(3)})`);
+  warm.addColorStop(1, 'rgba(255, 208, 128, 0)');
+  paint.fillStyle = warm;
+  paint.fillRect(islandX - islandW * 0.5, baseY - islandH * 2, islandW, islandH * 2.2);
+
+  // Palms behind the buildings, dark against the lit windows.
+  const palm = (px, scale) => {
+    paint.strokeStyle = '#04100f';
+    paint.lineWidth = 2.2 * scale;
+    paint.beginPath();
+    paint.moveTo(px, plateauY);
+    paint.quadraticCurveTo(px - 3 * scale, plateauY - 16 * scale, px + 1 * scale, plateauY - 30 * scale);
+    paint.stroke();
+    paint.fillStyle = '#06181a';
+    for (let a = 0; a < 4; a += 1) {
+      const angle = -Math.PI * 0.7 + a * 0.42;
+      paint.beginPath();
+      paint.moveTo(px + 1 * scale, plateauY - 30 * scale);
+      paint.quadraticCurveTo(
+        px + 1 * scale + Math.cos(angle) * 22 * scale,
+        plateauY - 30 * scale + Math.sin(angle) * 12 * scale - 5 * scale,
+        px + 1 * scale + Math.cos(angle) * 32 * scale,
+        plateauY - 30 * scale + Math.sin(angle) * 16 * scale + 5 * scale,
+      );
+      paint.closePath();
+      paint.fill();
+    }
+  };
+  palm(islandX - islandW * 0.31, u * 0.9);
+  palm(islandX + islandW * 0.29, u * 0.8);
+
+  // The shop, warm behind its windows.
+  paint.fillStyle = '#132a2b';
+  paint.fillRect(shopX - 19 * u, plateauY - 30 * u, 44 * u, 30 * u);
+  paint.beginPath();
+  paint.moveTo(shopX - 25 * u, plateauY - 30 * u);
+  paint.lineTo(shopX + 3 * u, plateauY - 44 * u);
+  paint.lineTo(shopX + 31 * u, plateauY - 30 * u);
+  paint.closePath();
+  paint.fillStyle = '#1d3a3a';
+  paint.fill();
+  paint.fillStyle = `rgba(255, 204, 118, ${(0.35 + 0.55 * lit).toFixed(3)})`;
+  paint.fillRect(shopX - 13 * u, plateauY - 23 * u, 11 * u, 9 * u);
+  paint.fillRect(shopX + 4 * u, plateauY - 23 * u, 11 * u, 9 * u);
+  paint.fillRect(shopX - 4 * u, plateauY - 12 * u, 8 * u, 12 * u);
+
+  // The tanks: a glass hall with the lights on inside.
+  paint.fillStyle = '#10242a';
+  paint.fillRect(tankX - 30 * u, plateauY - 27 * u, 66 * u, 27 * u);
+  paint.beginPath();
+  paint.moveTo(tankX - 32 * u, plateauY - 27 * u);
+  paint.lineTo(tankX + 3 * u, plateauY - 33 * u);
+  paint.lineTo(tankX + 38 * u, plateauY - 27 * u);
+  paint.closePath();
+  paint.fillStyle = '#163036';
+  paint.fill();
+  paint.strokeStyle = `rgba(166, 232, 220, ${(0.3 + 0.45 * lit).toFixed(3)})`;
+  paint.lineWidth = 1.6;
+  paint.strokeRect(tankX - 30 * u, plateauY - 27 * u, 66 * u, 27 * u);
+  for (let i = 0; i < 3; i += 1) {
+    paint.fillStyle = `rgba(140, 226, 212, ${(0.22 + 0.4 * lit).toFixed(3)})`;
+    paint.fillRect(tankX - 25 * u + i * 18 * u, plateauY - 22 * u, 14 * u, 17 * u);
+  }
+
+  // The lit windows carried down the water, so the island sits in it.
+  [
+    { x: shopX, tone: 'rgba(255, 202, 120, 0.1)' },
+    { x: tankX + 3 * u, tone: 'rgba(140, 226, 212, 0.09)' },
+  ].forEach((reflection) => {
+    paint.fillStyle = reflection.tone;
+    for (let i = 0; i < 6; i += 1) {
+      const width = (10 - i) * u * 2.2;
+      paint.fillRect(
+        reflection.x - width / 2 + Math.sin(now * 0.002 + i) * 2,
+        baseY + 12 + i * 9 * u,
+        width,
+        2,
+      );
+    }
+  });
+
+  const boatScale = clamp(Math.min(w, h) / 460, 0.7, 1.35);
+  const boatStartX = w * 0.16;
+  const boatEndX = islandX - islandW * 0.4 - 34 * boatScale;
+  const boatX = boatStartX + (boatEndX - boatStartX) * ride;
+  const boatY = horizon + (h - horizon) * (0.4 - 0.14 * ride) + Math.sin(now * 0.0022) * 2.4;
+
+  // A short dock off the island's own shore. A jetty reaching out across the
+  // bay drew a rail straight over the boat, so it stays by the island.
+  if (ride > 0.3) {
+    const jetty = clamp((ride - 0.3) / 0.5, 0, 1);
+    const dockX = left + islandW * 0.16;
+    const dockY = baseY + 8;
+    paint.strokeStyle = `rgba(198, 218, 204, ${(0.32 * jetty).toFixed(3)})`;
+    paint.lineWidth = 4;
+    paint.beginPath();
+    paint.moveTo(dockX, dockY);
+    paint.lineTo(dockX - 46 * u, dockY);
+    paint.stroke();
+    paint.fillStyle = `rgba(198, 218, 204, ${(0.36 * jetty).toFixed(3)})`;
+    paint.fillRect(dockX - 48 * u, dockY, 3, 12 * u);
+    paint.fillRect(dockX - 2, dockY, 3, 12 * u);
+  }
+
+  if (ride > 0.04 && ride < 0.98) {
+    const push = Math.sin(ride * Math.PI);
+    for (let i = 1; i <= 7; i += 1) {
+      paint.strokeStyle = `rgba(206, 236, 226, ${(0.22 * push * (1 - i / 8)).toFixed(3)})`;
+      paint.lineWidth = 2;
+      paint.beginPath();
+      paint.ellipse(
+        boatX - 44 * boatScale - i * 17 * boatScale,
+        boatY + 9 * boatScale + i * 1.6,
+        (8 + i * 4) * boatScale,
+        (2.4 + i * 0.7) * boatScale,
+        0,
+        0,
+        TAU,
+      );
+      paint.stroke();
+    }
+  }
+
+  // The boat itself, bow to the right, lamp on a short mast.
+  paint.save();
+  paint.translate(boatX, boatY);
+  paint.scale(boatScale, boatScale);
+  paint.rotate(Math.sin(now * 0.0017) * 0.025);
+
+  paint.fillStyle = '#5d3a22';
+  paint.beginPath();
+  paint.moveTo(48, -2);
+  paint.quadraticCurveTo(24, -14, -14, -13);
+  paint.quadraticCurveTo(-44, -12, -48, 0);
+  paint.quadraticCurveTo(-42, 12, -12, 13);
+  paint.quadraticCurveTo(20, 14, 48, -2);
+  paint.fill();
+
+  paint.fillStyle = '#c08049';
+  paint.beginPath();
+  paint.moveTo(38, -3);
+  paint.quadraticCurveTo(18, -10, -12, -9);
+  paint.quadraticCurveTo(-36, -8, -40, 0);
+  paint.quadraticCurveTo(-34, 8, -10, 9);
+  paint.quadraticCurveTo(16, 10, 38, -3);
+  paint.fill();
+
+  paint.strokeStyle = 'rgba(72, 42, 20, 0.5)';
+  paint.lineWidth = 2.4;
+  [-24, -2, 20].forEach((x) => {
+    paint.beginPath();
+    paint.moveTo(x, -8);
+    paint.lineTo(x, 7);
+    paint.stroke();
+  });
+
+  paint.fillStyle = '#22343a';
+  paint.fillRect(-58, -8, 11, 12);
+  paint.fillStyle = '#3a5158';
+  paint.fillRect(-60, -11, 15, 4);
+
+  paint.strokeStyle = '#c9b48c';
+  paint.lineWidth = 2.4;
+  paint.beginPath();
+  paint.moveTo(6, -9);
+  paint.lineTo(6, -46);
+  paint.stroke();
+  const lamp = paint.createRadialGradient(6, -48, 1, 6, -48, 46);
+  lamp.addColorStop(0, 'rgba(255, 222, 150, 0.55)');
+  lamp.addColorStop(1, 'rgba(255, 222, 150, 0)');
+  paint.fillStyle = lamp;
+  paint.fillRect(-40, -94, 92, 92);
+  paint.fillStyle = '#ffe0a2';
+  paint.beginPath();
+  paint.arc(6, -48, 3.4, 0, TAU);
+  paint.fill();
+  paint.restore();
+
+  // The ladder at the stern, so the climb reads as a climb.
+  const ladderX = boatX - 30 * boatScale;
+  const deckY = boatY - 6 * boatScale;
+  paint.strokeStyle = 'rgba(214, 226, 214, 0.45)';
+  paint.lineWidth = 2;
+  paint.beginPath();
+  paint.moveTo(ladderX - 5 * boatScale, deckY);
+  paint.lineTo(ladderX - 5 * boatScale, boatY + 24 * boatScale);
+  paint.moveTo(ladderX + 4 * boatScale, deckY);
+  paint.lineTo(ladderX + 4 * boatScale, boatY + 24 * boatScale);
+  paint.stroke();
+  paint.lineWidth = 1.4;
+  for (let i = 0; i < 4; i += 1) {
+    paint.beginPath();
+    paint.moveTo(ladderX - 5 * boatScale, boatY + (i * 7 + 2) * boatScale);
+    paint.lineTo(ladderX + 4 * boatScale, boatY + (i * 7 + 2) * boatScale);
+    paint.stroke();
+  }
+
+  // The diver, coming up that ladder and back onto the boat.
+  const diverX = ladderX - 5 * boatScale;
+  const diverY = boatY + 34 * boatScale - climb * 46 * boatScale;
+  if (climb < 0.98) {
+    paint.strokeStyle = `rgba(214, 240, 232, ${(0.55 * (1 - climb)).toFixed(3)})`;
+    paint.lineWidth = 1.8;
+    paint.beginPath();
+    paint.ellipse(diverX, boatY + 22 * boatScale, (12 + climb * 16) * boatScale, 4.4 * boatScale, 0, 0, TAU);
+    paint.stroke();
+  }
+  paint.save();
+  paint.translate(diverX, diverY);
+  paint.scale(boatScale * 1.3, boatScale * 1.3);
+  paint.fillStyle = '#7c8f74';
+  paint.beginPath();
+  paint.moveTo(-12, 2);
+  paint.lineTo(-30, 12);
+  paint.lineTo(-28, -2);
+  paint.closePath();
+  paint.fill();
+  paint.fillStyle = '#6d7b78';
+  paint.beginPath();
+  paint.ellipse(-8, -6, 6.4, 10, 0.25, 0, TAU);
+  paint.fill();
+  paint.fillStyle = '#8e2a30';
+  paint.fillRect(-14, -16, 11, 3.4);
+  paint.fillStyle = '#8f3a2c';
+  paint.beginPath();
+  paint.ellipse(0, 0, 12, 8.4, 0, 0, TAU);
+  paint.fill();
+  paint.fillStyle = '#39555a';
+  paint.beginPath();
+  paint.ellipse(-5, 0, 3.4, 7.6, 0, 0, TAU);
+  paint.fill();
+  paint.fillStyle = '#c2a88f';
+  paint.beginPath();
+  paint.arc(10, -2, 6.4, 0, TAU);
+  paint.fill();
+  paint.fillStyle = 'rgba(180, 220, 210, 0.9)';
+  paint.beginPath();
+  paint.arc(12, -3, 4.4, 0, TAU);
+  paint.fill();
+  paint.strokeStyle = '#d6d2c0';
+  paint.lineWidth = 1.4;
+  paint.beginPath();
+  paint.arc(12, -3, 4.4, 0, TAU);
+  paint.stroke();
+  paint.strokeStyle = '#7c8f74';
+  paint.lineWidth = 2.2;
+  paint.beginPath();
+  paint.moveTo(11, -8);
+  paint.quadraticCurveTo(17, -13, 16, -18);
+  paint.stroke();
+  paint.restore();
+
+  // Fade in from the water, and out into the panel's own blue.
+  if (t < 0.1) {
+    paint.fillStyle = `rgba(4, 10, 16, ${(1 - t / 0.1).toFixed(3)})`;
+    paint.fillRect(0, 0, w, h);
+  } else if (t > 0.9) {
+    paint.fillStyle = `rgba(10, 19, 48, ${((t - 0.9) / 0.1).toFixed(3)})`;
+    paint.fillRect(0, 0, w, h);
+  }
+}
+
+function playBoatCutscene(done) {
+  if (!cutscene || !cutsceneCanvas || !cutsceneCtx) {
+    done();
+    return;
+  }
+  cutscenePlaying = true;
+  cutsceneAfter = done;
+  cutscene.hidden = false;
+  cutscene.setAttribute('aria-hidden', 'false');
+  setText(cutsceneCaption, cutsceneCaptionFor(0));
+  updateButtons();
+  sound.ride();
+  resizeCutscene();
+  window.addEventListener('resize', resizeCutscene);
+
+  const startedAt = performance.now();
+  let raf = 0;
+
+  const finish = () => {
+    if (!cutscenePlaying) return;
+    cutscenePlaying = false;
+    window.cancelAnimationFrame(raf);
+    window.removeEventListener('resize', resizeCutscene);
+    cutscene.removeEventListener('pointerdown', skip);
+    if (cutsceneSkip) cutsceneSkip.removeEventListener('click', skip);
+    window.removeEventListener('keydown', skip);
+    cutscene.hidden = true;
+    cutscene.setAttribute('aria-hidden', 'true');
+    setText(cutsceneCaption, '');
+    const after = cutsceneAfter;
+    cutsceneAfter = null;
+    updateButtons();
+    if (after) after();
+  };
+
+  const skip = (event) => {
+    /* The tap that pressed Surface must not also skip the ride it started. */
+    if (performance.now() - startedAt < 260) return;
+    if (event && event.type === 'keydown') {
+      const key = event.key.toLowerCase();
+      if (key !== 'escape' && key !== 'enter' && key !== ' ' && key !== 'spacebar') return;
+    }
+    if (event && event.cancelable) event.preventDefault();
+    finish();
+  };
+
+  cutscene.addEventListener('pointerdown', skip);
+  if (cutsceneSkip) cutsceneSkip.addEventListener('click', skip);
+  window.addEventListener('keydown', skip);
+
+  const step = (now) => {
+    if (!cutscenePlaying) return;
+    const t = clamp((now - startedAt) / (CUTSCENE_SECONDS * 1000), 0, 1);
+    drawCutscene(now, t);
+    setText(cutsceneCaption, cutsceneCaptionFor(t));
+    if (t >= 1) {
+      finish();
+      return;
+    }
+    raf = window.requestAnimationFrame(step);
+  };
+  raf = window.requestAnimationFrame(step);
+}
+
 // ------------------------------------------------------------- wiring
 startButton.addEventListener('click', () => {
   sound.unlock();
@@ -3901,7 +4418,7 @@ function frame(now) {
   if (dive.active) {
     updateDive(dt, now);
     drawOcean(now);
-  } else if (shopView.hidden) {
+  } else if (shopView.hidden && !cutscenePlaying) {
     // The ocean sits behind the start card, still gently moving.
     driftScene(dt, now);
     drawOcean(now);
