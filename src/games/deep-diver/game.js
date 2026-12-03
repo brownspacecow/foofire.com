@@ -1942,6 +1942,13 @@ function startDive() {
   resizeOcean();
   container.classList.add('playing');
   updateButtons();
+  /* On a desk the water starts below the page copy, so the deep half of it
+     sits under the window edge and a click meant for the water lands on the
+     page instead. Bring the game up when a dive starts; the phone layouts
+     already fill the screen and this is a no-op there. */
+  if (window.matchMedia('(min-width: 761px)').matches && hudEl) {
+    hudEl.scrollIntoView({ block: 'start' });
+  }
   /* In the water the message floats in the hint's corner, so the two overprint
      each other; the hint is back on the boat, where it is read. */
   if (hintEl) hintEl.hidden = true;
