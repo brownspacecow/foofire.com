@@ -3009,6 +3009,42 @@
           height: 44px;
         }
       }
+
+      /* Narrow portrait: the emoji is decoration, and at 360 it is the 13px
+         that pushes "Dive in" onto a second line. */
+      @media (orientation: portrait) and (max-width: 360px) {
+        body.dd-page .hud-actions .hud-emoji {
+          display: none;
+        }
+
+        body.dd-page .hud-actions .ghost-button {
+          white-space: nowrap;
+        }
+      }
+
+      @media (orientation: portrait) and (max-width: 330px) {
+        body.dd-page .dd-hud .hud-actions {
+          gap: 0.2rem;
+        }
+
+        body.dd-page .dd-hud .hud-actions .ghost-button {
+          padding-left: 0.15rem;
+          padding-right: 0.15rem;
+          font-size: 0.4rem;
+        }
+      }
+
+      /* Under ~310px five controls cannot share a row; the dive button gets
+         its own line so every label still fits whole. */
+      @media (orientation: portrait) and (max-width: 310px) {
+        body.dd-page .dd-hud .hud-actions {
+          flex-wrap: wrap;
+        }
+
+        body.dd-page .dd-hud .hud-actions #dive-button {
+          flex: 1 1 100%;
+        }
+      }
     </style>
     <link rel="icon" href="../../../public/favicon.svg" type="image/svg+xml" />
     <script src="../../utils/mobile-play.js" defer></script>
@@ -3060,10 +3096,14 @@
           </div>
           <p class="hud-goal" id="goal-line"></p>
           <div class="hud-actions">
-            <button class="ghost-button" id="dive-button" type="button">🤿 Dive in</button>
-            <button class="ghost-button" id="shop-button" type="button">🐠 Aquarium</button>
+            <button class="ghost-button" id="dive-button" type="button"
+              ><span class="hud-emoji" aria-hidden="true">🤿</span> Dive in</button
+            >
+            <button class="ghost-button" id="shop-button" type="button"
+              ><span class="hud-emoji" aria-hidden="true">🐠</span> Aquarium</button
+            >
             <button class="ghost-button" id="surface-button" type="button" disabled>
-              ⬆ Surface
+              <span class="hud-emoji" aria-hidden="true">⬆</span> Surface
             </button>
             <button
               class="icon-button"

@@ -2081,7 +2081,9 @@ function updateButtons() {
      the panel and closes it again. Leaving it disabled while the panel was
      open made it a dead control, because surfacing opens the panel. */
   shopButton.disabled = overlayOpen || cutscenePlaying;
-  shopButton.textContent = shopOpen ? '✕ Close' : '🐠 Aquarium';
+  shopButton.innerHTML = shopOpen
+    ? '<span class="hud-emoji" aria-hidden="true">✕</span> Close'
+    : '<span class="hud-emoji" aria-hidden="true">🐠</span> Aquarium';
   shopButton.setAttribute('aria-expanded', String(shopOpen));
   shopButton.title = overlayOpen
     ? 'Dive in first'
