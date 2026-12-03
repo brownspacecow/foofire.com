@@ -137,6 +137,7 @@ const addList = document.querySelector('#add-list');
 const caseSlots = document.querySelector('#case-slots');
 const casePicker = document.querySelector('#case-picker');
 const caseEmpty = document.querySelector('#case-empty');
+const caseHeading = document.querySelector('.shop-pane[data-pane="display"] .pane-heading');
 const upgradeList = document.querySelector('#upgrade-list');
 const dexCount = document.querySelector('#dex-count');
 const dexGrid = document.querySelector('#dex-grid');
@@ -3037,11 +3038,14 @@ function renderDisplay() {
     casePicker.append(row);
   });
 
+  /* Every shelf taken: the heading must not promise a tap the rows below
+     have disabled. Same branch, same strings as the picker's empty state. */
+  if (caseHeading) caseHeading.textContent = free > 0 ? 'Ready to show off' : 'The glass case is full';
   caseEmpty.hidden = options.length > 0;
   caseEmpty.textContent =
     free > 0
       ? 'Find something rare and it can go in the case.'
-      : 'The glass case is full — take something out and sell it to make room.';
+      : 'Take something out and sell it to make room.';
 }
 
 function renderUpgrades() {
