@@ -1332,9 +1332,11 @@ function accrueIncome(dt) {
     state.coinsFraction -= whole;
     state.coins += whole;
     if (!shopView.hidden) {
+      /* Keep the takings down in the gallery floor: spawned higher they
+         drifted up over the "TANK N" labels and covered their names. */
       aquariumPops.push({
         x: rand(60, 840),
-        y: rand(180, 212),
+        y: rand(236, 246),
         text: `+${whole}`,
         life: 1.4,
       });
