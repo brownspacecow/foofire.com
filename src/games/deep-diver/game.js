@@ -2893,7 +2893,10 @@ function openShop(tab) {
 
 function selectTab(tab) {
   shopTabs.forEach((button) => {
-    button.setAttribute('aria-selected', String(button.dataset.tab === tab));
+    const open = button.dataset.tab === tab;
+    button.setAttribute('aria-selected', String(open));
+    /* One stop in the bar is tabbable at a time; the arrows walk the rest. */
+    button.setAttribute('tabindex', open ? '0' : '-1');
   });
   shopPanes.forEach((pane) => {
     pane.hidden = pane.dataset.pane !== tab;
@@ -2910,6 +2913,24 @@ function selectTab(tab) {
   if (tab !== 'display') clearShelfConfirm();
   if (tab === 'display') renderDisplay();
   if (tab === 'dex') renderDex();
+}
+
+/* A tab bar is one tab stop: arrows and Home/End move the selection. */
+const shopTabBar = document.querySelector('.shop-tabs');
+if (shopTabBar) {
+  shopTabBar.addEventListener('keydown', (event) => {
+    const index = shopTabs.indexOf(document.activeElement);
+    if (index < 0) return;
+    let next = null;
+    if (event.key === 'ArrowRight') next = (index + 1) % shopTabs.length;
+    else if (event.key === 'ArrowLeft') next = (index - 1 + shopTabs.length) % shopTabs.length;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = shopTabs.length - 1;
+    if (next === null) return;
+    event.preventDefault();
+    selectTab(shopTabs[next].dataset.tab);
+    shopTabs[next].focus();
+  });
 }
 
 function renderHud() {

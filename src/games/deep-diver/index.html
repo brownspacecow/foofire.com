@@ -2804,20 +2804,65 @@
           </p>
 
           <div class="dd-shop" id="shop-view" hidden>
-            <nav class="shop-tabs" aria-label="Aquarium panels">
-              <button class="shop-tab" type="button" data-tab="counter" aria-selected="true">
+            <nav class="shop-tabs" role="tablist" aria-label="Aquarium panels">
+              <button
+                class="shop-tab"
+                id="tab-counter"
+                type="button"
+                role="tab"
+                data-tab="counter"
+                aria-controls="pane-counter"
+                aria-selected="true"
+                tabindex="0"
+              >
                 <span class="tab-icon" aria-hidden="true">🧺</span><span class="tab-label">Counter</span>
               </button>
-              <button class="shop-tab" type="button" data-tab="tanks" aria-selected="false">
+              <button
+                class="shop-tab"
+                id="tab-tanks"
+                type="button"
+                role="tab"
+                data-tab="tanks"
+                aria-controls="pane-tanks"
+                aria-selected="false"
+                tabindex="-1"
+              >
                 <span class="tab-icon" aria-hidden="true">🐠</span><span class="tab-label">Tanks</span>
               </button>
-              <button class="shop-tab" type="button" data-tab="display" aria-selected="false">
+              <button
+                class="shop-tab"
+                id="tab-display"
+                type="button"
+                role="tab"
+                data-tab="display"
+                aria-controls="pane-display"
+                aria-selected="false"
+                tabindex="-1"
+              >
                 <span class="tab-icon" aria-hidden="true">🏆</span><span class="tab-label">Display</span>
               </button>
-              <button class="shop-tab" type="button" data-tab="upgrades" aria-selected="false">
+              <button
+                class="shop-tab"
+                id="tab-upgrades"
+                type="button"
+                role="tab"
+                data-tab="upgrades"
+                aria-controls="pane-upgrades"
+                aria-selected="false"
+                tabindex="-1"
+              >
                 <span class="tab-icon" aria-hidden="true">🛍️</span><span class="tab-label">Upgrades</span>
               </button>
-              <button class="shop-tab" type="button" data-tab="dex" aria-selected="false">
+              <button
+                class="shop-tab"
+                id="tab-dex"
+                type="button"
+                role="tab"
+                data-tab="dex"
+                aria-controls="pane-dex"
+                aria-selected="false"
+                tabindex="-1"
+              >
                 <span class="tab-icon" aria-hidden="true">📖</span><span class="tab-label">Collection</span>
               </button>
             </nav>
@@ -2844,7 +2889,13 @@
             </header>
 
             <div class="shop-body">
-              <section class="shop-pane" data-pane="counter">
+              <section
+                class="shop-pane"
+                id="pane-counter"
+                role="tabpanel"
+                aria-labelledby="tab-counter"
+                data-pane="counter"
+              >
                 <p class="pane-hint">
                   Sell what you dragged up, or move the really good stuff into the display case
                   by the door.
@@ -2860,7 +2911,14 @@
                 </div>
               </section>
 
-              <section class="shop-pane" data-pane="tanks" hidden>
+              <section
+                class="shop-pane"
+                id="pane-tanks"
+                role="tabpanel"
+                aria-labelledby="tab-tanks"
+                data-pane="tanks"
+                hidden
+              >
                 <p class="pane-hint">
                   Every friend and every coral you place makes the aquarium more exciting, and
                   visitors pay more at the door.
@@ -2897,7 +2955,14 @@
                 </div>
               </section>
 
-              <section class="shop-pane" data-pane="display" hidden>
+              <section
+                class="shop-pane"
+                id="pane-display"
+                role="tabpanel"
+                aria-labelledby="tab-display"
+                data-pane="display"
+                hidden
+              >
                 <p class="pane-hint">
                   Rare finds go in the glass case by the door. Every visitor stops to look, and
                   you can always take one out and sell it.
@@ -2934,7 +2999,14 @@
                 </p>
               </section>
 
-              <section class="shop-pane" data-pane="upgrades" hidden>
+              <section
+                class="shop-pane"
+                id="pane-upgrades"
+                role="tabpanel"
+                aria-labelledby="tab-upgrades"
+                data-pane="upgrades"
+                hidden
+              >
                 <p class="pane-hint">
                   Spend your coins on better gear for the water, and on more reasons for
                   visitors to come inside.
@@ -2942,7 +3014,14 @@
                 <div class="shop-grid" id="upgrade-list"></div>
               </section>
 
-              <section class="shop-pane" data-pane="dex" hidden>
+              <section
+                class="shop-pane"
+                id="pane-dex"
+                role="tabpanel"
+                aria-labelledby="tab-dex"
+                data-pane="dex"
+                hidden
+              >
                 <p class="pane-hint" id="dex-count">0 discoveries</p>
                 <div class="dex-grid" id="dex-grid"></div>
               </section>
