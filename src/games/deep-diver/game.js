@@ -1582,7 +1582,8 @@ function fillOcean() {
 /* The reef gets picked over near the surface, which left the first screen
    of every dive as empty water: a new player swam down into nothing while
    the air ran out. Seed a handful of shallow finds and a friend or two
-   under the boat so the first dive always has something to swim at. */
+   inside the first frame — short landscape screens cut off anything much
+   below the boat, so the seed distances stay close enough for every view. */
 function seedShallows() {
   for (let i = 0; i < 3; i += 1) {
     const roll = rollFind(0.4);
@@ -1590,8 +1591,8 @@ function seedShallows() {
     dive.items.push({
       item: roll.item,
       value: roll.value,
-      x: WORLD.w / 2 + rand(-150, 150),
-      y: 300 + i * 80 + rand(-20, 20),
+      x: WORLD.w / 2 + (i === 1 ? 130 : -130) + rand(-30, 30),
+      y: dive.diver.y + 40 + i * 45 + rand(-8, 8),
       phase: rand(0, TAU),
     });
   }
@@ -1601,8 +1602,8 @@ function seedShallows() {
     const speed = { common: 62, uncommon: 70, rare: 78, legendary: 86 }[item.rarity] || 62;
     dive.friends.push({
       item,
-      x: WORLD.w / 2 + (i === 0 ? -170 : 170),
-      y: 380 + i * 120,
+      x: WORLD.w / 2 + (i === 0 ? -110 : 110),
+      y: dive.diver.y + 55 + i * 50,
       vx: rand(-1, 1),
       vy: rand(-1, 1),
       phase: rand(0, TAU),
@@ -3618,18 +3619,23 @@ const pointerWorld = (event) => {
 
 let dragging = false;
 
+/** The farthest point of the visible water from the diver. A fish the player
+    can see is a fish the net can reach, on a phone and on a wide desktop
+    window alike; the Butterfly Net adds to that on top. */
+function netReach() {
+  const halfW = dive.view.w / 2;
+  const halfH = dive.view.h / 2;
+  const dx = Math.max(dive.diver.x - (dive.cam.x - halfW), dive.cam.x + halfW - dive.diver.x);
+  const dy = Math.max(dive.diver.y - (dive.cam.y - halfH), dive.cam.y + halfH - dive.diver.y);
+  return Math.hypot(Math.max(0, dx), Math.max(0, dy)) + levelOf('net') * 45;
+}
+
 /** A tap near a sea friend scoops it up, so phones never need a net key. */
 function tapNet(point) {
   if (!dive.active || dive.bag >= bagSize(levelOf('bag'))) return false;
-  /* Friends start to bolt at 190 units, so a net that stopped at 150 could
-     never touch the fish the player could plainly see beside the diver —
-     including the pair seeded under the boat. The tap net now covers the
-     water on screen, the Butterfly Net stretches it further, and a tap on
-     a fish just out of range says so instead of doing nothing. */
-  const reachLimit = 320 + levelOf('net') * 45;
+  const reachLimit = netReach();
   let bestIndex = -1;
   let bestDist = 96;
-  let outOfRange = false;
   dive.friends.forEach((friend, index) => {
     const distance = Math.hypot(friend.x - point.x, friend.y - point.y);
     if (distance >= bestDist) return;
@@ -3637,11 +3643,9 @@ function tapNet(point) {
     if (reach < reachLimit) {
       bestDist = distance;
       bestIndex = index;
-    } else {
-      outOfRange = true;
     }
   });
-  if (bestIndex < 0) return outOfRange ? 'far' : false;
+  if (bestIndex < 0) return false;
   const friend = dive.friends[bestIndex];
   dive.friends.splice(bestIndex, 1);
   dive.rings.push({ x: friend.x, y: friend.y, life: 1 });
@@ -3659,9 +3663,7 @@ canvas.addEventListener('pointerdown', (event) => {
   const point = pointerWorld(event);
   dive.target = point;
   dive.rings.push({ x: point.x, y: point.y, life: 1 });
-  if (tapNet(point) === 'far') {
-    warnOnce('Swim closer — the net only reaches so far.', performance.now());
-  }
+  tapNet(point);
 });
 
 canvas.addEventListener('pointermove', (event) => {
