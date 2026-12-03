@@ -2582,6 +2582,27 @@
           font-size: 23px;
         }
       }
+
+      body.dd-page .ghost-button[hidden] {
+        display: none;
+      }
+
+      /* Touch laptops and tablets read the desktop scale but point with a
+         finger, so they keep phone-sized targets instead of the 39–42 px
+         mouse ones the text scale leaves behind. */
+      @media (min-width: 761px) and (pointer: coarse) {
+        body.dd-page .ghost-button,
+        body.dd-page .panel-button,
+        body.dd-page .shop-tab,
+        body.dd-page .add-close {
+          min-height: 48px;
+        }
+
+        body.dd-page .icon-button {
+          min-width: 48px;
+          min-height: 48px;
+        }
+      }
     </style>
     <link rel="icon" href="../../../public/favicon.svg" type="image/svg+xml" />
     <script src="../../utils/mobile-play.js" defer></script>
@@ -2630,6 +2651,7 @@
           </div>
           <p class="hud-goal" id="goal-line"></p>
           <div class="hud-actions">
+            <button class="ghost-button" id="dive-button" type="button">🤿 Dive in</button>
             <button class="ghost-button" id="shop-button" type="button">🐠 Aquarium</button>
             <button class="ghost-button" id="surface-button" type="button" disabled>
               ⬆ Surface
@@ -2694,7 +2716,15 @@
                 <strong id="shop-coins">0</strong>
                 <span id="shop-income">+0.0 a second</span>
               </div>
-              <button class="ghost-button" id="dive-button" type="button">🤿 Dive in</button>
+              <button
+                class="icon-button"
+                id="shop-close"
+                type="button"
+                aria-label="Close the aquarium and go back to the water"
+                title="Back to the water"
+              >
+                ✕
+              </button>
             </header>
 
             <nav class="shop-tabs" aria-label="Aquarium panels">

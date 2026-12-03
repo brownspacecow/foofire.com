@@ -86,6 +86,7 @@ const goalList = document.querySelector('#goal-list');
 const gameShell = document.querySelector('.dd-game');
 
 const shopView = document.querySelector('#shop-view');
+const shopClose = document.querySelector('#shop-close');
 
 function dockMessage() {
   const shopOpen = Boolean(shopView && !shopView.hidden);
@@ -1890,12 +1891,22 @@ function nearTheLight() {
 
 function updateButtons() {
   const overlayOpen = !overlay.hidden;
-  /* The aquarium is a boat-side screen, but the button stays live under the
-     water so a tap explains that instead of vanishing into a dead control. */
-  shopButton.disabled = overlayOpen || !shopView.hidden;
-  shopButton.title = dive.active
-    ? 'Surface first — the aquarium opens back on the boat'
-    : 'Sell the haul and spend coins';
+  const shopOpen = !shopView.hidden;
+  /* The aquarium is a boat-side screen and its button is the door: it opens
+     the panel and closes it again. Leaving it disabled while the panel was
+     open made it a dead control, because surfacing opens the panel. */
+  shopButton.disabled = overlayOpen;
+  shopButton.textContent = shopOpen ? '✕ Close' : '🐠 Aquarium';
+  shopButton.setAttribute('aria-expanded', String(shopOpen));
+  shopButton.title = overlayOpen
+    ? 'Dive in first'
+    : shopOpen
+      ? 'Back to the water'
+      : 'Sell the haul and spend coins';
+  /* Diving belongs on the boat itself, not only inside the panel: with the
+     panel closed the player still needs a way back into the water. */
+  diveButton.hidden = dive.active;
+  diveButton.disabled = dive.active;
   /* Surfacing is the only way out of a dive, so the button stays live even
      when the diver is out of range: a tap then says why instead of being
      swallowed by a disabled control. */
@@ -2712,6 +2723,19 @@ function bringGameIntoView() {
   hudEl.scrollIntoView({ block: 'start' });
 }
 
+/* Back out of the aquarium without diving, so its button is a real door and
+   not a one-way trip into a screen with no way out. */
+function closeShop() {
+  if (dive.active) return;
+  shopView.hidden = true;
+  container.classList.add('playing');
+  updateButtons();
+  renderAll();
+  dockMessage();
+  setMessage('The water is waiting. Dive when you are ready.');
+  saveSoon();
+}
+
 function openShop(tab) {
   if (dive.active) return;
   shopView.hidden = false;
@@ -3463,8 +3487,18 @@ shopButton.addEventListener('click', () => {
     setMessage('Surface first — the aquarium opens back on the boat.');
     return;
   }
+  if (!shopView.hidden) {
+    sound.ui();
+    closeShop();
+    return;
+  }
   openShop('counter');
   bringGameIntoView();
+});
+
+shopClose.addEventListener('click', () => {
+  sound.ui();
+  closeShop();
 });
 
 diveButton.addEventListener('click', () => {
