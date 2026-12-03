@@ -57,6 +57,16 @@ const CORAL_APPEAL = { common: 2, uncommon: 3, rare: 5 };
 /** Display cases hold the really good finds, and everyone stops to look. */
 const DISPLAY_APPEAL = { rare: 18, legendary: 40 };
 
+/* The gallery opens holding sixty people a day. Lights and the sign pull a
+   bigger crowd and build out the room for it, so neither upgrade is ever
+   spent on a gallery that is already full: at the top level the room holds a
+   hundred and sixty, twice the crowd the old fixed roof allowed. */
+export const VISITOR_CAP_BASE = 60;
+export const LIGHTS_SEATS = 10;
+export const SIGN_SEATS = 15;
+export const visitorCap = (lights = 0, sign = 0) =>
+  VISITOR_CAP_BASE + lights * LIGHTS_SEATS + sign * SIGN_SEATS;
+
 /* id, name, emoji, kind, rarity, low value, high value, blurb */
 const FIND_ROWS = [
   // ---------------------------------------------------------- the trash
@@ -326,8 +336,10 @@ export const UPGRADES = [
     emoji: '💡',
     max: 4,
     costs: [110, 380, 1300, 3400],
-    blurb: 'Better lighting lifts the place: every level pulls in a few more visitors.',
-    effect: (level) => `Visitors +${level * 5}%`,
+    blurb:
+      'Better lighting lifts the place: more visitors every level, and more room to hold them.',
+    effect: (level) =>
+      `Visitors +${level * 5}% · +${level} a day · room for ${level * LIGHTS_SEATS} more`,
   },
   {
     id: 'sign',
@@ -335,8 +347,10 @@ export const UPGRADES = [
     emoji: '🪧',
     max: 4,
     costs: [100, 340, 1100, 3000],
-    blurb: 'Word gets around the boardwalk: every level brings more people in.',
-    effect: (level) => `Visitors +${level * 12}%`,
+    blurb:
+      'Word gets around the boardwalk: a bigger crowd every level, and a bigger room for it.',
+    effect: (level) =>
+      `Visitors +${level * 12}% · +${level * 2} a day · room for ${level * SIGN_SEATS} more`,
   },
   {
     id: 'ticket',
@@ -353,8 +367,8 @@ export const UPGRADES = [
     emoji: '🍿',
     max: 3,
     costs: [240, 900, 2600],
-    blurb: 'Popcorn and juice by the exit, earning all day long.',
-    effect: (level) => `+${level} coins a second`,
+    blurb: 'Popcorn and juice by the exit: a trickle that swells with the crowd.',
+    effect: (level) => `+${level} a second · +2% per visitor`,
   },
 ];
 
