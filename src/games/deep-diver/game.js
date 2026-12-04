@@ -183,7 +183,7 @@ const GRAB_COOLDOWN = 0.7;
    twilight and its floor is above the trench, so a chase can corner it
    instead of being dragged into the pressure that drinks a tank. */
 const KRAKEN_TOP = 1400;
-const KRAKEN_FLOOR = 2950;
+const KRAKEN_FLOOR = 2780;
 const KRAKEN_SPAWN_TOP = 1900;
 const KRAKEN_SPAWN_BOTTOM = 2700;
 const KRAKEN_CHANCE = 0.34;
@@ -2052,9 +2052,20 @@ function updateDive(dt, now) {
   }
 
   // Follow the diver, lazily.
+  /* The hunt is framed: while the animal is close, the water leans toward
+     it so its whole body stays in the frame, and lets go once it is far. */
+  const kraken = dive.kraken;
+  let frameX = diver.x;
+  let frameY = diver.y;
+  if (kraken) {
+    const apart = Math.hypot(kraken.x - diver.x, kraken.y - diver.y);
+    const near = clamp((700 - apart) / 400, 0, 1);
+    frameX += (kraken.x - diver.x) * 0.72 * near;
+    frameY += (kraken.y - diver.y) * 0.72 * near;
+  }
   const follow = 1 - Math.pow(0.0015, dt);
-  dive.cam.x += (diver.x - dive.cam.x) * follow;
-  dive.cam.y += (diver.y - dive.cam.y) * follow;
+  dive.cam.x += (frameX - dive.cam.x) * follow;
+  dive.cam.y += (frameY - dive.cam.y) * follow;
   clampCamera();
 
   const airRatio = dive.maxOxy > 0 ? dive.oxy / dive.maxOxy : 0;
@@ -2441,6 +2452,14 @@ function updateKraken(dt, now) {
     vx = Math.cos(kraken.phase) * KRAKEN_CRUISE * 0.75;
     vy = Math.sin(kraken.phase * 0.8) * KRAKEN_CRUISE * 0.35;
     if (kraken.y < KRAKEN_TOP + 300) vy += KRAKEN_CRUISE * 0.3;
+    /* It does not leave the water it is in: past a few hundred metres it
+       turns back toward the lamp, so the hunt is a hunt and not a search,
+       and on a short screen the leash is shorter still. */
+    const leash = 235;
+    if (dist > leash) {
+      vx = ((diver.x - kraken.x) / dist) * KRAKEN_CRUISE;
+      vy = ((diver.y - kraken.y) / dist) * KRAKEN_CRUISE;
+    }
   }
 
   const turn = Math.min(1, dt * 2.2);
@@ -2464,17 +2483,71 @@ function updateKraken(dt, now) {
    lamp's own shadow, because under that shadow a marker at the far edge
    was almost black. Without it the hunt was a guess in the dark, which is
    a lovely idea and a terrible way to spend a tank. */
+/* The whole animal at once, or the beacon: its drawn rectangle, in water
+   coordinates, is what "in the frame" is measured against, so a phone with
+   a narrow screen never cuts the body in half. */
+const KRAKEN_BOX_HALF_W = 96;
+const KRAKEN_BOX_TOP = 154;
+const KRAKEN_BOX_BOTTOM = 211;
+
+function krakenFit() {
+  const w = (dive.view.w || 390) - 26;
+  const h = ((dive.view.h || 600) - 40) * 0.62;
+  return clamp(Math.min(w, h) / 410, 0.45, 1.05) * 0.9;
+}
+
+function krakenBodyBox() {
+  const kraken = dive.kraken;
+  if (!kraken) return null;
+  const w = dive.view.w || 1;
+  const h = dive.view.h || 1;
+  const fit = krakenFit();
+  const sx = kraken.x - (dive.cam.x - w / 2);
+  const sy = kraken.y - (dive.cam.y - h / 2);
+  return {
+    sx,
+    sy,
+    fit,
+    x: sx - KRAKEN_BOX_HALF_W * fit,
+    y: sy - KRAKEN_BOX_TOP * fit,
+    w: KRAKEN_BOX_HALF_W * 2 * fit,
+    h: (KRAKEN_BOX_TOP + KRAKEN_BOX_BOTTOM) * fit,
+  };
+}
+
+function krakenFramed() {
+  const box = krakenBodyBox();
+  if (!box) return false;
+  const w = dive.view.w || 1;
+  const h = dive.view.h || 1;
+  return box.x >= 8 && box.y >= 8 && box.x + box.w <= w - 8 && box.y + box.h <= h - 8;
+}
+
+/* The phone harness plays the chase with real input and reads the frame
+   back to check the animal's edges; nothing else calls this. */
+if (typeof window !== 'undefined') {
+  window.deepDiverFrame = () => {
+    const box = krakenBodyBox();
+    return {
+      w: dive.view.w,
+      h: dive.view.h,
+      boss: box ? { x: Math.round(box.x), y: Math.round(box.y), w: Math.round(box.w), h: Math.round(box.h) } : null,
+      framed: krakenFramed(),
+    };
+  };
+}
+
 function drawKrakenBeacon(now) {
   const kraken = dive.kraken;
   if (!kraken) return;
+  if (krakenFramed()) return;
   const w = dive.view.w || 1;
   const h = dive.view.h || 1;
   const sx = kraken.x - (dive.cam.x - w / 2);
   const sy = kraken.y - (dive.cam.y - h / 2);
-  if (sx > -40 && sx < w + 40 && sy > -40 && sy < h + 40) return;
 
-  const edgeX = clamp(sx, 30, w - 30);
-  const edgeY = clamp(sy, 92, h - 64);
+  const edgeX = clamp(sx, 74, w - 74);
+  const edgeY = clamp(sy, 104, h - 88);
   const pulse = 0.55 + Math.sin(now * 0.0045) * 0.45;
   const way = ctx.createRadialGradient(edgeX, edgeY, 2, edgeX, edgeY, 64);
   way.addColorStop(0, `rgba(255, 74, 190, ${(0.58 + pulse * 0.34).toFixed(3)})`);
@@ -2504,18 +2577,28 @@ function drawKrakenBeacon(now) {
   ctx.fill();
 }
 
-function drawKraken(now, left, top) {
+function drawKraken(now) {
   const kraken = dive.kraken;
-  if (!kraken) return;
-  const sx = kraken.x - left;
-  const sy = kraken.y - top;
+  const box = krakenBodyBox();
+  if (!box) return;
   const w = dive.view.w || 1;
   const h = dive.view.h || 1;
 
-  if (sx < -380 || sx > w + 380 || sy < -380 || sy > h + 380) return;
+  /* A body half out of the water is a sliver, so the whole animal is drawn
+     or the beacon stands in for it. */
+  if (box.x < 8 || box.y < 8 || box.x + box.w > w - 8 || box.y + box.h > h - 8) return;
+
+  const sx = box.sx;
+  const sy = box.sy;
+  const fit = box.fit;
 
   const t = now * 0.001;
   const awake = kraken.stirred ? 1 : 0.55;
+
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.scale(fit, fit);
+  ctx.translate(-sx, -sy);
 
   /* Its own cold light in the dark, so it can be seen from further away
      than anything else on the reef. */
@@ -2537,16 +2620,16 @@ function drawKraken(now, left, top) {
     const reach = 104 + step * 30;
     const rootX = sx + side * (38 - step * 5);
     const rootY = sy + 18;
-    const tipX = rootX + side * reach * (0.85 + sway);
+    const tipX = rootX + side * reach * (0.3 + sway);
     const tipY = rootY + reach * (0.9 - step * 0.05) + Math.sin(t * 2 + i) * 9;
     ctx.strokeStyle = 'rgba(74, 20, 74, 0.94)';
-    ctx.lineWidth = 18 - step * 1.6;
+    ctx.lineWidth = (18 - step * 1.6) / fit;
     ctx.beginPath();
     ctx.moveTo(rootX, rootY);
     ctx.quadraticCurveTo(rootX + side * reach * 0.42, rootY + reach * 0.5, tipX, tipY);
     ctx.stroke();
     ctx.strokeStyle = `rgba(232, 116, 208, ${0.26 * awake + 0.1})`;
-    ctx.lineWidth = 3.2;
+    ctx.lineWidth = 3.2 / fit;
     ctx.beginPath();
     ctx.moveTo(rootX, rootY);
     ctx.quadraticCurveTo(rootX + side * reach * 0.42, rootY + reach * 0.5, tipX, tipY);
@@ -2560,7 +2643,7 @@ function drawKraken(now, left, top) {
   /* Its edge catches the cold light, so the whole body reads in the dark
      and not only the eyes. */
   ctx.strokeStyle = `rgba(255, 122, 217, ${(0.2 + 0.16 * awake).toFixed(3)})`;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 3 / fit;
   ctx.stroke();
   ctx.fillStyle = 'rgba(160, 52, 146, 0.46)';
   ctx.beginPath();
@@ -2587,6 +2670,7 @@ function drawKraken(now, left, top) {
     ctx.ellipse(ex, ey, eye * 0.26, eye * 0.78 * slit, 0, 0, TAU);
     ctx.fill();
   });
+  ctx.restore();
   ctx.restore();
 }
 
@@ -2950,7 +3034,7 @@ function drawOcean(now) {
     ctx.restore();
   });
 
-  drawKraken(now, left, top);
+  drawKraken(now);
 
   // Silt hanging in the water in long, slow bands.
   for (let i = 0; i < 3; i += 1) {

@@ -2746,8 +2746,37 @@
         }
       }
 
-      /* Smallest phones: keep the HUD one row of stats and one row of buttons. */
+      /* Smallest phones: the four stats keep one row, with smaller labels and
+         values, so no value can spill over its neighbour and the Surface
+         button still fits on the screen. */
       @media (max-width: 360px) {
+        body.dd-page .dd-hud .hud-stat {
+          flex: 1 1 0;
+          min-width: 0;
+        }
+
+        body.dd-page .dd-hud .hud-label {
+          font-size: 0.36rem;
+          letter-spacing: 0;
+        }
+
+        body.dd-page .dd-hud .hud-stat strong {
+          font-size: 0.56rem;
+        }
+
+        body.dd-page .dd-hud .hud-goal {
+          flex-basis: 100%;
+          font-size: 0.6rem;
+        }
+
+        /* The ending's two buttons sit 2px under the card on the shortest
+           phone; a shorter button keeps both whole inside it. */
+        body.dd-page #finale .finale-actions #finale-reset,
+        body.dd-page #finale .finale-actions #finale-keep {
+          min-height: 48px;
+          padding: 0.5rem 0.8rem;
+        }
+
         .dd-hud {
           gap: 0.25rem 0.35rem;
           padding: 0.4rem 0.5rem;
