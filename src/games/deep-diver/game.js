@@ -2452,14 +2452,7 @@ function updateKraken(dt, now) {
     vx = Math.cos(kraken.phase) * KRAKEN_CRUISE * 0.75;
     vy = Math.sin(kraken.phase * 0.8) * KRAKEN_CRUISE * 0.35;
     if (kraken.y < KRAKEN_TOP + 300) vy += KRAKEN_CRUISE * 0.3;
-    /* It does not leave the water it is in: past a few hundred metres it
-       turns back toward the lamp, so the hunt is a hunt and not a search,
-       and on a short screen the leash is shorter still. */
-    const leash = 235;
-    if (dist > leash) {
-      vx = ((diver.x - kraken.x) / dist) * KRAKEN_CRUISE;
-      vy = ((diver.y - kraken.y) / dist) * KRAKEN_CRUISE;
-    }
+
   }
 
   const turn = Math.min(1, dt * 2.2);
@@ -2493,7 +2486,7 @@ const KRAKEN_BOX_BOTTOM = 211;
 function krakenFit() {
   const w = (dive.view.w || 390) - 26;
   const h = ((dive.view.h || 600) - 40) * 0.62;
-  return clamp(Math.min(w, h) / 410, 0.45, 1.05) * 0.9;
+  return clamp(Math.min(w, h) / 410, 0.45, 1.05) * 1.02;
 }
 
 function krakenBodyBox() {
