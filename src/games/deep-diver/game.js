@@ -2059,9 +2059,9 @@ function updateDive(dt, now) {
   let frameY = diver.y;
   if (kraken) {
     const apart = Math.hypot(kraken.x - diver.x, kraken.y - diver.y);
-    const near = clamp((700 - apart) / 400, 0, 1);
-    frameX += (kraken.x - diver.x) * 0.72 * near;
-    frameY += (kraken.y - diver.y) * 0.72 * near;
+    const near = clamp((900 - apart) / 400, 0, 1);
+    frameX += (kraken.x - diver.x) * 0.85 * near;
+    frameY += (kraken.y - diver.y) * 0.85 * near;
   }
   const follow = 1 - Math.pow(0.0015, dt);
   dive.cam.x += (frameX - dive.cam.x) * follow;
@@ -2529,6 +2529,16 @@ if (typeof window !== 'undefined') {
       h: dive.view.h,
       boss: box ? { x: Math.round(box.x), y: Math.round(box.y), w: Math.round(box.w), h: Math.round(box.h) } : null,
       framed: krakenFramed(),
+      /* The gap between lamp and animal, so the sampler can hold the hunt
+         inside the net's ring instead of ending it with a catch. */
+      gap: dive.kraken && dive.diver
+        ? Math.round(Math.hypot(dive.kraken.x - dive.diver.x, dive.kraken.y - dive.diver.y))
+        : null,
+      /* World-space bearing to the animal. The camera keeps it centred once
+         the chase settles, so the box alone cannot say which way is in. */
+      bearing: dive.kraken && dive.diver
+        ? { x: Math.round(dive.kraken.x - dive.diver.x), y: Math.round(dive.kraken.y - dive.diver.y) }
+        : null,
       pops: dive.pops.map((pop) => {
         const rect = popScreenRect(pop, dive.cam.x - (dive.view.w || 1) / 2, dive.cam.y - (dive.view.h || 1) / 2);
         return {
