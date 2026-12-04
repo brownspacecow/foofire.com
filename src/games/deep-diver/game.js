@@ -1570,8 +1570,8 @@ function showBanner(title, meta, tone = '') {
   bannerUntil = performance.now() + BANNER_MS;
 }
 
-function popText(x, y, text, color) {
-  dive.pops.push({ x, y, text, color: color || '#fff8e7', life: 1.1 });
+function popText(x, y, text, color, centring) {
+  dive.pops.push({ x, y, text, color: color || '#fff8e7', life: 1.1, centre: Boolean(centring) });
   if (dive.pops.length > 14) dive.pops.shift();
 }
 
@@ -2397,7 +2397,7 @@ function krakenSlip(kraken, now) {
   kraken.vy = Math.abs(awayY / dist) * KRAKEN_DASH;
   dive.shake = 12;
   sound.deny();
-  popText(dive.diver.x, dive.diver.y - 30, 'It slips the net!', '#ff9ee4');
+  popText(dive.diver.x, dive.diver.y - 30, 'It slips the net!', '#ff9ee4', true);
   setMessage('It tore free. The Kraken needs the last Flippers and a full Air Tank to hold.');
 }
 
@@ -2437,7 +2437,7 @@ function updateKraken(dt, now) {
   if (stirred && !kraken.stirred) {
     kraken.stirred = true;
     sound.sting();
-    popText(kraken.x, kraken.y - 70, 'The Kraken wakes', '#ff9ee4');
+    popText(kraken.x, kraken.y - 70, 'The Kraken wakes', '#ff9ee4', true);
   }
 
   let vx;
@@ -3276,7 +3276,10 @@ function popScreenRect(pop, left, top) {
   const h = dive.view.h || 1;
   ctx.font = `700 14px ${EMOJI}`;
   const half = Math.min(w / 2, ctx.measureText(pop.text).width / 2 + 8);
-  const x = clamp(pop.x - left, half, w - half);
+  /* A beat in the boss's story is a title, so it is centred on the water
+     first and only clamped second, for a water narrower than the line.
+     A label stays over the thing it names: finds, chains and coin pops. */
+  const x = pop.centre ? clamp(w / 2, half, w - half) : clamp(pop.x - left, half, w - half);
   const y = clamp(pop.y - top, 22, h - 12);
   return { x: x - half, y: y - 13, w: half * 2, h: 18 };
 }
