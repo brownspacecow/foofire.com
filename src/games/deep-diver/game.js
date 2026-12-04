@@ -2526,6 +2526,17 @@ if (typeof window !== 'undefined') {
       h: dive.view.h,
       boss: box ? { x: Math.round(box.x), y: Math.round(box.y), w: Math.round(box.w), h: Math.round(box.h) } : null,
       framed: krakenFramed(),
+      pops: dive.pops.map((pop) => {
+        const rect = popScreenRect(pop, dive.cam.x - (dive.view.w || 1) / 2, dive.cam.y - (dive.view.h || 1) / 2);
+        return {
+          text: pop.text,
+          life: Math.round(pop.life * 100) / 100,
+          x: Math.round(rect.x),
+          y: Math.round(rect.y),
+          w: Math.round(rect.w),
+          h: Math.round(rect.h),
+        };
+      }),
     };
   };
 }
@@ -3253,14 +3264,29 @@ function drawDiver(now, left, top) {
   ctx.restore();
 }
 
+/* A line sits centred on the animal, so at the rim of the water half of it
+   ran off the screen ("The Kraken wakes" started left of x=0 at 320px).
+   Its rect, in water coordinates, is clamped inside with a margin; the line
+   is never shrunk, only moved, so it stays whole and legible. */
+function popScreenRect(pop, left, top) {
+  const w = dive.view.w || 1;
+  const h = dive.view.h || 1;
+  ctx.font = `700 14px ${EMOJI}`;
+  const half = Math.min(w / 2, ctx.measureText(pop.text).width / 2 + 8);
+  const x = clamp(pop.x - left, half, w - half);
+  const y = clamp(pop.y - top, 22, h - 12);
+  return { x: x - half, y: y - 13, w: half * 2, h: 18 };
+}
+
 function drawPops(left, top) {
   dive.pops.forEach((pop) => {
+    const rect = popScreenRect(pop, left, top);
     ctx.save();
     ctx.globalAlpha = clamp(pop.life, 0, 1);
     ctx.fillStyle = pop.color;
     ctx.font = `700 14px ${EMOJI}`;
     ctx.textAlign = 'center';
-    ctx.fillText(pop.text, pop.x - left, pop.y - top);
+    ctx.fillText(pop.text, rect.x + rect.w / 2, rect.y + 13);
     ctx.restore();
   });
 }
