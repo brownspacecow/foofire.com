@@ -2483,6 +2483,9 @@ const KRAKEN_BOX_HALF_W = 96;
 const KRAKEN_BOX_TOP = 154;
 const KRAKEN_BOX_BOTTOM = 211;
 
+/* The biggest animal whose whole body still fits the chase: 62% of the
+   water's height is the cap that keeps a short phone's dome off the rim,
+   and 1.02 is the size won back from the old fit. */
 function krakenFit() {
   const w = (dive.view.w || 390) - 26;
   const h = ((dive.view.h || 600) - 40) * 0.62;
