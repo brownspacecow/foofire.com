@@ -1020,6 +1020,7 @@ const sound = (() => {
 
 // --------------------------------------------------------------- mute/full
 const refreshMute = () => {
+  if (!muteButton) return;
   const muted = sound.isMuted();
   muteButton.textContent = muted ? '🔇' : '🔊';
   muteButton.setAttribute('aria-pressed', String(muted));
@@ -1029,7 +1030,7 @@ const refreshMute = () => {
 if (readMuted('deepDiverMuted')) sound.setMuted(true);
 refreshMute();
 
-muteButton.addEventListener('click', () => {
+muteButton?.addEventListener('click', () => {
   sound.unlock();
   sound.setMuted(!sound.isMuted());
   writeMuted(sound.isMuted());

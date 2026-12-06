@@ -188,6 +188,7 @@ if (showEl) {
    * ---------------------------------------------------------------- */
 
   function syncMute() {
+    if (!showMute) return;
     const muted = audio.isMuted();
     showMute.textContent = muted ? 'SOUND OFF' : 'SOUND ON';
     showMute.setAttribute('aria-pressed', String(muted));
@@ -199,7 +200,7 @@ if (showEl) {
 
   syncMute();
 
-  showMute.addEventListener('click', () => {
+  showMute?.addEventListener('click', () => {
     const next = !audio.isMuted();
     if (!next) audio.unlock();
     audio.setMuted(next);

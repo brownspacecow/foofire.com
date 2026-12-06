@@ -851,6 +851,7 @@ function setRate(divider) {
 }
 
 function updateMuteButton() {
+  if (!el.mute) return;
   el.mute.textContent = state.muted ? '🔇' : '🔊';
   el.mute.setAttribute('aria-pressed', String(state.muted));
   el.mute.setAttribute('aria-label', state.muted ? 'Unmute sound' : 'Mute sound');
@@ -898,7 +899,7 @@ el.volume.addEventListener('input', () => {
   synth.setVolume(state.volume);
 });
 
-el.mute.addEventListener('click', () => {
+el.mute?.addEventListener('click', () => {
   state.muted = !state.muted;
   synth.setMuted(state.muted);
   writeMuted(state.muted);
