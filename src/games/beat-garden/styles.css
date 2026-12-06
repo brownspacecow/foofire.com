@@ -1579,6 +1579,8 @@
     z-index: 25;
     left: 50%;
     bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    /* It floats over the bottom pads, so it must never eat their taps. */
+    pointer-events: none;
     width: max-content;
     max-width: calc(100% - 16px);
     padding: 7px 10px;
