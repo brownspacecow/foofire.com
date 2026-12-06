@@ -846,6 +846,12 @@
           flex: 1 1 auto;
         }
 
+        /* The buttons take the row, so the full-screen tool drops to its own
+           line; keep it against the right edge instead of stranded on the left. */
+        .hud-actions .icon-button {
+          margin-left: auto;
+        }
+
         #game-container {
           height: clamp(380px, 60vh, 560px);
         }
