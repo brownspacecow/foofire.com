@@ -152,6 +152,27 @@
               <span aria-hidden="true" data-icon>⛶</span><span data-label>Full</span>
             </button>
           </div>
+          <div class="bg-mobile-pager" role="group" aria-label="Step pages">
+            <button
+              class="bg-mobile-page-button"
+              id="mobile-page-prev"
+              type="button"
+              aria-label="Previous steps"
+            >
+              <span aria-hidden="true">‹</span><span>Prev</span>
+            </button>
+            <p class="bg-mobile-page-label" id="mobile-page-label" aria-live="polite">
+              Steps 1–4 of 16
+            </p>
+            <button
+              class="bg-mobile-page-button"
+              id="mobile-page-next"
+              type="button"
+              aria-label="Next steps"
+            >
+              <span>Next</span><span aria-hidden="true">›</span>
+            </button>
+          </div>
         </header>
         <p class="bg-mobile-toast" id="mobile-message" role="status" aria-live="polite"></p>
 
@@ -202,28 +223,6 @@
           </p>
 
           <div class="bg-step-tools">
-            <div class="bg-mobile-pager" role="group" aria-label="Step pages">
-              <button
-                class="bg-mobile-page-button"
-                id="mobile-page-prev"
-                type="button"
-                aria-label="Previous steps"
-              >
-                <span aria-hidden="true">‹</span><span>Prev</span>
-              </button>
-              <p class="bg-mobile-page-label" id="mobile-page-label" aria-live="polite">
-                Steps 1–4 of 16
-              </p>
-              <button
-                class="bg-mobile-page-button"
-                id="mobile-page-next"
-                type="button"
-                aria-label="Next steps"
-              >
-                <span>Next</span><span aria-hidden="true">›</span>
-              </button>
-            </div>
-
             <section class="bg-chords" id="chord-panel" aria-labelledby="chords-title">
               <div class="bg-chords-head">
                 <h2 id="chords-title">Chords</h2>

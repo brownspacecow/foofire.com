@@ -329,6 +329,10 @@ every step its own note, and a scale picker (pentatonic, major or minor) offers 
 notes that fit, so nothing sounds wrong. The chord shelf plays a whole three-note
 chord on any step, always in the song's key.
 
+On phones the step pager lives in the control bar, and in landscape the chord
+shelf becomes a rail beside the pads, so all seven rows stay on screen with no
+stage scrolling — down to 568×320.
+
 Songs are saved in `localStorage`: **Save song** puts a named copy in My Songs
 (load and delete from there), and the current song autosaves so a refresh does
 not lose it. The model in `song.js` normalises every save, so a broken or
