@@ -9,6 +9,9 @@ import {
   TRACKS,
   addChainSection,
   chainForPlayback,
+  chordLabel,
+  chordMidis,
+  chordPalette,
   cleanName,
   clearPattern,
   countSteps,
@@ -22,6 +25,7 @@ import {
   normalizeSongList,
   noteNameFor,
   noteToMidi,
+  placeChord,
   removeChainSection,
   rootName,
   scaleName,
@@ -29,6 +33,7 @@ import {
   setStepNote,
   songFromJSON,
   songToJSON,
+  stepChord,
   stepNote,
   toggleStep,
   toggleTrackMute,
@@ -122,6 +127,8 @@ const el = {
   clearPart: document.querySelector('#clear-part'),
   grid: document.querySelector('#step-grid'),
   gridScroll: document.querySelector('#grid-scroll'),
+  chordShelf: document.querySelector('#chord-shelf'),
+  chordReadout: document.querySelector('#chord-readout'),
   melodyPanel: document.querySelector('#melody-panel'),
   melodyTabs: document.querySelector('#melody-tabs'),
   melodyReadout: document.querySelector('#melody-readout'),
@@ -165,6 +172,7 @@ const state = {
   song: initialSong,
   section: 'A',
   melodyTrack: 'keys',
+  chordChoice: 0,
   dirty: initialDirty,
   volume: readVolume(),
   muted: readMuted(MUTE_KEY),
@@ -277,9 +285,30 @@ async function previewTrack(track, degree = null) {
     return;
   }
 
+  if (track.kind === 'chord') {
+    for (const midi of chordMidis(currentChord(), state.song.keyIndex)) {
+      audio.playNote(track.sound, midi, undefined, 0.55, 0.5);
+    }
+    return;
+  }
+
   const note = degree ?? stepNote(state.song, state.section, track.id, 0);
   const midi = noteToMidi(track.id, note, state.song.keyIndex, state.song.scale);
   audio.playNote(track.sound, midi, undefined, 0.32);
+}
+
+function currentChord() {
+  const palette = chordPalette(state.song.scale);
+  return palette[state.chordChoice] || palette[0];
+}
+
+async function previewChord(chord) {
+  if (isTrackMuted(state.song, 'chords')) return;
+  const ok = await ensureAudio();
+  if (!ok) return;
+  for (const midi of chordMidis(chord, state.song.keyIndex)) {
+    audio.playNote('keys', midi, undefined, 0.55, 0.5);
+  }
 }
 
 /* ------------------------------------------------------------- song model */
@@ -346,18 +375,18 @@ function buildGrid() {
     name.textContent = track.name;
     copy.append(name);
 
-    if (track.kind === 'drum') {
-      const noteReadout = document.createElement('span');
-      noteReadout.className = 'bg-track-note';
-      noteReadout.textContent = 'drum hit';
-      copy.append(noteReadout);
-    } else {
+    if (track.kind === 'melodic') {
       const noteButton = document.createElement('button');
       noteButton.type = 'button';
       noteButton.className = 'bg-note-open';
       noteButton.addEventListener('click', () => selectMelodyTrack(track, { scroll: true }));
       noteOpenButtons.set(track.id, noteButton);
       copy.append(noteButton);
+    } else {
+      const noteReadout = document.createElement('span');
+      noteReadout.className = 'bg-track-note';
+      noteReadout.textContent = track.kind === 'chord' ? '3 notes together' : 'drum hit';
+      copy.append(noteReadout);
     }
 
     const muteButton = document.createElement('button');
@@ -379,7 +408,7 @@ function buildGrid() {
       cell.dataset.step = String(step);
       cell.setAttribute('aria-pressed', 'false');
       cell.setAttribute('aria-label', `${track.name}, step ${step + 1}`);
-      if (track.kind === 'melodic') {
+      if (track.kind === 'melodic' || track.kind === 'chord') {
         const note = document.createElement('span');
         note.className = 'bg-cell-note';
         note.setAttribute('aria-hidden', 'true');
@@ -418,6 +447,14 @@ function renderGrid() {
         ).replace(/-?\d+$/, '');
         if (label) label.textContent = on ? note : '';
         cell.setAttribute('aria-label', `${track.name}, step ${step + 1}, ${note}`);
+      }
+
+      if (track.kind === 'chord') {
+        const label = cell.querySelector('.bg-cell-note');
+        const chord = stepChord(state.song, state.section, step);
+        const name = chord ? chordLabel(chord, state.song.keyIndex) : '';
+        if (label) label.textContent = on && name ? name : '';
+        cell.setAttribute('aria-label', `${track.name}, step ${step + 1}${name ? `, ${name} chord` : ''}`);
       }
     }
 
@@ -469,6 +506,16 @@ function selectMelodyTrack(track, { scroll = false } = {}) {
 }
 
 function handleStepClick(track, step) {
+  if (track.kind === 'chord') {
+    const result = placeChord(state.song, state.section, step, currentChord());
+    if (!result) return;
+    if (result.on) previewChord(result.chord);
+    markChanged();
+    renderGrid();
+    renderChords();
+    return;
+  }
+
   const on = toggleStep(state.song, state.section, track.id, step);
   if (on === null) return;
 
@@ -493,6 +540,53 @@ function handleTrackMute(track) {
   renderTrackMute(track);
   if (!muted) previewTrack(track);
   markChanged();
+}
+
+/* ------------------------------------------------------------ chord shelf */
+
+function renderChords() {
+  if (!el.chordShelf) return;
+
+  const palette = chordPalette(state.song.scale);
+  state.chordChoice = Math.min(palette.length - 1, Math.max(0, state.chordChoice));
+
+  el.chordShelf.replaceChildren(
+    ...palette.map((chord, index) => {
+      const name = chordLabel(chord, state.song.keyIndex);
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'bg-chord-choice';
+      button.dataset.chord = String(index);
+      button.setAttribute('aria-pressed', String(index === state.chordChoice));
+      button.setAttribute('aria-label', `${name} chord`);
+      button.title = `${name} chord — then tap a step in the Chords row`;
+
+      const label = document.createElement('span');
+      label.className = 'bg-chord-choice-name';
+      label.textContent = name;
+
+      const kind = document.createElement('small');
+      kind.textContent = chord.quality;
+
+      button.append(label, kind);
+      button.addEventListener('click', () => chooseChord(index));
+      return button;
+    })
+  );
+
+  if (el.chordReadout) {
+    const active = palette[state.chordChoice];
+    el.chordReadout.textContent = `${chordLabel(active, state.song.keyIndex)} — tap a step in the Chords row to plant it.`;
+  }
+}
+
+function chooseChord(index) {
+  const palette = chordPalette(state.song.scale);
+  if (!palette[index]) return;
+  state.chordChoice = index;
+  renderChords();
+  previewChord(palette[index]);
 }
 
 /* ---------------------------------------------------------- melody piano */
@@ -1038,6 +1132,16 @@ function triggerStep(sectionId, localStep, when) {
       continue;
     }
 
+    if (track.kind === 'chord') {
+      const chord = stepChord(state.song, sectionId, localStep);
+      if (!chord) continue;
+      const length = stepDuration() * 2.2;
+      for (const midi of chordMidis(chord, state.song.keyIndex)) {
+        audio.playNote(track.sound, midi, when, length, 0.5);
+      }
+      continue;
+    }
+
     const length =
       track.sound === 'bells'
         ? stepDuration() * 2.4
@@ -1274,6 +1378,7 @@ function renderAll() {
   updateMuteButton();
   renderSaveState();
   renderPartTabs();
+  renderChords();
   renderGrid();
   renderMelody();
   renderChain();
@@ -1360,6 +1465,7 @@ el.key.addEventListener('change', () => {
   const value = Math.round(Number(el.key.value));
   if (!Number.isFinite(value) || value < 0 || value > 11) return;
   state.song.keyIndex = value;
+  renderChords();
   renderGrid();
   renderMelody();
   markChanged();
@@ -1368,6 +1474,7 @@ el.key.addEventListener('change', () => {
 el.scale.addEventListener('change', () => {
   const result = setSongScale(state.song, el.scale.value);
   if (!result) return;
+  renderChords();
   renderGrid();
   renderMelody();
   markChanged();

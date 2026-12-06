@@ -241,7 +241,7 @@ export const games = [
     category: 'music',
     title: 'Beat Garden',
     description:
-      'A kid-sized song studio: tap colourful pads to plant drums and notes, then use the melody piano to give every step its own pitch in a pentatonic, major or minor scale. Build parts A to D, stack them in Song order, and save your songs in the browser.',
+      'A kid-sized song studio: tap colourful pads to plant drums, notes and chords, use the melody piano to give every step its own pitch, and pick chords that always fit the pentatonic, major or minor scale. Build parts A to D, stack them in Song order, and save your songs in the browser.',
     image: './public/screenshots/beat-garden.svg',
     path: './src/games/beat-garden/index.html',
   },

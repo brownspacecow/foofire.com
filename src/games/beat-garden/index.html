@@ -6,7 +6,7 @@
     <title>Beat Garden | Foofire Games</title>
     <meta
       name="description"
-      content="Beat Garden is a kid-sized music studio in the browser: tap pads to plant drums and melodies, choose a scale, build parts, put them in order, and save your songs. Free, no downloads, no accounts."
+      content="Beat Garden is a kid-sized music studio in the browser: tap pads to plant drums, melodies and chords, choose a scale, build parts, put them in order, and save your songs. Free, no downloads, no accounts."
     />
     <meta property="og:title" content="Beat Garden | Foofire Games" />
     <meta
@@ -44,10 +44,10 @@
         <p class="bg-kicker">Kid-sized song studio</p>
         <h1>Beat Garden</h1>
         <p>
-          Plant a beat, add a tune, and grow it into a whole song. Tap the colourful pads to
-          start drums and notes, switch parts to make a verse and a chorus, then stack them in
-          Song order. Press <strong>Save song</strong> and it waits in <strong>My Songs</strong>
-          for next time.
+          Plant a beat, add chords, and grow it into a whole song. Tap the colourful pads to
+          start drums, notes and chords, switch parts to make a verse and a chorus, then stack
+          them in Song order. Press <strong>Save song</strong> and it waits in
+          <strong>My Songs</strong> for next time.
         </p>
       </section>
 
@@ -197,29 +197,45 @@
 
           <p class="bg-hint">
             Tap a pad to plant a sound. Use the Melody piano below to give each step its own
-            note, then switch parts to build a chorus, a breakdown, anything.
+            note, pick a chord for the Chords row, then switch parts to build a chorus, a
+            breakdown, anything.
           </p>
 
-          <div class="bg-mobile-pager" role="group" aria-label="Step pages">
-            <button
-              class="bg-mobile-page-button"
-              id="mobile-page-prev"
-              type="button"
-              aria-label="Previous steps"
-            >
-              <span aria-hidden="true">‹</span><span>Prev</span>
-            </button>
-            <p class="bg-mobile-page-label" id="mobile-page-label" aria-live="polite">
-              Steps 1–4 of 16
-            </p>
-            <button
-              class="bg-mobile-page-button"
-              id="mobile-page-next"
-              type="button"
-              aria-label="Next steps"
-            >
-              <span>Next</span><span aria-hidden="true">›</span>
-            </button>
+          <div class="bg-step-tools">
+            <div class="bg-mobile-pager" role="group" aria-label="Step pages">
+              <button
+                class="bg-mobile-page-button"
+                id="mobile-page-prev"
+                type="button"
+                aria-label="Previous steps"
+              >
+                <span aria-hidden="true">‹</span><span>Prev</span>
+              </button>
+              <p class="bg-mobile-page-label" id="mobile-page-label" aria-live="polite">
+                Steps 1–4 of 16
+              </p>
+              <button
+                class="bg-mobile-page-button"
+                id="mobile-page-next"
+                type="button"
+                aria-label="Next steps"
+              >
+                <span>Next</span><span aria-hidden="true">›</span>
+              </button>
+            </div>
+
+            <section class="bg-chords" id="chord-panel" aria-labelledby="chords-title">
+              <div class="bg-chords-head">
+                <h2 id="chords-title">Chords</h2>
+                <p id="chord-readout">C — tap a step in the Chords row to plant it.</p>
+              </div>
+              <div
+                class="bg-chord-shelf"
+                id="chord-shelf"
+                role="group"
+                aria-label="Chord choices"
+              ></div>
+            </section>
           </div>
 
           <div class="bg-grid-frame">
@@ -322,6 +338,7 @@
 
         <div class="bg-mobile-setup-help" aria-label="Quick tips">
           <p><strong>Quick tips</strong> · Tap a pad to plant a sound.</p>
+      <p>Pick a chord, then a step in the Chords row.</p>
           <p>Use A–D to build different parts.</p>
           <p>Switch to Piano to pick each note.</p>
           <p>Press Part or Song to listen.</p>
@@ -334,11 +351,16 @@
           <ol>
             <li>
               <strong>Part A</strong> already has a starter beat. Tap pads to change it — drums
-              are the top three rows, and the bottom rows play melodies.
+              are the top three rows, melodies the next three, and the <strong>Chords</strong> row
+              plays three notes together.
             </li>
             <li>
               Pick a <strong>Scale</strong>, then use the <strong>Melody piano</strong> to give
               each step its own note. The piano only shows notes that fit the scale.
+            </li>
+            <li>
+              Pick a chord from the <strong>Chords</strong> shelf and tap a step to plant it.
+              Tap the same chord again to take it away.
             </li>
             <li>
               Switch to <strong>Part B</strong> and make something different, then add it to

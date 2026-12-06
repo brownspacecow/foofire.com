@@ -185,12 +185,13 @@ export class GardenAudio {
     this.cleanupAfter(cleanups, start + 0.6);
   }
 
-  playNote(sound, midi, when, duration = 0.25) {
+  playNote(sound, midi, when, duration = 0.25, level = 1) {
     if (!this.ready) return;
     const ctx = this.ctx;
     const start = Math.max(Number(when) || ctx.currentTime, ctx.currentTime + 0.002);
     const frequency = mtof(Number(midi) || 60);
     const length = Math.max(0.06, Number(duration) || 0.25);
+    const loudness = clamp(Number(level) || 0, 0, 1) || 1;
 
     const amp = ctx.createGain();
     amp.gain.value = 0.0001;
@@ -270,13 +271,17 @@ export class GardenAudio {
       send.gain.value = 0.18;
     }
 
-    const held = Math.max(0.0002, peak * sustain);
+    // Chords play several voices at once, so they can ask to sit lower.
+    send.gain.value *= loudness;
+
+    const held = Math.max(0.0002, peak * sustain * loudness);
+    const peakLevel = peak * loudness;
     const decayAt = start + attack + decay;
     const holdAt = Math.max(start + length, decayAt + 0.02);
     const stopAt = holdAt + release;
 
     amp.gain.setValueAtTime(0.0001, start);
-    amp.gain.linearRampToValueAtTime(peak, start + attack);
+    amp.gain.linearRampToValueAtTime(peakLevel, start + attack);
     amp.gain.linearRampToValueAtTime(held, decayAt);
     if (typeof amp.gain.cancelAndHoldAtTime === 'function') {
       amp.gain.cancelAndHoldAtTime(holdAt);

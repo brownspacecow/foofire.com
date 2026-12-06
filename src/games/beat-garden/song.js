@@ -7,7 +7,7 @@
  * and saved straight to localStorage.
  * ---------------------------------------------------------------------- */
 
-const VERSION = 2;
+const VERSION = 3;
 export const STEPS_PER_PATTERN = 16;
 export const SECTION_IDS = ['A', 'B', 'C', 'D'];
 export const MAX_CHAIN = 16;
@@ -30,8 +30,9 @@ export const DEFAULT_SCALE = 'pentatonic';
 const ROOT_MIDI = 48; // C3. Each instrument shifts this by its octave.
 
 /**
- * The six rows of the studio. Drum rows play a hit; melodic rows play one
- * note per step from the selected scale.
+ * The seven rows of the studio. Drum rows play a hit, melodic rows play one
+ * note per step from the selected scale, and the chord row plays a whole
+ * chord (three notes together) on each step that has one.
  */
 export const TRACKS = [
   {
@@ -87,6 +88,16 @@ export const TRACKS = [
     color: '#c084fc',
     octave: 1,
     defaultNote: 4,
+  },
+  {
+    id: 'chords',
+    name: 'Chords',
+    emoji: '🌼',
+    kind: 'chord',
+    sound: 'keys',
+    color: '#ff7bd5',
+    octave: 0,
+    defaultNote: 0,
   },
 ];
 
@@ -147,6 +158,7 @@ function muteMap(raw) {
 export function createPattern() {
   const steps = {};
   const notes = {};
+  const chords = Array(STEPS_PER_PATTERN).fill(null);
 
   for (const track of TRACKS) {
     steps[track.id] = Array(STEPS_PER_PATTERN).fill(false);
@@ -155,7 +167,7 @@ export function createPattern() {
     }
   }
 
-  return { steps, notes };
+  return { steps, notes, chords };
 }
 
 /** The little beat that waits in part A so the page makes music immediately. */
@@ -175,10 +187,15 @@ function seedStarterGroove(pattern) {
   put('hat', [0, 2, 4, 6, 8, 10, 12, 14]);
   put('bass', [0, 6, 8, 14]);
   put('keys', [2, 10]);
+  put('chords', [0, 8]);
 
   // A tiny two-note melody shows that each step can have its own pitch.
   pattern.notes.bass[6] = 2;
   pattern.notes.keys[10] = 4;
+
+  // Two friendly chords (home, then a lift) show off the chord row.
+  pattern.chords[0] = { root: 0, quality: 'major' };
+  pattern.chords[8] = { root: 5, quality: 'major' };
 
   return pattern;
 }
@@ -213,6 +230,7 @@ function normalizePattern(raw, scaleId = DEFAULT_SCALE) {
 
   const steps = raw.steps && typeof raw.steps === 'object' ? raw.steps : {};
   const notes = raw.notes && typeof raw.notes === 'object' ? raw.notes : {};
+  const chords = Array.isArray(raw.chords) ? raw.chords : [];
 
   for (const track of TRACKS) {
     const source = Array.isArray(steps[track.id]) ? steps[track.id] : [];
@@ -235,6 +253,14 @@ function normalizePattern(raw, scaleId = DEFAULT_SCALE) {
           clampDegree(stored ?? track.defaultNote, scaleId)
         );
       }
+    }
+  }
+
+  for (let index = 0; index < STEPS_PER_PATTERN; index += 1) {
+    pattern.chords[index] = normalizeChord(chords[index]);
+    // A lit chord step always sounds, even if its chord went missing.
+    if (pattern.steps.chords[index] === true && !pattern.chords[index]) {
+      pattern.chords[index] = defaultChord(scaleId);
     }
   }
 
@@ -331,7 +357,16 @@ export function toggleStep(song, section, trackId, index) {
   if (position < 0 || !Array.isArray(pattern.steps[track.id])) return null;
 
   pattern.steps[track.id][position] = !pattern.steps[track.id][position];
-  return pattern.steps[track.id][position];
+  const on = pattern.steps[track.id][position];
+
+  if (on && track.kind === 'chord' && Array.isArray(pattern.chords)) {
+    // Planting straight on the grid still gets a real chord to play.
+    if (!normalizeChord(pattern.chords[position])) {
+      pattern.chords[position] = defaultChord(song.scale);
+    }
+  }
+
+  return on;
 }
 
 export function isTrackMuted(song, trackId) {
@@ -438,6 +473,114 @@ export function removeChainSection(song, index) {
   chain.splice(position, 1);
   song.chain = chain.length ? chain : ['A'];
   return true;
+}
+
+/* ------------------------------------------------------------------ chords */
+
+/**
+ * Chords are always in the key, so a kid cannot pick a sour one. Each chord is
+ * a root (semitones above the song key) and a happy/sad quality.
+ */
+export const CHORD_QUALITIES = [
+  { id: 'major', name: 'Major', intervals: [0, 4, 7], suffix: '' },
+  { id: 'minor', name: 'Minor', intervals: [0, 3, 7], suffix: 'm' },
+];
+
+// Home, up a step, up a step, up a fourth, up a fifth, then the sad one.
+const MAJOR_CHORDS = [
+  { root: 0, quality: 'major' },
+  { root: 2, quality: 'minor' },
+  { root: 4, quality: 'minor' },
+  { root: 5, quality: 'major' },
+  { root: 7, quality: 'major' },
+  { root: 9, quality: 'minor' },
+];
+
+const MINOR_CHORDS = [
+  { root: 0, quality: 'minor' },
+  { root: 3, quality: 'major' },
+  { root: 5, quality: 'minor' },
+  { root: 7, quality: 'minor' },
+  { root: 8, quality: 'major' },
+  { root: 10, quality: 'major' },
+];
+
+function chordQuality(qualityId) {
+  return CHORD_QUALITIES.find((entry) => entry.id === qualityId) || CHORD_QUALITIES[0];
+}
+
+/** The chord buttons a kid sees, chosen by the song's scale. */
+export function chordPalette(scaleId = DEFAULT_SCALE) {
+  return (scaleId === 'minor' ? MINOR_CHORDS : MAJOR_CHORDS).map((chord) => ({ ...chord }));
+}
+
+/** The first chord of the palette: home. */
+export function defaultChord(scaleId = DEFAULT_SCALE) {
+  return chordPalette(scaleId)[0];
+}
+
+/** A safe chord object, or null when there is no chord there at all. */
+export function normalizeChord(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const root = Number(raw.root);
+  if (!Number.isFinite(root)) return null;
+  return { root: clampInt(root, 0, 11, 0), quality: chordQuality(raw.quality).id };
+}
+
+/** A pitch class name that wraps past B instead of clamping there. */
+function pitchClass(value) {
+  const pitch = ((Math.round(Number(value)) || 0) % 12 + 12) % 12;
+  return NOTE_NAMES[pitch];
+}
+
+/** "C", "Am", "D#" — the short name painted on a pad. */
+export function chordLabel(chord, keyIndex = 0) {
+  const normalized = normalizeChord(chord);
+  if (!normalized) return '';
+  return `${pitchClass(clampKey(keyIndex) + normalized.root)}${chordQuality(normalized.quality).suffix}`;
+}
+
+/** The three notes to play for one chord, spreading upward from C4. */
+export function chordMidis(chord, keyIndex = 0) {
+  const normalized = normalizeChord(chord) || defaultChord();
+  const root = ROOT_MIDI + 12 + clampKey(keyIndex) + normalized.root;
+  return chordQuality(normalized.quality).intervals.map((interval) => root + interval);
+}
+
+/** The chord planted on one step, or null. */
+export function stepChord(song, section, step) {
+  const pattern = sectionPattern(song, section);
+  if (!pattern || !Array.isArray(pattern.chords)) return null;
+  const position = clampInt(step, 0, STEPS_PER_PATTERN - 1, -1);
+  if (position < 0) return null;
+  return normalizeChord(pattern.chords[position]);
+}
+
+/**
+ * Tap a chord step: plant the chosen chord, swap to it, or take it away when
+ * the same chord is already there. Returns the chord and whether it is on.
+ */
+export function placeChord(song, section, step, chord) {
+  const pattern = sectionPattern(song, section);
+  if (!pattern || !Array.isArray(pattern.chords) || !Array.isArray(pattern.steps?.chords)) {
+    return null;
+  }
+  const position = clampInt(step, 0, STEPS_PER_PATTERN - 1, -1);
+  if (position < 0) return null;
+
+  const next = normalizeChord(chord) || defaultChord(song.scale);
+  const current = normalizeChord(pattern.chords[position]);
+  const same =
+    current && current.root === next.root && current.quality === next.quality;
+
+  if (same && pattern.steps.chords[position] === true) {
+    pattern.steps.chords[position] = false;
+    return { chord: current, on: false };
+  }
+
+  pattern.chords[position] = next;
+  pattern.steps.chords[position] = true;
+  return { chord: next, on: true };
 }
 
 /* ------------------------------------------------------------------- notes */

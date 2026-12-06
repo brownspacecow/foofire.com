@@ -8,20 +8,26 @@ import {
   TRACKS,
   addChainSection,
   chainForPlayback,
+  chordLabel,
+  chordMidis,
+  chordPalette,
   clearPattern,
   countSteps,
   createPattern,
   createSong,
+  defaultChord,
   isPatternEmpty,
   isTrackMuted,
   keyName,
   libraryHasRoom,
   midiName,
   normalizeChain,
+  normalizeChord,
   normalizeSong,
   normalizeSongList,
   noteNameFor,
   noteToMidi,
+  placeChord,
   removeChainSection,
   rootName,
   scaleName,
@@ -29,12 +35,13 @@ import {
   setStepNote,
   songFromJSON,
   songToJSON,
+  stepChord,
   stepNote,
   toggleStep,
   toggleTrackMute,
 } from './song.js';
 
-test('a new song has four parts, six tracks and a starter beat', () => {
+test('a new song has four parts, seven tracks and a starter beat', () => {
   const song = createSong('Test song');
 
   assert.equal(song.name, 'Test song');
@@ -52,7 +59,14 @@ test('a new song has four parts, six tracks and a starter beat', () => {
         assert.equal(pattern.notes[track.id].length, STEPS_PER_PATTERN);
       }
     }
+    assert.equal(pattern.chords.length, STEPS_PER_PATTERN);
   }
+
+  assert.deepEqual(song.patterns.A.chords[0], { root: 0, quality: 'major' });
+  assert.deepEqual(song.patterns.A.chords[8], { root: 5, quality: 'major' });
+  assert.equal(song.patterns.A.steps.chords[0], true);
+  assert.equal(song.patterns.A.steps.chords[4], false);
+  assert.equal(song.patterns.B.steps.chords[0], false);
 
   assert.equal(song.patterns.A.notes.bass[0], 0);
   assert.equal(song.patterns.A.notes.bass[6], 2);
@@ -104,6 +118,106 @@ test('step edits clamp into range and notes start from the track default', () =>
   assert.equal(setStepNote(song, 'C', 'keys', 99, 2), 2);
   assert.equal(stepNote(song, 'C', 'keys', STEPS_PER_PATTERN - 1), 2);
   assert.equal(setStepNote(song, 'C', 'kick', 0, 2), null);
+});
+
+test('chords are planted, swapped and lifted from a step', () => {
+  const song = createSong('Chords');
+  clearPattern(song, 'A');
+
+  assert.equal(stepChord(song, 'A', 0), null);
+  assert.deepEqual(placeChord(song, 'A', 0, { root: 0, quality: 'major' }), {
+    chord: { root: 0, quality: 'major' },
+    on: true,
+  });
+  assert.equal(song.patterns.A.steps.chords[0], true);
+  assert.deepEqual(stepChord(song, 'A', 0), { root: 0, quality: 'major' });
+
+  // The same chord again lifts it off, but remembers which chord it was.
+  assert.deepEqual(placeChord(song, 'A', 0, { root: 0, quality: 'major' }), {
+    chord: { root: 0, quality: 'major' },
+    on: false,
+  });
+  assert.equal(song.patterns.A.steps.chords[0], false);
+  assert.deepEqual(stepChord(song, 'A', 0), { root: 0, quality: 'major' });
+  assert.equal(placeChord(song, 'A', 0, { root: 0, quality: 'major' }).on, true);
+
+  // A different chord on a lit step swaps places instead of removing.
+  assert.deepEqual(placeChord(song, 'A', 0, { root: 7, quality: 'major' }), {
+    chord: { root: 7, quality: 'major' },
+    on: true,
+  });
+  assert.equal(chordLabel(stepChord(song, 'A', 0), 0), 'G');
+  assert.equal(song.patterns.A.steps.chords[0], true);
+
+  // Planting straight on the grid still gets a real chord to play.
+  assert.equal(toggleStep(song, 'A', 'chords', 4), true);
+  assert.deepEqual(stepChord(song, 'A', 4), defaultChord(song.scale));
+  assert.equal(toggleStep(song, 'A', 'chords', 4), false);
+
+  assert.equal(placeChord(song, 'A', 'nope', { root: 0, quality: 'major' }), null);
+  assert.equal(placeChord(song, 'Z', 0, { root: 0, quality: 'major' }), null);
+  assert.equal(placeChord(song, 'A', 0, null).on, true);
+  assert.deepEqual(stepChord(song, 'A', 0), defaultChord(song.scale));
+});
+
+test('chord choices follow the key and the scale', () => {
+  const major = chordPalette('major');
+  const minor = chordPalette('minor');
+  assert.deepEqual(chordPalette('pentatonic'), major);
+  assert.equal(major.length, 6);
+  assert.equal(minor.length, 6);
+  assert.equal(major[0].quality, 'major');
+  assert.equal(minor[0].quality, 'minor');
+  assert.deepEqual(defaultChord('minor'), { root: 0, quality: 'minor' });
+
+  assert.equal(chordLabel({ root: 0, quality: 'major' }, 0), 'C');
+  assert.equal(chordLabel({ root: 9, quality: 'minor' }, 0), 'Am');
+  assert.equal(chordLabel({ root: 3, quality: 'major' }, 0), 'D#');
+  assert.equal(chordLabel({ root: 0, quality: 'minor' }, 7), 'Gm');
+  // Names roll into the next octave instead of piling up on B.
+  assert.equal(chordLabel({ root: 5, quality: 'major' }, 7), 'C');
+  assert.equal(chordLabel({ root: 10, quality: 'major' }, 7), 'F');
+  assert.equal(chordLabel({ root: 4, quality: 'minor' }, 11), 'D#m');
+  assert.equal(chordLabel(null, 0), '');
+
+  assert.deepEqual(chordMidis({ root: 0, quality: 'major' }, 0), [60, 64, 67]);
+  assert.deepEqual(chordMidis({ root: 9, quality: 'minor' }, 0), [69, 72, 76]);
+  assert.deepEqual(chordMidis({ root: 0, quality: 'minor' }, 7), [67, 70, 74]);
+  assert.deepEqual(chordMidis(null, 0), [60, 64, 67]);
+
+  assert.deepEqual(normalizeChord({ root: 4, quality: 'nope' }), {
+    root: 4,
+    quality: 'major',
+  });
+  assert.deepEqual(normalizeChord({ root: 99, quality: 'minor' }), {
+    root: 11,
+    quality: 'minor',
+  });
+  assert.equal(normalizeChord(null), null);
+  assert.equal(normalizeChord('C'), null);
+});
+
+test('junk chords are cleaned and old saves get a silent chord row', () => {
+  const restored = normalizeSong({
+    patterns: {
+      A: {
+        steps: { chords: [true, true, true] },
+        chords: [{ root: 99, quality: 'minor' }, 'nope', { quality: 'major' }],
+      },
+    },
+  });
+
+  assert.equal(restored.patterns.A.steps.chords[0], true);
+  assert.deepEqual(restored.patterns.A.chords[0], { root: 11, quality: 'minor' });
+  // A lit step always sounds, so a missing chord falls back to home.
+  assert.deepEqual(restored.patterns.A.chords[1], { root: 0, quality: 'major' });
+  assert.deepEqual(restored.patterns.A.chords[2], { root: 0, quality: 'major' });
+  assert.equal(restored.patterns.A.chords.length, STEPS_PER_PATTERN);
+  assert.equal(restored.patterns.A.chords[3], null);
+
+  const old = normalizeSong({ version: 2, patterns: { A: { steps: { keys: [true] } } } });
+  assert.deepEqual(old.patterns.A.chords, Array(STEPS_PER_PATTERN).fill(null));
+  assert.equal(old.patterns.A.steps.chords.some(Boolean), false);
 });
 
 test('clearing a part leaves the rest of the song alone', () => {
@@ -184,9 +298,15 @@ test('songs survive a JSON round trip', () => {
   song.tempo = 128;
   song.keyIndex = 7;
   toggleStep(song, 'B', 'bells', 3);
+  placeChord(song, 'B', 8, { root: 5, quality: 'major' });
+  placeChord(song, 'B', 12, { root: 9, quality: 'minor' });
 
   const restored = songFromJSON(songToJSON(song));
   assert.deepEqual(restored, normalizeSong(song));
+  assert.equal(restored.patterns.B.steps.chords[8], true);
+  assert.equal(restored.patterns.B.chords[8].root, 5);
+  assert.equal(restored.patterns.B.chords[12].quality, 'minor');
+  assert.equal(restored.patterns.B.steps.chords[12], true);
   assert.equal(songFromJSON('{not json'), null);
   assert.equal(songFromJSON(undefined), null);
 });
