@@ -125,6 +125,7 @@ const el = {
   mobilePageCount: document.querySelector('#mobile-page-count'),
   mobilePageCountText: document.querySelector('#mobile-page-count-text'),
   mobileStateDot: document.querySelector('#mobile-state-dot'),
+  mobileStateBadge: document.querySelector('#mobile-state-badge'),
   mobileBar: document.querySelector('.bg-mobile-bar'),
   mobileNewSong: document.querySelector('#mobile-new-song'),
   mobileClearPart: document.querySelector('#mobile-clear-part'),
@@ -132,6 +133,7 @@ const el = {
   clearPart: document.querySelector('#clear-part'),
   grid: document.querySelector('#step-grid'),
   gridScroll: document.querySelector('#grid-scroll'),
+  melodyScroll: document.querySelector('.bg-melody-scroll'),
   chordShelf: document.querySelector('#chord-shelf'),
   chordReadout: document.querySelector('#chord-readout'),
   melodyPanel: document.querySelector('#melody-panel'),
@@ -834,16 +836,20 @@ function applyMobileStepPage() {
  */
 function syncToastTop() {
   if (!el.mobileBar) return;
-  const bar = el.mobileBar.getBoundingClientRect();
-  let top = bar.bottom;
-  const shelf = el.chordShelf;
-  if (shelf && shelf.offsetParent) {
-    const shelfBox = shelf.getBoundingClientRect();
-    const stacked =
-      Math.abs(shelfBox.left - bar.left) < 8 && shelfBox.top >= bar.bottom - 2;
-    if (stacked) top = Math.max(top, shelfBox.bottom);
-  }
-  document.documentElement.style.setProperty('--bg-toast-top', `${Math.round(top + 6)}px`);
+  const scroller =
+    el.studio.dataset.mobileView === 'piano' ? el.melodyScroll : el.gridScroll;
+  if (!scroller || !scroller.offsetParent) return;
+  const box = scroller.getBoundingClientRect();
+  const head = scroller.querySelector('.bg-grid-head, .bg-melody-columns');
+  const headBox = head ? head.getBoundingClientRect() : null;
+  const root = document.documentElement;
+  // The step-number strip at the top of the stage holds no controls.
+  const top = headBox ? headBox.top : box.top;
+  const height = headBox ? Math.max(12, headBox.height - 1) : 15;
+  root.style.setProperty('--bg-toast-top', `${top.toFixed(2)}px`);
+  root.style.setProperty('--bg-toast-height', `${height.toFixed(2)}px`);
+  root.style.setProperty('--bg-toast-left', `${(box.left + box.width / 2).toFixed(2)}px`);
+  root.style.setProperty('--bg-toast-max', `${Math.max(80, box.width - 8).toFixed(2)}px`);
 }
 
 function changeMobileStepPage(delta) {
@@ -1077,6 +1083,15 @@ function renderSaveState() {
     // At 480px landscape the page chip carries the state as a small dot.
     el.mobileStateDot.dataset.state = saveKind;
     el.mobileStateDot.title = saveLabel;
+  }
+  if (el.mobileStateBadge) {
+    // Views without a pager keep the state as a word in the bar instead.
+    el.mobileStateBadge.textContent = state.dirty
+      ? 'Unsaved'
+      : state.song.id
+        ? 'Saved'
+        : 'Draft';
+    el.mobileStateBadge.dataset.state = saveKind;
   }
   if (el.mobileSongShort) {
     // The compact chip on short landscape screens has room for one clear word.

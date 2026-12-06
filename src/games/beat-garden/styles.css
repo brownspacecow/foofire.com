@@ -1575,7 +1575,8 @@
     display: none;
   }
 
-  .bg-mobile-state-dot {
+  .bg-mobile-state-dot,
+  .bg-mobile-state-badge {
     display: none;
   }
 
@@ -1672,24 +1673,42 @@
     display: none;
   }
 
+  /*
+   * Messages ride in the 14px step-number strip at the top of the stage. It is
+   * the only band that holds no controls, so nothing tappable is ever covered.
+   */
   .bg-mobile-toast:not(:empty) {
     display: block;
     position: fixed;
     z-index: 25;
-    left: 50%;
-    /* Parked under the bar (and shelf) so it never hides the Chords row. */
-    top: var(--bg-toast-top, calc(env(safe-area-inset-top, 0px) + 50px));
-    pointer-events: none;
+    top: var(--bg-toast-top, calc(env(safe-area-inset-top, 0px) + 44px));
+    left: var(--bg-toast-left, 50%);
     width: max-content;
-    max-width: calc(100% - 16px);
-    padding: 7px 10px;
-    font-size: 0.62rem;
-    font-weight: 700;
-    color: var(--accent-soft);
-    background: #21144a;
-    border: 3px solid var(--ink);
-    box-shadow: 4px 4px 0 var(--ink);
+    max-width: var(--bg-toast-max, calc(100% - 16px));
+    height: var(--bg-toast-height, 15px);
+    margin: 0;
+    padding: 0 8px;
+    overflow: hidden;
+    font-family: var(--font-body);
+    font-size: 0.5rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    line-height: var(--bg-toast-height, 15px);
+    color: var(--ink);
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: var(--accent-soft);
+    border: 0;
+    box-shadow: none;
     transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  /* Songs and Setup have no step strip to park a message in. */
+  .bg-studio[data-mobile-view='songs'] .bg-mobile-toast:not(:empty),
+  .bg-studio[data-mobile-view='setup'] .bg-mobile-toast:not(:empty) {
+    display: none;
   }
 
   /* A restored draft becomes a dialog over the editor instead of pushing it down. */
@@ -2493,12 +2512,35 @@
   .bg-mobile-state-dot[data-state='saved'] {
     background: var(--green);
   }
-}
 
-/* Smaller toasts on short screens cover less of the stage. */
-@media (max-height: 540px) and (orientation: landscape) {
-  .bg-mobile-toast:not(:empty) {
-    padding: 5px 8px;
-    font-size: 0.56rem;
+  /* Songs and Setup hide the pager, so their state word sits in the bar. */
+  .bg-studio[data-mobile-view='songs'] .bg-mobile-state-badge,
+  .bg-studio[data-mobile-view='setup'] .bg-mobile-state-badge {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 6px;
+    font-family: var(--font-body);
+    font-size: 0.46rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: #120a24;
+    border: 2px solid #33246a;
+  }
+
+  .bg-studio[data-mobile-view='songs'] .bg-mobile-state-badge[data-state='dirty'],
+  .bg-studio[data-mobile-view='setup'] .bg-mobile-state-badge[data-state='dirty'] {
+    color: var(--orange);
+  }
+
+  .bg-studio[data-mobile-view='songs'] .bg-mobile-state-badge[data-state='saved'],
+  .bg-studio[data-mobile-view='setup'] .bg-mobile-state-badge[data-state='saved'] {
+    color: var(--green);
   }
 }
+
+

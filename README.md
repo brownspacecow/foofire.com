@@ -339,9 +339,12 @@ Below about 640px wide in landscape, Piano gives up the song chip for the melody
 picker; on 480px-wide landscape the chip leaves the row (screen readers still get
 it) and a small colour-coded dot beside the page readout carries the save state,
 the grid pages four steps at a time and the melody picker hides (tap a melodic
-pad in Beat to switch tracks), so the bar never clips. Status messages float just
-under the bar and chord shelf rather than over the Chords row, and they ignore
-pointer events, so a message can never swallow a pad tap.
+pad in Beat to switch tracks), so the bar never clips. Songs and Setup have no
+pager, so there the dot gives way to a short state word (`DRAFT`, `UNSAVED`,
+`SAVED`) in the bar. Status messages ride in the 16px step-number strip at the top
+of the stage — the one band with no controls — and ignore pointer events, so a
+message never covers or swallows a tap; Songs and Setup show no floating message
+because they have no step strip.
 
 Songs are saved in `localStorage`: **Save song** puts a named copy in My Songs
 (load and delete from there), and the current song autosaves so a refresh does
