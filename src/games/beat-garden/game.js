@@ -101,6 +101,7 @@ const el = {
   volume: document.querySelector('#volume-range'),
   volumeValue: document.querySelector('#volume-value'),
   mute: document.querySelector('#mute-button'),
+  fullscreen: document.querySelector('#fullscreen-button'),
   message: document.querySelector('#studio-message'),
   mobileMessage: document.querySelector('#mobile-message'),
   mobileSongName: document.querySelector('#mobile-song-name'),
@@ -1392,6 +1393,60 @@ el.mute.addEventListener('click', () => {
   writeMuted(state.muted);
   updateMuteButton();
 });
+
+/* ------------------------------------------------------------- full screen */
+
+/*
+ * Phones hide the browser bars while the studio fills the display. Where the
+ * browser has no element full screen (iPhone Safari, or an embedded frame) the
+ * button explains the home-screen route instead of doing nothing.
+ */
+const canFullscreen = Boolean(
+  el.fullscreen && el.studio && document.fullscreenEnabled && el.studio.requestFullscreen
+);
+const launchedStandalone =
+  window.navigator.standalone === true ||
+  window.matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+const fullscreenIcon = el.fullscreen?.querySelector('[data-icon]');
+const fullscreenLabel = el.fullscreen?.querySelector('[data-label]');
+
+function renderFullscreenButton() {
+  if (!el.fullscreen) return;
+  const active = Boolean(document.fullscreenElement);
+  el.fullscreen.hidden = launchedStandalone && !active;
+  if (fullscreenIcon) fullscreenIcon.textContent = active ? '⤡' : '⛶';
+  if (fullscreenLabel) fullscreenLabel.textContent = active ? 'Exit' : 'Full';
+  el.fullscreen.setAttribute('aria-pressed', String(active));
+  el.fullscreen.setAttribute(
+    'aria-label',
+    active
+      ? 'Leave full screen'
+      : canFullscreen
+        ? 'Play in full screen'
+        : 'How to play full screen'
+  );
+}
+
+el.fullscreen?.addEventListener('click', async () => {
+  if (!canFullscreen) {
+    setMessage('On iPhone: tap Share, then Add to Home Screen. Beat Garden then opens without the browser bars.');
+    return;
+  }
+
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else {
+      await el.studio.requestFullscreen({ navigationUI: 'hide' });
+    }
+  } catch (error) {
+    /* Full screen can be refused, for example inside an embedded frame. */
+  }
+  renderFullscreenButton();
+});
+
+document.addEventListener('fullscreenchange', renderFullscreenButton);
+renderFullscreenButton();
 
 window.addEventListener('beforeunload', writeWorking);
 

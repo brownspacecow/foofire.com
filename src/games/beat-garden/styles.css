@@ -21,6 +21,16 @@
   box-shadow: 10px 10px 0 var(--ink);
 }
 
+/* Full screen from the phone HUD: the studio is the whole display. */
+.bg-studio:fullscreen {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+}
+
 .bg-brand {
   display: flex;
   align-items: center;
@@ -1571,6 +1581,10 @@
   .bg-mobile-action:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+  }
+
+  .bg-mobile-action[hidden] {
+    display: none;
   }
 
   .bg-mobile-toast:not(:empty) {

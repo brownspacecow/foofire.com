@@ -17,6 +17,10 @@
     <meta property="og:url" content="https://foofire.com/src/games/beat-garden/index.html" />
     <meta property="og:site_name" content="Foofire Games" />
     <meta name="theme-color" content="#170d33" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Beat Garden" />
     <link rel="stylesheet" href="../../../styles.css" />
     <link rel="stylesheet" href="./styles.css" />
     <link rel="icon" href="../../../public/favicon.svg" type="image/svg+xml" />
@@ -137,6 +141,15 @@
             </button>
             <button class="bg-mobile-action" id="mobile-save" type="button" aria-label="Save song">
               <span aria-hidden="true">💾</span><span>Save</span>
+            </button>
+            <button
+              class="bg-mobile-action bg-mobile-fullscreen"
+              id="fullscreen-button"
+              type="button"
+              aria-label="Play in full screen"
+              aria-pressed="false"
+            >
+              <span aria-hidden="true" data-icon>⛶</span><span data-label>Full</span>
             </button>
           </div>
         </header>
