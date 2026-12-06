@@ -7,7 +7,7 @@ Tagline: **Games for kids.**
 ## Features
 
 - Three.js games that run entirely in the browser
-- Game portal with a library of 25 playable games, with search and category filters
+- Game portal with a library of 27 playable games, with search and category filters
 - Dark, mobile-first responsive UI
 - Local high scores saved in the browser (top five per game)
 - Dedicated legal disclaimer page
@@ -18,7 +18,7 @@ Tagline: **Games for kids.**
 src/
   main.js          # Portal: latest games + Games-page search/filter
   scores.js        # High-scores page
-  data/games.js    # The 26 games: id, category, title, description, image, path
+  data/games.js    # The 27 games: id, category, title, description, image, path
   utils/           # Shared scores, audio prefs, auto-pause, reduced-motion helpers
   vendor/
     three.module.js  # Shared Three.js r169, used by Earwarts + Keep.
@@ -48,6 +48,7 @@ src/
     spark-curfew/   # Spark Curfew: backyard fireworks before curfew
     the-grin/       # The Grin: four-stage bullet-hell boss fight
     phrase-pad/     # Phrase Pad: pocket touch synth, no wrong notes
+    beat-garden/    # Beat Garden: kid-sized song studio with saved songs
     rhythm-break/   # Soft Reset: two-minute rhythm break
     drum-quest/     # Drum Quest: kid-sized 3D drum kit, Free Play, Learn with Jack
     deep-diver/     # Deep Diver Aquarium: dive the reef, run the aquarium shop
@@ -317,6 +318,38 @@ src/games/deep-diver/
   index.html
   content.js   # rarities, finds, coral, sea friends, shop upgrades and balance
   game.js      # dive loop, ocean, aquarium view, shop panels and saves
+```
+
+### Beat Garden
+
+A kid-sized DAW for making and keeping songs. Six instrument rows (kick, snare,
+hats, bass, keys, bells) sit on a 16-step grid; parts A–D hold different ideas and
+the Song order shelf stacks them into a whole song. The melody piano gives every
+step its own note, and a scale picker (pentatonic, major or minor) offers only
+notes that fit, so nothing sounds wrong.
+
+Songs are saved in `localStorage`: **Save song** puts a named copy in My Songs
+(load and delete from there), and the current song autosaves so a refresh does
+not lose it. The model in `song.js` normalises every save, so a broken or
+hand-edited entry cannot break the studio.
+
+Plain HTML, CSS and ES modules with Web Audio synthesis — no build step and no
+external assets. Serve the repo root as above and open:
+
+```text
+http://localhost:8080/src/games/beat-garden/
+```
+
+Folder layout:
+
+```text
+src/games/beat-garden/
+  index.html
+  styles.css
+  game.js       # grid, transport, song library and UI wiring
+  song.js       # song model, normalising, song order and note maths
+  song.test.js  # node --test coverage for the model
+  audio.js      # synthesised drums and melodic voices
 ```
 
 ## Adding a New Game

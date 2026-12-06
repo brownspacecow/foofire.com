@@ -1,0 +1,421 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  MAX_LIBRARY,
+  SCALES,
+  SECTION_IDS,
+  STEPS_PER_PATTERN,
+  TRACKS,
+  addChainSection,
+  chainForPlayback,
+  clearPattern,
+  countSteps,
+  createPattern,
+  createSong,
+  isPatternEmpty,
+  isTrackMuted,
+  keyName,
+  libraryHasRoom,
+  midiName,
+  normalizeChain,
+  normalizeSong,
+  normalizeSongList,
+  noteNameFor,
+  noteToMidi,
+  removeChainSection,
+  rootName,
+  scaleName,
+  setSongScale,
+  setStepNote,
+  songFromJSON,
+  songToJSON,
+  stepNote,
+  toggleStep,
+  toggleTrackMute,
+} from './song.js';
+
+test('a new song has four parts, six tracks and a starter beat', () => {
+  const song = createSong('Test song');
+
+  assert.equal(song.name, 'Test song');
+  assert.equal(song.tempo, 96);
+  assert.equal(song.keyIndex, 0);
+  assert.equal(song.scale, 'pentatonic');
+  assert.deepEqual(song.chain, ['A']);
+  assert.deepEqual(Object.keys(song.patterns), SECTION_IDS);
+
+  for (const section of SECTION_IDS) {
+    const pattern = song.patterns[section];
+    for (const track of TRACKS) {
+      assert.equal(pattern.steps[track.id].length, STEPS_PER_PATTERN);
+      if (track.kind === 'melodic') {
+        assert.equal(pattern.notes[track.id].length, STEPS_PER_PATTERN);
+      }
+    }
+  }
+
+  assert.equal(song.patterns.A.notes.bass[0], 0);
+  assert.equal(song.patterns.A.notes.bass[6], 2);
+  assert.equal(song.patterns.A.notes.keys[2], 2);
+  assert.equal(song.patterns.A.notes.keys[10], 4);
+  assert.equal(song.patterns.A.steps.kick[0], true);
+  assert.equal(song.patterns.A.steps.kick[1], false);
+  assert.equal(countSteps(song.patterns.A) > 0, true);
+  assert.equal(isPatternEmpty(song.patterns.B), true);
+  assert.equal(countSteps(song.patterns.B), 0);
+});
+
+test('toggling a step flips only that cell', () => {
+  const song = createSong();
+  clearPattern(song, 'B');
+
+  assert.equal(toggleStep(song, 'B', 'snare', 5), true);
+  assert.equal(song.patterns.B.steps.snare[5], true);
+  assert.equal(song.patterns.B.steps.snare[4], false);
+  assert.equal(song.patterns.B.steps.kick[5], false);
+
+  assert.equal(toggleStep(song, 'B', 'snare', 5), false);
+  assert.equal(song.patterns.B.steps.snare[5], false);
+
+  assert.equal(toggleStep(song, 'Z', 'snare', 5), null);
+  assert.equal(toggleStep(song, 'B', 'nope', 5), null);
+
+  // Out-of-range positions clamp to the nearest real step.
+  assert.equal(toggleStep(song, 'B', 'snare', 99), true);
+  assert.equal(song.patterns.B.steps.snare[STEPS_PER_PATTERN - 1], true);
+  assert.equal(toggleStep(song, 'B', 'snare', 99), false);
+});
+
+test('step edits clamp into range and notes start from the track default', () => {
+  const song = createSong();
+  clearPattern(song, 'C');
+
+  assert.equal(toggleStep(song, 'C', 'hat', 99), true);
+  assert.equal(song.patterns.C.steps.hat[STEPS_PER_PATTERN - 1], true);
+
+  assert.equal(toggleStep(song, 'C', 'hat', -4), true);
+  assert.equal(song.patterns.C.steps.hat[0], true);
+
+  assert.equal(stepNote(song, 'C', 'keys', 0), 2);
+  assert.equal(stepNote(song, 'C', 'keys', 9), 2);
+  assert.equal(stepNote(song, 'C', 'kick', 0), 0);
+  assert.equal(setStepNote(song, 'C', 'keys', 3, 5), 4);
+  assert.equal(stepNote(song, 'C', 'keys', 3), 4);
+  assert.equal(setStepNote(song, 'C', 'keys', 99, 2), 2);
+  assert.equal(stepNote(song, 'C', 'keys', STEPS_PER_PATTERN - 1), 2);
+  assert.equal(setStepNote(song, 'C', 'kick', 0, 2), null);
+});
+
+test('clearing a part leaves the rest of the song alone', () => {
+  const song = createSong();
+  clearPattern(song, 'A');
+
+  assert.equal(isPatternEmpty(song.patterns.A), true);
+  assert.equal(isPatternEmpty(song.patterns.B), true);
+  assert.equal(song.chain.length >= 1, true);
+});
+
+test('normalizeSong turns junk into a playable song', () => {
+  const song = normalizeSong({
+    name: '   Space   song  ',
+    tempo: 9_999,
+    keyIndex: -8,
+    chain: ['a', 'B', 'Q', 4, 'c', 'd'],
+    patterns: {
+      A: {
+        steps: { kick: [true, 1, 'yes', null, true], snare: 'nope' },
+        notes: { bass: 99, keys: -3, bells: 2 },
+      },
+      Z: { steps: { kick: [true] } },
+    },
+  });
+
+  assert.ok(song);
+  assert.equal(song.name, 'Space song');
+  assert.equal(song.tempo, 160);
+  assert.equal(song.keyIndex, 0);
+  assert.deepEqual(song.chain, ['A', 'B', 'C', 'D']);
+  assert.equal(song.patterns.A.steps.kick[0], true);
+  assert.equal(song.patterns.A.steps.kick[1], false);
+  assert.equal(song.patterns.A.steps.kick[4], true);
+  assert.equal(song.patterns.A.steps.kick[5], false);
+  assert.deepEqual(song.patterns.A.notes.bass, Array(STEPS_PER_PATTERN).fill(4));
+  assert.deepEqual(song.patterns.A.notes.keys, Array(STEPS_PER_PATTERN).fill(0));
+  assert.deepEqual(song.patterns.A.notes.bells, Array(STEPS_PER_PATTERN).fill(2));
+  assert.deepEqual(Object.keys(song.patterns), SECTION_IDS);
+
+  for (const track of TRACKS) {
+    assert.equal(song.patterns.Z, undefined);
+    assert.equal(song.patterns.A.steps[track.id].length, STEPS_PER_PATTERN);
+  }
+});
+
+test('normalizeSong refuses values that are not songs', () => {
+  assert.equal(normalizeSong(null), null);
+  assert.equal(normalizeSong('song'), null);
+  assert.equal(normalizeSong([]), null);
+  assert.equal(normalizeSong(42), null);
+
+  const empty = normalizeSong({});
+  assert.ok(empty);
+  assert.equal(empty.name, 'Untitled song');
+  assert.deepEqual(empty.chain, ['A']);
+  assert.equal(empty.tempo, 96);
+});
+
+test('version 1 single-note saves become per-step melodies', () => {
+  const restored = normalizeSong({
+    version: 1,
+    patterns: {
+      A: { steps: { keys: [true] }, notes: { bass: 2, keys: 4, bells: 0 } },
+    },
+  });
+
+  assert.equal(restored.scale, 'pentatonic');
+  assert.deepEqual(restored.patterns.A.notes.bass, Array(STEPS_PER_PATTERN).fill(2));
+  assert.deepEqual(restored.patterns.A.notes.keys, Array(STEPS_PER_PATTERN).fill(4));
+  assert.deepEqual(restored.patterns.A.notes.bells, Array(STEPS_PER_PATTERN).fill(0));
+  assert.equal(restored.patterns.A.steps.keys[0], true);
+});
+
+test('songs survive a JSON round trip', () => {
+  const song = createSong('Round trip');
+  song.chain = ['A', 'B', 'A', 'A'];
+  song.tempo = 128;
+  song.keyIndex = 7;
+  toggleStep(song, 'B', 'bells', 3);
+
+  const restored = songFromJSON(songToJSON(song));
+  assert.deepEqual(restored, normalizeSong(song));
+  assert.equal(songFromJSON('{not json'), null);
+  assert.equal(songFromJSON(undefined), null);
+});
+
+test('notes, tempo, chain and library order survive the app save/load paths', () => {
+  const song = createSong('Reload proof');
+  song.id = 'reload-proof';
+  song.tempo = 140;
+  song.keyIndex = 2;
+  song.chain = ['A', 'B', 'A'];
+  clearPattern(song, 'A');
+  clearPattern(song, 'B');
+
+  setStepNote(song, 'A', 'bass', 0, 0);
+  setStepNote(song, 'A', 'bass', 4, 2);
+  setStepNote(song, 'A', 'keys', 2, 2);
+  setStepNote(song, 'A', 'keys', 6, 4);
+  setStepNote(song, 'A', 'bells', 1, 0);
+  setStepNote(song, 'A', 'bells', 5, 4);
+  setStepNote(song, 'B', 'bass', 2, 1);
+  setStepNote(song, 'B', 'keys', 0, 3);
+  setStepNote(song, 'B', 'bells', 4, 0);
+  for (const step of [0, 4, 8, 12]) toggleStep(song, 'A', 'bass', step);
+  for (const step of [2, 6, 10, 14]) toggleStep(song, 'A', 'keys', step);
+  for (const step of [1, 5, 9, 13]) toggleStep(song, 'A', 'bells', step);
+  for (const step of [2, 10]) toggleStep(song, 'B', 'bass', step);
+  toggleStep(song, 'B', 'keys', 0);
+  toggleStep(song, 'B', 'bells', 4);
+
+  const expected = normalizeSong(song);
+  const restoredWorking = songFromJSON(songToJSON(song));
+  const storedLibrary = [
+    song,
+    ...Array.from({ length: 39 }, (_, index) => {
+      const old = createSong(`Old ${index}`);
+      old.id = `old-${index}`;
+      return old;
+    }),
+  ];
+  const restoredLibrary = normalizeSongList(JSON.parse(JSON.stringify(storedLibrary)));
+
+  assert.deepEqual(restoredWorking, expected);
+  assert.deepEqual(restoredLibrary[0], expected);
+  assert.deepEqual(
+    restoredLibrary.map((entry) => entry.id),
+    storedLibrary.map((entry) => entry.id)
+  );
+  assert.equal(restoredLibrary.length, MAX_LIBRARY);
+  assert.equal(restoredWorking.tempo, 140);
+  assert.deepEqual(restoredWorking.chain, ['A', 'B', 'A']);
+  assert.equal(restoredWorking.patterns.A.notes.bass[0], 0);
+  assert.equal(restoredWorking.patterns.A.notes.bass[4], 2);
+  assert.equal(restoredWorking.patterns.A.notes.keys[2], 2);
+  assert.equal(restoredWorking.patterns.A.notes.keys[6], 4);
+  assert.equal(restoredWorking.patterns.B.notes.bass[2], 1);
+  assert.equal(restoredWorking.patterns.B.notes.keys[0], 3);
+  assert.equal(restoredWorking.patterns.A.steps.bass[0], true);
+  assert.equal(restoredWorking.patterns.A.steps.bass[4], true);
+  assert.equal(restoredWorking.patterns.A.steps.keys[2], true);
+  assert.equal(restoredWorking.patterns.A.steps.bells[13], true);
+  assert.equal(restoredWorking.patterns.B.steps.bass[10], true);
+  assert.equal(restoredWorking.patterns.B.steps.keys[0], true);
+  assert.equal(restoredWorking.patterns.B.steps.bells[4], true);
+});
+
+test('an unsaved draft round-trips without touching the saved library', () => {
+  const saved = createSong('Saved base');
+  saved.id = 'saved-base';
+  saved.tempo = 110;
+  const library = normalizeSongList([saved]);
+  const storedLibrary = JSON.stringify(library);
+
+  const draft = createSong('New song');
+  draft.tempo = 132;
+  draft.keyIndex = 5;
+  draft.chain = ['A', 'B'];
+  clearPattern(draft, 'A');
+  clearPattern(draft, 'B');
+  setStepNote(draft, 'A', 'bass', 0, 0);
+  setStepNote(draft, 'A', 'bass', 4, 2);
+  setStepNote(draft, 'A', 'keys', 2, 2);
+  setStepNote(draft, 'A', 'keys', 6, 4);
+  setStepNote(draft, 'A', 'bells', 1, 0);
+  setStepNote(draft, 'A', 'bells', 5, 4);
+  setStepNote(draft, 'B', 'bass', 2, 1);
+  setStepNote(draft, 'B', 'keys', 0, 3);
+  setStepNote(draft, 'B', 'bells', 4, 0);
+  for (const step of [0, 4, 8, 12]) toggleStep(draft, 'A', 'bass', step);
+  for (const step of [2, 6, 10, 14]) toggleStep(draft, 'A', 'keys', step);
+  for (const step of [1, 5, 9, 13]) toggleStep(draft, 'A', 'bells', step);
+  toggleStep(draft, 'B', 'bass', 2);
+  toggleStep(draft, 'B', 'keys', 0);
+  toggleStep(draft, 'B', 'bells', 4);
+
+  const restored = songFromJSON(songToJSON(draft));
+  const libraryAfter = normalizeSongList(JSON.parse(storedLibrary));
+
+  assert.deepEqual(restored, normalizeSong(draft));
+  assert.equal(restored.id, null);
+  assert.equal(restored.tempo, 132);
+  assert.equal(restored.keyIndex, 5);
+  assert.deepEqual(restored.chain, ['A', 'B']);
+  assert.equal(restored.patterns.A.notes.bass[0], 0);
+  assert.equal(restored.patterns.A.notes.bass[4], 2);
+  assert.equal(restored.patterns.A.notes.keys[2], 2);
+  assert.equal(restored.patterns.A.notes.keys[6], 4);
+  assert.equal(restored.patterns.B.notes.bass[2], 1);
+  assert.equal(restored.patterns.B.notes.keys[0], 3);
+  assert.equal(restored.patterns.A.steps.bass[0], true);
+  assert.equal(restored.patterns.A.steps.keys[2], true);
+  assert.equal(restored.patterns.A.steps.bells[13], true);
+  assert.equal(restored.patterns.B.steps.bass[2], true);
+  assert.equal(restored.patterns.B.steps.keys[0], true);
+  assert.equal(restored.patterns.B.steps.bells[4], true);
+  assert.deepEqual(libraryAfter, library);
+  assert.equal(libraryAfter.length, 1);
+  assert.equal(libraryAfter[0].id, 'saved-base');
+  assert.equal(libraryAfter[0].tempo, 110);
+  assert.equal(JSON.stringify(libraryAfter), storedLibrary);
+});
+
+test('song order drops unknown letters and falls back to A', () => {
+  assert.deepEqual(normalizeChain(undefined), ['A']);
+  assert.deepEqual(normalizeChain([]), ['A']);
+  assert.deepEqual(normalizeChain(['A', 'x', 'b', 'B']), ['A', 'B', 'B']);
+  assert.equal(normalizeChain(new Array(40).fill('A')).length, 16);
+
+  const song = createSong();
+  assert.deepEqual(chainForPlayback(song), ['A']);
+  assert.equal(addChainSection(song, 'B'), true);
+  assert.equal(addChainSection(song, 'Q'), false);
+  assert.deepEqual(song.chain, ['A', 'B']);
+  assert.equal(removeChainSection(song, 0), true);
+  assert.deepEqual(song.chain, ['B']);
+  assert.equal(removeChainSection(song, 0), true);
+  assert.deepEqual(song.chain, ['A']);
+});
+
+test('notes follow the key, octave and selected scale', () => {
+  assert.equal(noteToMidi('bass', 0, 0), 36);
+  assert.equal(noteToMidi('keys', 2, 0), 52);
+  assert.equal(noteToMidi('bells', 4, 0), 69);
+  assert.equal(noteToMidi('keys', 0, 7), 55);
+  assert.equal(noteToMidi('keys', 3, 0, 'major'), 53);
+  assert.equal(noteToMidi('keys', 2, 0, 'minor'), 51);
+
+  assert.equal(midiName(36), 'C2');
+  assert.equal(midiName(52), 'E3');
+  assert.equal(midiName(69), 'A4');
+  assert.equal(noteNameFor('bass', 0, 0), 'C2');
+  assert.equal(noteNameFor('keys', 3, 0, 'major'), 'F3');
+  assert.equal(rootName(7), 'G');
+  assert.equal(scaleName('minor'), 'Minor');
+  assert.equal(keyName(0), 'C pentatonic');
+  assert.equal(keyName(7, 'major'), 'G major');
+  assert.deepEqual(SCALES.map((scale) => scale.id), ['pentatonic', 'major', 'minor']);
+});
+
+test('each step can carry a different scale note', () => {
+  const song = createSong('Melody');
+  song.scale = 'major';
+  clearPattern(song, 'A');
+
+  setStepNote(song, 'A', 'keys', 0, 0);
+  setStepNote(song, 'A', 'keys', 4, 2);
+  setStepNote(song, 'A', 'keys', 8, 4);
+  setStepNote(song, 'A', 'keys', 12, 6);
+  for (const step of [0, 4, 8, 12]) toggleStep(song, 'A', 'keys', step);
+
+  assert.deepEqual(
+    [0, 4, 8, 12].map((step) => stepNote(song, 'A', 'keys', step)),
+    [0, 2, 4, 6]
+  );
+  assert.equal(new Set(song.patterns.A.notes.keys).size, 4);
+
+  const restored = songFromJSON(songToJSON(song));
+  assert.equal(restored.scale, 'major');
+  assert.deepEqual(restored.patterns.A.notes.keys, song.patterns.A.notes.keys);
+
+  const result = setSongScale(song, 'pentatonic');
+  assert.equal(result.scale, 'pentatonic');
+  assert.equal(result.moved, 1);
+  assert.equal(stepNote(song, 'A', 'keys', 12), 4);
+  assert.equal(setSongScale(song, 'nope'), null);
+});
+
+test('each instrument mutes on its own and the mute is saved', () => {
+  const song = createSong();
+  assert.equal(isTrackMuted(song, 'keys'), false);
+
+  assert.equal(toggleTrackMute(song, 'keys'), true);
+  assert.equal(isTrackMuted(song, 'keys'), true);
+  assert.equal(isTrackMuted(song, 'bass'), false);
+
+  const restored = songFromJSON(songToJSON(song));
+  assert.equal(restored.muted.keys, true);
+  assert.equal(restored.muted.bass, false);
+
+  assert.equal(toggleTrackMute(song, 'keys'), false);
+  assert.equal(toggleTrackMute(song, 'nope'), null);
+
+  const oldSave = normalizeSong({ name: 'From before mutes' });
+  assert.equal(oldSave.muted.kick, false);
+  assert.equal(Object.keys(oldSave.muted).length, TRACKS.length);
+});
+
+test('a saved library keeps only real songs', () => {
+  const list = normalizeSongList([
+    createSong('One'),
+    null,
+    'nope',
+    { name: 'Two', tempo: 120 },
+  ]);
+
+  assert.equal(list.length, 2);
+  assert.equal(list[0].name, 'One');
+  assert.equal(list[1].name, 'Two');
+  assert.equal(normalizeSongList('library').length, 0);
+  assert.equal(createPattern().steps.bells.length, STEPS_PER_PATTERN);
+});
+
+test('a full library only has room to overwrite an existing song', () => {
+  const songs = Array.from({ length: MAX_LIBRARY }, (_, index) => ({
+    id: `song-${index}`,
+  }));
+
+  assert.equal(libraryHasRoom(songs, null), false);
+  assert.equal(libraryHasRoom(songs, 'song-0'), true);
+  assert.equal(libraryHasRoom(songs, 'not-saved'), false);
+  assert.equal(libraryHasRoom(songs.slice(1), null), true);
+  assert.equal(libraryHasRoom([], 'anything'), true);
+});

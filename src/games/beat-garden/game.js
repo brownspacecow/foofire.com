@@ -1,0 +1,1427 @@
+import {
+  MAX_CHAIN,
+  MAX_LIBRARY,
+  MAX_TEMPO,
+  MIN_TEMPO,
+  SCALES,
+  SECTION_IDS,
+  STEPS_PER_PATTERN,
+  TRACKS,
+  addChainSection,
+  chainForPlayback,
+  cleanName,
+  clearPattern,
+  countSteps,
+  createSong,
+  isPatternEmpty,
+  isTrackMuted,
+  keyName,
+  libraryHasRoom,
+  makeId,
+  normalizeSong,
+  normalizeSongList,
+  noteNameFor,
+  noteToMidi,
+  removeChainSection,
+  rootName,
+  scaleName,
+  setSongScale,
+  setStepNote,
+  songFromJSON,
+  songToJSON,
+  stepNote,
+  toggleStep,
+  toggleTrackMute,
+} from './song.js';
+import { GardenAudio } from './audio.js';
+import { readMuted, writeMuted } from '../../utils/audio-prefs.js';
+
+/* ---------------------------------------------------------------- storage */
+
+const WORKING_KEY = 'beatGarden.working.v1';
+const LIBRARY_KEY = 'beatGarden.songs.v1';
+const VOLUME_KEY = 'beatGarden.volume.v1';
+const MUTE_KEY = 'beatGardenMuted';
+
+function readText(key) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch (error) {
+    return null;
+  }
+}
+
+function writeText(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+    return true;
+  } catch (error) {
+    /* Storage can be blocked; the song still works for this visit. */
+    return false;
+  }
+}
+
+function readLibrary() {
+  const raw = readText(LIBRARY_KEY);
+  if (!raw) return [];
+  try {
+    return normalizeSongList(JSON.parse(raw));
+  } catch (error) {
+    return [];
+  }
+}
+
+function readVolume() {
+  const stored = readText(VOLUME_KEY);
+  if (stored === null || stored === '') return 0.8;
+  const raw = Number(stored);
+  if (Number.isFinite(raw) && raw >= 0 && raw <= 100) return raw / 100;
+  return 0.8;
+}
+
+const workingSong = songFromJSON(readText(WORKING_KEY));
+const initialSong = workingSong || createSong('My first song');
+
+/* ---------------------------------------------------------------- elements */
+
+const el = {
+  studio: document.querySelector('.bg-studio'),
+  songName: document.querySelector('#song-name'),
+  saveState: document.querySelector('#save-state'),
+  save: document.querySelector('#save-button'),
+  newSong: document.querySelector('#new-button'),
+  playSong: document.querySelector('#play-song'),
+  playPart: document.querySelector('#play-part'),
+  stop: document.querySelector('#stop-button'),
+  transportStatus: document.querySelector('#transport-status'),
+  tempo: document.querySelector('#tempo-range'),
+  tempoValue: document.querySelector('#tempo-value'),
+  key: document.querySelector('#key-select'),
+  scale: document.querySelector('#scale-select'),
+  volume: document.querySelector('#volume-range'),
+  volumeValue: document.querySelector('#volume-value'),
+  mute: document.querySelector('#mute-button'),
+  message: document.querySelector('#studio-message'),
+  mobileMessage: document.querySelector('#mobile-message'),
+  mobileSongName: document.querySelector('#mobile-song-name'),
+  mobileSongState: document.querySelector('#mobile-song-state'),
+  mobileModes: document.querySelectorAll('.bg-mobile-mode'),
+  mobilePart: document.querySelector('#mobile-part'),
+  mobileMelody: document.querySelector('#mobile-melody'),
+  mobilePlayPart: document.querySelector('#mobile-play-part'),
+  mobilePlaySong: document.querySelector('#mobile-play-song'),
+  mobileStop: document.querySelector('#mobile-stop'),
+  mobileSave: document.querySelector('#mobile-save'),
+  mobilePagePrev: document.querySelector('#mobile-page-prev'),
+  mobilePageNext: document.querySelector('#mobile-page-next'),
+  mobilePageLabel: document.querySelector('#mobile-page-label'),
+  mobileNewSong: document.querySelector('#mobile-new-song'),
+  mobileClearPart: document.querySelector('#mobile-clear-part'),
+  partTabs: document.querySelector('#part-tabs'),
+  clearPart: document.querySelector('#clear-part'),
+  grid: document.querySelector('#step-grid'),
+  gridScroll: document.querySelector('#grid-scroll'),
+  melodyPanel: document.querySelector('#melody-panel'),
+  melodyTabs: document.querySelector('#melody-tabs'),
+  melodyReadout: document.querySelector('#melody-readout'),
+  melodyGrid: document.querySelector('#melody-grid'),
+  chainList: document.querySelector('#chain-list'),
+  chainCount: document.querySelector('#chain-count'),
+  addButtons: document.querySelector('#add-buttons'),
+  libraryCount: document.querySelector('#library-count'),
+  libraryPagePrev: document.querySelector('#library-page-prev'),
+  libraryPageNext: document.querySelector('#library-page-next'),
+  libraryPageLabel: document.querySelector('#library-page-label'),
+  songList: document.querySelector('#song-list'),
+  saveDialog: document.querySelector('#save-dialog'),
+  saveCancel: document.querySelector('#save-cancel'),
+  nameInput: document.querySelector('#song-name-input'),
+  draftNotice: document.querySelector('#draft-notice'),
+  draftKeep: document.querySelector('#draft-keep'),
+  draftSave: document.querySelector('#draft-save'),
+  draftDiscard: document.querySelector('#draft-discard'),
+};
+
+const audio = new GardenAudio();
+
+let library = readLibrary();
+const savedInitial = initialSong.id
+  ? library.find((song) => song.id === initialSong.id)
+  : null;
+const restoredDraft = Boolean(
+  workingSong &&
+    !workingSong.id &&
+    songToJSON(workingSong) !== songToJSON(createSong(workingSong.name))
+);
+const initialDirty = Boolean(
+  workingSong &&
+    (restoredDraft ||
+      (workingSong.id &&
+        (!savedInitial || songToJSON(savedInitial) !== songToJSON(workingSong))))
+);
+
+const state = {
+  song: initialSong,
+  section: 'A',
+  melodyTrack: 'keys',
+  dirty: initialDirty,
+  volume: readVolume(),
+  muted: readMuted(MUTE_KEY),
+  playKey: null,
+  playCells: [],
+};
+
+const transport = {
+  playing: null,
+  sequence: [],
+  stepIndex: 0,
+  nextStepTime: 0,
+  scheduled: [],
+  timer: 0,
+};
+
+const cellEls = new Map();
+const noteOpenButtons = new Map();
+const muteButtons = new Map();
+const pianoCellEls = new Map();
+const MELODY_TRACKS = TRACKS.filter((track) => track.kind === 'melodic');
+let pianoSignature = '';
+
+const cellKey = (trackId, step) => `${trackId}:${step}`;
+const pianoKey = (trackId, degree, step) => `${trackId}:${degree}:${step}`;
+
+/* --------------------------------------------------------------- messages */
+
+let messageTimer = 0;
+
+function setMessage(text) {
+  el.message.textContent = text;
+  el.mobileMessage.textContent = text;
+  window.clearTimeout(messageTimer);
+  messageTimer = window.setTimeout(() => {
+    el.message.textContent = '';
+    el.mobileMessage.textContent = '';
+  }, 5200);
+}
+
+/* ------------------------------------------------------------ mobile views */
+
+const mobileLayout = window.matchMedia(
+  '(max-width: 720px), (max-height: 540px) and (max-width: 960px)'
+);
+
+const isMobileLayout = () => mobileLayout.matches;
+
+let mobileStepPage = 0;
+let mobileStepPageSize = window.innerWidth < 480 ? 4 : 8;
+let mobileLibraryPage = 0;
+const MOBILE_LIBRARY_PAGE_SIZE = 2;
+
+function setMobileView(view) {
+  if (!['beat', 'piano', 'songs', 'setup'].includes(view)) return;
+  el.studio.dataset.mobileView = view;
+  for (const button of el.mobileModes) {
+    button.setAttribute('aria-pressed', String(button.dataset.mobileView === view));
+  }
+  if (view === 'piano') renderMelody();
+  if (view === 'beat') renderGrid();
+  if (view === 'songs') renderLibrary();
+  applyMobileStepPage();
+}
+
+/* ------------------------------------------------------------------ audio */
+
+let audioStarting = null;
+
+async function ensureAudio() {
+  if (audio.ready) {
+    if (audio.ctx && audio.ctx.state === 'suspended') {
+      try {
+        await audio.ctx.resume();
+      } catch (error) {
+        /* the next tap will try again */
+      }
+    }
+    return true;
+  }
+  if (audioStarting) return audioStarting;
+
+  audioStarting = (async () => {
+    try {
+      await audio.start();
+      audio.setTempo(state.song.tempo);
+      audio.setVolume(state.volume);
+      audio.setMuted(state.muted);
+      return true;
+    } catch (error) {
+      console.error(error);
+      setMessage('Sound could not start in this browser. Try a different browser or device.');
+      return false;
+    } finally {
+      audioStarting = null;
+    }
+  })();
+
+  return audioStarting;
+}
+
+async function previewTrack(track, degree = null) {
+  if (isTrackMuted(state.song, track.id)) return;
+
+  const ok = await ensureAudio();
+  if (!ok) return;
+
+  if (track.kind === 'drum') {
+    audio.playDrum(track.sound);
+    return;
+  }
+
+  const note = degree ?? stepNote(state.song, state.section, track.id, 0);
+  const midi = noteToMidi(track.id, note, state.song.keyIndex, state.song.scale);
+  audio.playNote(track.sound, midi, undefined, 0.32);
+}
+
+/* ------------------------------------------------------------- song model */
+
+function markChanged() {
+  state.dirty = true;
+  renderSaveState();
+  renderPartTabs();
+  scheduleAutosave();
+}
+
+let autosaveTimer = 0;
+
+function scheduleAutosave() {
+  window.clearTimeout(autosaveTimer);
+  autosaveTimer = window.setTimeout(writeWorking, 320);
+}
+
+function writeWorking() {
+  return writeText(WORKING_KEY, songToJSON(state.song));
+}
+
+/* ------------------------------------------------------------------ grid */
+
+function buildGrid() {
+  el.grid.replaceChildren();
+  cellEls.clear();
+  noteOpenButtons.clear();
+  muteButtons.clear();
+
+  const head = document.createElement('div');
+  head.className = 'bg-grid-head';
+  head.setAttribute('aria-hidden', 'true');
+
+  const headLabel = document.createElement('div');
+  headLabel.className = 'bg-head-label';
+  headLabel.textContent = 'Instrument';
+  head.append(headLabel);
+
+  for (let step = 0; step < STEPS_PER_PATTERN; step += 1) {
+    const marker = document.createElement('div');
+    marker.className = step % 4 === 0 ? 'bg-step-number is-beat' : 'bg-step-number';
+    marker.dataset.step = String(step);
+    marker.textContent = String(step + 1);
+    head.append(marker);
+  }
+
+  el.grid.append(head);
+
+  for (const track of TRACKS) {
+    const row = document.createElement('div');
+    row.className = 'bg-track';
+    row.dataset.track = track.id;
+    row.style.setProperty('--track-color', track.color);
+
+    const label = document.createElement('div');
+    label.className = 'bg-track-label';
+
+    const copy = document.createElement('span');
+    copy.className = 'bg-track-copy';
+
+    const name = document.createElement('span');
+    name.className = 'bg-track-name';
+    name.textContent = track.name;
+    copy.append(name);
+
+    if (track.kind === 'drum') {
+      const noteReadout = document.createElement('span');
+      noteReadout.className = 'bg-track-note';
+      noteReadout.textContent = 'drum hit';
+      copy.append(noteReadout);
+    } else {
+      const noteButton = document.createElement('button');
+      noteButton.type = 'button';
+      noteButton.className = 'bg-note-open';
+      noteButton.addEventListener('click', () => selectMelodyTrack(track, { scroll: true }));
+      noteOpenButtons.set(track.id, noteButton);
+      copy.append(noteButton);
+    }
+
+    const muteButton = document.createElement('button');
+    muteButton.type = 'button';
+    muteButton.className = 'bg-mute';
+    muteButton.dataset.emoji = track.emoji;
+    muteButton.addEventListener('click', () => handleTrackMute(track));
+    muteButtons.set(track.id, muteButton);
+
+    label.append(copy, muteButton);
+    row.append(label);
+
+    for (let step = 0; step < STEPS_PER_PATTERN; step += 1) {
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      cell.className = 'bg-cell';
+      if (step % 4 === 0) cell.classList.add('is-beat');
+      cell.dataset.track = track.id;
+      cell.dataset.step = String(step);
+      cell.setAttribute('aria-pressed', 'false');
+      cell.setAttribute('aria-label', `${track.name}, step ${step + 1}`);
+      if (track.kind === 'melodic') {
+        const note = document.createElement('span');
+        note.className = 'bg-cell-note';
+        note.setAttribute('aria-hidden', 'true');
+        cell.append(note);
+      }
+      cell.addEventListener('click', () => handleStepClick(track, step));
+      row.append(cell);
+      cellEls.set(cellKey(track.id, step), cell);
+    }
+
+    el.grid.append(row);
+  }
+
+  renderGrid();
+}
+
+function renderGrid() {
+  const pattern = state.song.patterns[state.section];
+
+  for (const track of TRACKS) {
+    const steps = pattern.steps[track.id] || [];
+    for (let step = 0; step < STEPS_PER_PATTERN; step += 1) {
+      const cell = cellEls.get(cellKey(track.id, step));
+      if (!cell) continue;
+      const on = steps[step] === true;
+      cell.classList.toggle('is-on', on);
+      cell.setAttribute('aria-pressed', String(on));
+
+      if (track.kind === 'melodic') {
+        const label = cell.querySelector('.bg-cell-note');
+        const note = noteNameFor(
+          track.id,
+          stepNote(state.song, state.section, track.id, step),
+          state.song.keyIndex,
+          state.song.scale
+        ).replace(/-?\d+$/, '');
+        if (label) label.textContent = on ? note : '';
+        cell.setAttribute('aria-label', `${track.name}, step ${step + 1}, ${note}`);
+      }
+    }
+
+    if (track.kind === 'melodic') renderNoteSummary(track);
+    renderTrackMute(track);
+  }
+
+  el.grid.setAttribute('aria-label', `Step grid for part ${state.section}`);
+  applyMobileStepPage();
+}
+
+function renderTrackMute(track) {
+  const button = muteButtons.get(track.id);
+  if (!button) return;
+
+  const muted = isTrackMuted(state.song, track.id);
+  button.closest('.bg-track')?.classList.toggle('is-muted', muted);
+  button.setAttribute('aria-pressed', String(muted));
+  button.setAttribute('aria-label', `${muted ? 'Unmute' : 'Mute'} ${track.name}`);
+  button.title = `${muted ? 'Unmute' : 'Mute'} ${track.name}`;
+}
+
+function renderNoteSummary(track) {
+  const button = noteOpenButtons.get(track.id);
+  if (!button) return;
+
+  const pattern = state.song.patterns[state.section];
+  const notes = new Set();
+  for (let step = 0; step < STEPS_PER_PATTERN; step += 1) {
+    if (pattern.steps[track.id]?.[step] === true) {
+      notes.add(stepNote(state.song, state.section, track.id, step));
+    }
+  }
+
+  const count = notes.size;
+  button.textContent = count ? `🎹 ${count} note${count === 1 ? '' : 's'}` : '🎹 Piano';
+  button.title = `Edit ${track.name} in the melody piano`;
+  button.setAttribute('aria-label', `Edit ${track.name} melody in the piano`);
+}
+
+function selectMelodyTrack(track, { scroll = false } = {}) {
+  state.melodyTrack = track.id;
+  renderMelody();
+  if (scroll) {
+    if (isMobileLayout()) setMobileView('piano');
+    else el.melodyPanel.scrollIntoView({ block: 'start' });
+  }
+  setMessage(`Melody piano: ${track.name}. Tap a note row and a step.`);
+}
+
+function handleStepClick(track, step) {
+  const on = toggleStep(state.song, state.section, track.id, step);
+  if (on === null) return;
+
+  if (on) {
+    previewTrack(
+      track,
+      track.kind === 'melodic'
+        ? stepNote(state.song, state.section, track.id, step)
+        : null
+    );
+  }
+
+  if (track.kind === 'melodic') state.melodyTrack = track.id;
+  markChanged();
+  renderGrid();
+  renderMelody();
+}
+
+function handleTrackMute(track) {
+  const muted = toggleTrackMute(state.song, track.id);
+  if (muted === null) return;
+  renderTrackMute(track);
+  if (!muted) previewTrack(track);
+  markChanged();
+}
+
+/* ---------------------------------------------------------- melody piano */
+
+function buildMelodyTabs() {
+  el.melodyTabs.replaceChildren(
+    ...MELODY_TRACKS.map((track) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'bg-melody-tab';
+      button.dataset.track = track.id;
+      button.style.setProperty('--track-color', track.color);
+      button.textContent = `${track.emoji} ${track.name}`;
+      button.addEventListener('click', () => selectMelodyTrack(track));
+      return button;
+    })
+  );
+}
+
+function renderMelody() {
+  const track = MELODY_TRACKS.find((entry) => entry.id === state.melodyTrack) || MELODY_TRACKS[0];
+  state.melodyTrack = track.id;
+  const scale = SCALES.find((entry) => entry.id === state.song.scale) || SCALES[0];
+  const signature = `${state.section}|${track.id}|${scale.id}|${state.song.keyIndex}`;
+
+  if (signature !== pianoSignature) {
+    buildMelodyGrid(track, scale);
+    pianoSignature = signature;
+  }
+
+  for (const tab of el.melodyTabs.querySelectorAll('.bg-melody-tab')) {
+    tab.setAttribute('aria-pressed', String(tab.dataset.track === track.id));
+  }
+
+  const label = keyName(state.song.keyIndex, scale.id);
+  el.melodyReadout.textContent = `${track.name} · ${label}`;
+  el.mobileMelody.value = track.id;
+  el.melodyGrid.setAttribute('aria-label', `Melody piano for ${track.name}, part ${state.section}, ${label}`);
+  paintMelody(track, scale);
+  applyMobileStepPage();
+}
+
+function buildMelodyGrid(track, scale) {
+  el.melodyGrid.replaceChildren();
+  pianoCellEls.clear();
+
+  const head = document.createElement('div');
+  head.className = 'bg-melody-columns';
+  const corner = document.createElement('div');
+  corner.className = 'bg-melody-corner';
+  corner.textContent = 'Note';
+  head.append(corner);
+  for (let step = 0; step < STEPS_PER_PATTERN; step += 1) {
+    const marker = document.createElement('div');
+    marker.className = step % 4 === 0 ? 'bg-step-number is-beat' : 'bg-step-number';
+    marker.dataset.step = String(step);
+    marker.textContent = String(step + 1);
+    head.append(marker);
+  }
+  head.setAttribute('aria-hidden', 'true');
+  el.melodyGrid.append(head);
+
+  for (let degree = scale.intervals.length - 1; degree >= 0; degree -= 1) {
+    const row = document.createElement('div');
+    row.className = 'bg-melody-row';
+    row.style.setProperty('--track-color', track.color);
+
+    const key = document.createElement('div');
+    key.className = 'bg-melody-key';
+    const name = noteNameFor(track.id, degree, state.song.keyIndex, scale.id);
+    const nameEl = document.createElement('span');
+    nameEl.className = 'bg-melody-key-name';
+    nameEl.textContent = name;
+    key.append(nameEl);
+    if (degree === 0) {
+      const root = document.createElement('span');
+      root.className = 'bg-melody-key-tag';
+      root.textContent = 'root';
+      key.append(root);
+    }
+    key.setAttribute('aria-hidden', 'true');
+    row.append(key);
+
+    for (let step = 0; step < STEPS_PER_PATTERN; step += 1) {
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      cell.className = 'bg-melody-cell';
+      if (step % 4 === 0) cell.classList.add('is-beat');
+      if (degree === 0) cell.classList.add('is-root');
+      cell.dataset.track = track.id;
+      cell.dataset.degree = String(degree);
+      cell.dataset.step = String(step);
+      cell.setAttribute('aria-pressed', 'false');
+      cell.addEventListener('click', () => handleMelodyClick(track, degree, step));
+      row.append(cell);
+      pianoCellEls.set(pianoKey(track.id, degree, step), cell);
+    }
+
+    el.melodyGrid.append(row);
+  }
+}
+
+function paintMelody(track, scale) {
+  const pattern = state.song.patterns[state.section];
+  for (let degree = 0; degree < scale.intervals.length; degree += 1) {
+    for (let step = 0; step < STEPS_PER_PATTERN; step += 1) {
+      const cell = pianoCellEls.get(pianoKey(track.id, degree, step));
+      if (!cell) continue;
+      const on =
+        pattern.steps[track.id]?.[step] === true &&
+        stepNote(state.song, state.section, track.id, step) === degree;
+      cell.classList.toggle('is-on', on);
+      cell.setAttribute('aria-pressed', String(on));
+      const name = noteNameFor(track.id, degree, state.song.keyIndex, scale.id);
+      cell.setAttribute(
+        'aria-label',
+        `${track.name}, step ${step + 1}, ${name}. ${on ? 'Tap to remove.' : 'Tap to plant.'}`
+      );
+    }
+  }
+}
+
+function handleMelodyClick(track, degree, step) {
+  const pattern = state.song.patterns[state.section];
+  if (!pattern) return;
+
+  const on = pattern.steps[track.id]?.[step] === true;
+  const current = stepNote(state.song, state.section, track.id, step);
+
+  if (on && current === degree) {
+    toggleStep(state.song, state.section, track.id, step);
+  } else {
+    if (!on) toggleStep(state.song, state.section, track.id, step);
+    setStepNote(state.song, state.section, track.id, step, degree);
+    previewTrack(track, degree);
+  }
+
+  markChanged();
+  renderGrid();
+  renderMelody();
+}
+
+/* ------------------------------------------------------------- part tabs */
+
+function renderPartTabs() {
+  el.partTabs.replaceChildren(
+    ...SECTION_IDS.map((section) => {
+      const pattern = state.song.patterns[section];
+      const sounds = countSteps(pattern);
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'bg-part-tab';
+      button.dataset.part = section;
+      button.setAttribute('aria-pressed', String(section === state.section));
+
+      const letter = document.createElement('span');
+      letter.className = 'bg-part-letter';
+      letter.textContent = section;
+
+      const meta = document.createElement('span');
+      meta.className = 'bg-part-meta';
+      meta.textContent = sounds === 0 ? 'empty' : `${sounds} sound${sounds === 1 ? '' : 's'}`;
+
+      button.append(letter, meta);
+      button.addEventListener('click', () => selectSection(section));
+      return button;
+    })
+  );
+
+  el.clearPart.disabled = isPatternEmpty(state.song.patterns[state.section]);
+  el.mobileClearPart.disabled = el.clearPart.disabled;
+  el.mobilePart.value = state.section;
+}
+
+function applyMobileStepPage() {
+  const nextSize = window.innerWidth < 480 ? 4 : 8;
+  if (nextSize !== mobileStepPageSize) {
+    const firstVisibleStep = mobileStepPage * mobileStepPageSize;
+    mobileStepPageSize = nextSize;
+    mobileStepPage = Math.floor(firstVisibleStep / nextSize);
+  }
+
+  const pageCount = Math.ceil(STEPS_PER_PATTERN / mobileStepPageSize);
+  mobileStepPage = Math.min(pageCount - 1, Math.max(0, mobileStepPage));
+  const start = mobileStepPage * mobileStepPageSize;
+  const end = Math.min(start + mobileStepPageSize, STEPS_PER_PATTERN);
+  const shouldPage = isMobileLayout();
+
+  el.studio.dataset.stepPageSize = String(mobileStepPageSize);
+  for (const root of [el.grid, el.melodyGrid]) {
+    for (const cell of root.querySelectorAll('[data-step]')) {
+      const step = Number(cell.dataset.step);
+      cell.classList.toggle('is-page-hidden', shouldPage && (step < start || step >= end));
+    }
+  }
+
+  const scale = SCALES.find((entry) => entry.id === state.song.scale) || SCALES[0];
+  const track = MELODY_TRACKS.find((entry) => entry.id === state.melodyTrack) || MELODY_TRACKS[0];
+  const scaleLabel = keyName(state.song.keyIndex, scale.id);
+  const subject =
+    el.studio.dataset.mobileView === 'piano'
+      ? `${track.name} · ${scaleLabel}`
+      : `Part ${state.section} · ${scaleLabel}`;
+  el.mobilePageLabel.textContent = `${subject} · ${start + 1}–${end} / ${STEPS_PER_PATTERN}`;
+  el.mobilePagePrev.disabled = !shouldPage || mobileStepPage === 0;
+  el.mobilePageNext.disabled = !shouldPage || mobileStepPage >= pageCount - 1;
+
+  const first = shouldPage ? start + 1 : 1;
+  const last = shouldPage ? end : STEPS_PER_PATTERN;
+  el.grid.setAttribute('aria-label', `Step grid for part ${state.section}, steps ${first} to ${last}`);
+  el.melodyGrid.setAttribute(
+    'aria-label',
+    `Melody piano for ${track.name}, part ${state.section}, ${scaleLabel}, steps ${first} to ${last}`
+  );
+}
+
+function changeMobileStepPage(delta) {
+  const pageCount = Math.ceil(STEPS_PER_PATTERN / mobileStepPageSize);
+  mobileStepPage = Math.min(pageCount - 1, Math.max(0, mobileStepPage + delta));
+  applyMobileStepPage();
+}
+
+window.addEventListener('resize', () =>
+  window.requestAnimationFrame(() => {
+    applyMobileStepPage();
+    if (el.studio.dataset.mobileView === 'songs') renderLibrary();
+  })
+);
+
+function selectSection(section) {
+  if (!SECTION_IDS.includes(section) || section === state.section) return;
+
+  state.section = section;
+  renderPartTabs();
+  renderGrid();
+  renderMelody();
+
+  const active = el.partTabs.querySelector(`[data-part="${section}"]`);
+  if (active) active.focus({ preventScroll: true });
+
+  if (transport.playing === 'part') {
+    restartPartLoop(section);
+  }
+}
+
+function restartPartLoop(section) {
+  if (!audio.ctx) return;
+  transport.sequence = [section];
+  transport.stepIndex = 0;
+  transport.scheduled = [];
+  transport.nextStepTime = audio.ctx.currentTime + 0.06;
+  state.playKey = null;
+  el.transportStatus.textContent = `Looping part ${section}`;
+}
+
+/* ----------------------------------------------------------------- order */
+
+function renderChain() {
+  const chain = chainForPlayback(state.song);
+  el.chainList.replaceChildren(
+    ...chain.map((section, index) => {
+      const block = document.createElement('button');
+      block.type = 'button';
+      block.className = 'bg-chain-block';
+      block.dataset.part = section;
+      block.dataset.index = String(index);
+      block.title = 'Tap to take this part out of the song';
+      block.setAttribute('aria-label', `Remove part ${section}, song position ${index + 1}`);
+
+      const letter = document.createElement('span');
+      letter.className = 'bg-chain-letter';
+      letter.textContent = section;
+
+      const cross = document.createElement('span');
+      cross.className = 'bg-chain-cross';
+      cross.setAttribute('aria-hidden', 'true');
+      cross.textContent = '×';
+
+      block.append(letter, cross);
+      block.addEventListener('click', () => {
+        removeChainSection(state.song, index);
+        markChanged();
+        renderChain();
+      });
+      return block;
+    })
+  );
+
+  el.chainCount.textContent = `${chain.length} part${chain.length === 1 ? '' : 's'} · loops until you stop`;
+  const full = chain.length >= MAX_CHAIN;
+  for (const button of el.addButtons.querySelectorAll('button')) {
+    button.disabled = full;
+  }
+}
+
+function buildAddButtons() {
+  el.addButtons.replaceChildren(
+    ...SECTION_IDS.map((section) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'bg-btn ghost small';
+      button.textContent = `+ ${section}`;
+      button.setAttribute('aria-label', `Add part ${section} to the song order`);
+      button.addEventListener('click', () => {
+        if (!addChainSection(state.song, section)) {
+          setMessage(`Song order is full — take a part out to add another.`);
+          return;
+        }
+        markChanged();
+        renderChain();
+      });
+      return button;
+    })
+  );
+}
+
+/* --------------------------------------------------------------- library */
+
+function renderLibrary() {
+  const mobile = isMobileLayout();
+  const pageCount = Math.max(1, Math.ceil(library.length / MOBILE_LIBRARY_PAGE_SIZE));
+  mobileLibraryPage = Math.min(pageCount - 1, Math.max(0, mobileLibraryPage));
+  const pageStart = mobile ? mobileLibraryPage * MOBILE_LIBRARY_PAGE_SIZE : 0;
+  const pageEnd = mobile
+    ? Math.min(library.length, pageStart + MOBILE_LIBRARY_PAGE_SIZE)
+    : library.length;
+  const visibleSongs = mobile ? library.slice(pageStart, pageEnd) : library;
+
+  el.libraryCount.textContent =
+    library.length === 0
+      ? 'Nothing saved yet'
+      : `${library.length} saved song${library.length === 1 ? '' : 's'}`;
+  el.libraryPageLabel.textContent = library.length
+    ? `${pageStart + 1}–${pageEnd} / ${library.length}`
+    : 'No songs';
+  el.libraryPagePrev.disabled = !mobile || mobileLibraryPage === 0;
+  el.libraryPageNext.disabled = !mobile || mobileLibraryPage >= pageCount - 1;
+
+  if (!library.length) {
+    const empty = document.createElement('p');
+    empty.className = 'bg-library-empty';
+    empty.textContent =
+      'Your songs will live here. Make something you like, press Save song, and it waits for you next time.';
+    el.songList.replaceChildren(empty);
+    return;
+  }
+
+  el.songList.replaceChildren(
+    ...visibleSongs.map((song) => {
+      const item = document.createElement('article');
+      item.className = 'bg-song';
+
+      const load = document.createElement('button');
+      load.type = 'button';
+      load.className = 'bg-song-load';
+      load.setAttribute('aria-label', `Load ${song.name}`);
+
+      const name = document.createElement('span');
+      name.className = 'bg-song-name';
+      name.textContent = song.name;
+
+      const meta = document.createElement('span');
+      meta.className = 'bg-song-meta';
+      const parts = chainForPlayback(song).length;
+      meta.textContent = `${song.tempo} BPM · ${parts} part${parts === 1 ? '' : 's'} · ${keyName(
+        song.keyIndex,
+        song.scale
+      )}`;
+
+      load.append(name, meta);
+      load.addEventListener('click', () => loadSong(song));
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'bg-song-delete';
+      remove.textContent = '🗑';
+      remove.setAttribute('aria-label', `Delete ${song.name}`);
+      remove.addEventListener('click', () => deleteSong(song));
+
+      item.append(load, remove);
+      return item;
+    })
+  );
+}
+
+function loadSong(entry) {
+  const song = normalizeSong(entry);
+  if (!song) return;
+  if (
+    state.dirty &&
+    !window.confirm(`Load “${song.name}”? Your unsaved changes here go away.`)
+  ) {
+    return;
+  }
+  stopPlayback();
+  el.draftNotice.hidden = true;
+  state.song = song;
+  state.section = 'A';
+  mobileStepPage = 0;
+  state.dirty = false;
+  writeWorking();
+  renderAll();
+  setMobileView('beat');
+  el.studio.scrollTop = 0;
+  setMessage(`Loaded “${song.name}”. Have fun with it.`);
+}
+
+function deleteSong(entry) {
+  if (!window.confirm(`Delete “${entry.name}” from My Songs?`)) return;
+
+  const nextLibrary = library.filter((song) => song.id !== entry.id);
+  if (!writeLibrary(nextLibrary)) {
+    setMessage('Could not delete — this browser blocked storage. Try again.');
+    return;
+  }
+  library = nextLibrary;
+
+  if (state.song.id === entry.id) {
+    state.song.id = null;
+    markChanged();
+  }
+
+  renderLibrary();
+  renderSaveState();
+  setMessage(`Deleted “${entry.name}”.`);
+}
+
+function writeLibrary(songs = library) {
+  return writeText(LIBRARY_KEY, JSON.stringify(songs));
+}
+
+/* ------------------------------------------------------------------ save */
+
+function renderSaveState() {
+  el.songName.textContent = state.song.name;
+  const saveLabel = state.dirty ? 'Unsaved changes' : state.song.id ? 'Saved' : 'Draft';
+  const saveKind = state.dirty ? 'dirty' : state.song.id ? 'saved' : 'draft';
+  el.saveState.textContent = saveLabel;
+  el.saveState.dataset.state = saveKind;
+  el.mobileSongName.textContent = state.song.name;
+  el.mobileSongName.title = state.song.name;
+  el.mobileSongState.textContent = saveLabel;
+  el.mobileSongState.dataset.state = saveKind;
+}
+
+function warnLibraryFull() {
+  setMessage('My Songs is full. Delete a song before saving a new one.');
+}
+
+function openSaveDialog() {
+  if (!libraryHasRoom(library, state.song.id)) {
+    warnLibraryFull();
+    return;
+  }
+
+  el.nameInput.value = state.song.name;
+  el.saveDialog.returnValue = 'cancel';
+  el.saveDialog.showModal();
+  el.nameInput.focus();
+  el.nameInput.select();
+}
+
+function commitSave(rawName) {
+  if (!libraryHasRoom(library, state.song.id)) {
+    warnLibraryFull();
+    return;
+  }
+
+  const name = cleanName(rawName, 'Untitled song');
+  state.song.name = name;
+  if (!state.song.id) state.song.id = makeId();
+
+  const snapshot = normalizeSong(state.song);
+  if (!snapshot) return;
+
+  const nextLibrary = [snapshot, ...library.filter((song) => song.id !== snapshot.id)].slice(
+    0,
+    MAX_LIBRARY
+  );
+  if (!writeLibrary(nextLibrary)) {
+    state.dirty = true;
+    renderSaveState();
+    setMessage('Could not save — this browser blocked storage. Try again or use another browser.');
+    return;
+  }
+  library = nextLibrary;
+  mobileLibraryPage = 0;
+  writeWorking();
+
+  state.dirty = false;
+  el.draftNotice.hidden = true;
+  renderSaveState();
+  renderLibrary();
+  setMessage(`Saved “${name}” to My Songs.`);
+}
+
+/* ------------------------------------------------------------------- new */
+
+function startFreshSong(message) {
+  stopPlayback();
+  state.song = createSong('New song');
+  state.section = 'A';
+  mobileStepPage = 0;
+  state.dirty = true;
+  writeWorking();
+  renderAll();
+  setMobileView('beat');
+  el.draftNotice.hidden = true;
+  setMessage(message);
+}
+
+function startNewSong() {
+  if (
+    state.dirty &&
+    !window.confirm('Start a new song? Your saved songs stay in My Songs, but unsaved changes here go away.')
+  ) {
+    return;
+  }
+
+  startFreshSong('Fresh page! There is a starter beat in part A — change anything you like.');
+}
+
+function discardDraft() {
+  if (!window.confirm('Discard this draft? It is not in My Songs.')) return;
+  startFreshSong('Draft discarded. Here is a fresh starter beat.');
+}
+
+/* -------------------------------------------------------------- transport */
+
+const stepDuration = () => 60 / state.song.tempo / 4;
+
+function triggerStep(sectionId, localStep, when) {
+  const pattern = state.song.patterns[sectionId];
+  if (!pattern) return;
+
+  for (const track of TRACKS) {
+    if (pattern.steps[track.id]?.[localStep] !== true) continue;
+    if (isTrackMuted(state.song, track.id)) continue;
+
+    if (track.kind === 'drum') {
+      audio.playDrum(track.sound, when);
+      continue;
+    }
+
+    const length =
+      track.sound === 'bells'
+        ? stepDuration() * 2.4
+        : track.sound === 'keys'
+          ? stepDuration() * 1.5
+          : stepDuration() * 1.1;
+    const midi = noteToMidi(
+      track.id,
+      stepNote(state.song, sectionId, track.id, localStep),
+      state.song.keyIndex,
+      state.song.scale
+    );
+    audio.playNote(track.sound, midi, when, length);
+  }
+}
+
+function schedule() {
+  if (!transport.playing || !audio.ctx) return;
+
+  const now = audio.ctx.currentTime;
+  if (transport.nextStepTime < now - 0.3) {
+    transport.nextStepTime = now + 0.03;
+  }
+
+  const horizon = now + 0.15;
+  let guard = 0;
+
+  while (transport.nextStepTime < horizon && guard < 40) {
+    const sequenceIndex = Math.floor(transport.stepIndex / STEPS_PER_PATTERN) % transport.sequence.length;
+    const sectionId = transport.sequence[sequenceIndex];
+    const localStep = transport.stepIndex % STEPS_PER_PATTERN;
+    const when = transport.nextStepTime;
+
+    triggerStep(sectionId, localStep, when);
+    transport.scheduled.push({ time: when, stepIndex: transport.stepIndex, sectionId });
+    if (transport.scheduled.length > 96) transport.scheduled.shift();
+
+    transport.stepIndex += 1;
+    transport.nextStepTime += stepDuration();
+    guard += 1;
+  }
+
+  paintPlayheadFromClock();
+}
+
+async function startPlayback(mode) {
+  if (transport.playing === mode) {
+    stopPlayback();
+    return;
+  }
+
+  const sequence = mode === 'song' ? chainForPlayback(state.song) : [state.section];
+  const hasSound = sequence.some((section) => !isPatternEmpty(state.song.patterns[section]));
+  if (!hasSound) {
+    setMessage(
+      mode === 'song'
+        ? 'The song is empty. Tap some pads in part A to plant the first sounds.'
+        : `Part ${state.section} is empty. Tap some pads first.`
+    );
+    return;
+  }
+
+  const ok = await ensureAudio();
+  if (!ok) return;
+
+  if (transport.playing) stopPlayback({ quiet: true });
+
+  transport.playing = mode;
+  transport.sequence = sequence;
+  transport.stepIndex = 0;
+  transport.scheduled = [];
+  transport.nextStepTime = audio.ctx.currentTime + 0.08;
+
+  window.clearInterval(transport.timer);
+  transport.timer = window.setInterval(schedule, 25);
+  schedule();
+
+  state.playKey = null;
+  clearPlayheadPaint();
+  el.transportStatus.textContent =
+    mode === 'song' ? 'Playing your song' : `Looping part ${state.section}`;
+  updateTransportButtons();
+}
+
+function stopPlayback({ quiet = false } = {}) {
+  window.clearInterval(transport.timer);
+  transport.timer = 0;
+  transport.playing = null;
+  transport.sequence = [];
+  transport.stepIndex = 0;
+  transport.scheduled = [];
+  state.playKey = null;
+
+  clearPlayheadPaint();
+  el.transportStatus.textContent = quiet ? el.transportStatus.textContent : 'Ready when you are';
+  updateTransportButtons();
+}
+
+function updateTransportButtons() {
+  const playingSong = transport.playing === 'song';
+  const playingPart = transport.playing === 'part';
+
+  el.playSong.textContent = playingSong ? '❚❚ Stop song' : '▶ Play song';
+  el.playSong.setAttribute('aria-pressed', String(playingSong));
+  el.playPart.textContent = playingPart ? '❚❚ Stop part' : '▶ Play part';
+  el.playPart.setAttribute('aria-pressed', String(playingPart));
+  el.stop.disabled = !transport.playing;
+
+  el.mobilePlaySong.setAttribute('aria-pressed', String(playingSong));
+  el.mobilePlaySong.setAttribute('aria-label', playingSong ? 'Stop song' : 'Play song');
+  el.mobilePlayPart.setAttribute('aria-pressed', String(playingPart));
+  el.mobilePlayPart.setAttribute('aria-label', playingPart ? 'Stop part' : 'Play part');
+  el.mobileStop.disabled = !transport.playing;
+}
+
+function clearPlayheadPaint() {
+  for (const cell of state.playCells) cell.classList.remove('is-playing');
+  state.playCells = [];
+
+  for (const tab of el.partTabs.querySelectorAll('.bg-part-tab')) {
+    tab.classList.remove('is-playing');
+  }
+  for (const block of el.chainList.querySelectorAll('.bg-chain-block')) {
+    block.classList.remove('is-current');
+  }
+}
+
+function keepPlayheadInView() {
+  const cell = state.playCells[0];
+  const scroller = el.gridScroll;
+  if (!cell || !scroller || scroller.scrollWidth <= scroller.clientWidth) return;
+
+  const wrap = scroller.getBoundingClientRect();
+  const rect = cell.getBoundingClientRect();
+  const label = scroller.querySelector('.bg-track-label');
+  const labelWidth = label ? label.getBoundingClientRect().width : 0;
+  const left = wrap.left + labelWidth + 8;
+  const right = wrap.right - 10;
+
+  if (rect.left < left) scroller.scrollLeft -= left - rect.left;
+  else if (rect.right > right) scroller.scrollLeft += rect.right - right;
+}
+
+function paintPlayhead(localStep, sectionId, sequenceIndex) {
+  if (isMobileLayout()) {
+    const start = mobileStepPage * mobileStepPageSize;
+    if (localStep < start || localStep >= start + mobileStepPageSize) {
+      mobileStepPage = Math.floor(localStep / mobileStepPageSize);
+      applyMobileStepPage();
+    }
+  }
+
+  for (const cell of state.playCells) cell.classList.remove('is-playing');
+  state.playCells = [];
+
+  for (const track of TRACKS) {
+    const cell = cellEls.get(cellKey(track.id, localStep));
+    if (!cell) continue;
+    cell.classList.add('is-playing');
+    state.playCells.push(cell);
+  }
+
+  if (sectionId === state.section) {
+    const scale = SCALES.find((entry) => entry.id === state.song.scale) || SCALES[0];
+    for (let degree = 0; degree < scale.intervals.length; degree += 1) {
+      const cell = pianoCellEls.get(pianoKey(state.melodyTrack, degree, localStep));
+      if (!cell) continue;
+      cell.classList.add('is-playing');
+      state.playCells.push(cell);
+    }
+  }
+
+  keepPlayheadInView();
+
+  for (const tab of el.partTabs.querySelectorAll('.bg-part-tab')) {
+    tab.classList.toggle('is-playing', tab.dataset.part === sectionId);
+  }
+
+  for (const block of el.chainList.querySelectorAll('.bg-chain-block')) {
+    block.classList.toggle(
+      'is-current',
+      transport.playing === 'song' && Number(block.dataset.index) === sequenceIndex
+    );
+  }
+
+  el.transportStatus.textContent =
+    transport.playing === 'song'
+      ? `Playing song · part ${sectionId} · ${sequenceIndex + 1}/${transport.sequence.length}`
+      : `Looping part ${sectionId}`;
+}
+
+function paintPlayheadFromClock() {
+  const now = audio.ctx.currentTime;
+  let entry = null;
+  for (const item of transport.scheduled) {
+    if (item.time <= now) entry = item;
+  }
+
+  if (entry && entry.stepIndex !== state.playKey) {
+    state.playKey = entry.stepIndex;
+    const sequenceIndex =
+      Math.floor(entry.stepIndex / STEPS_PER_PATTERN) % transport.sequence.length;
+    paintPlayhead(entry.stepIndex % STEPS_PER_PATTERN, entry.sectionId, sequenceIndex);
+  }
+}
+
+/* ---------------------------------------------------------------- controls */
+
+function renderTempo() {
+  el.tempo.value = String(state.song.tempo);
+  el.tempoValue.textContent = String(state.song.tempo);
+}
+
+function renderKey() {
+  el.key.value = String(state.song.keyIndex);
+  el.scale.value = state.song.scale;
+}
+
+function renderVolume() {
+  el.volume.value = String(Math.round(state.volume * 100));
+  el.volumeValue.textContent = `${Math.round(state.volume * 100)}%`;
+}
+
+function updateMuteButton() {
+  el.mute.textContent = state.muted ? '🔇' : '🔊';
+  el.mute.setAttribute('aria-pressed', String(state.muted));
+  el.mute.setAttribute('aria-label', state.muted ? 'Unmute sound' : 'Mute sound');
+}
+
+function renderAll() {
+  renderTempo();
+  renderKey();
+  renderVolume();
+  updateMuteButton();
+  renderSaveState();
+  renderPartTabs();
+  renderGrid();
+  renderMelody();
+  renderChain();
+  renderLibrary();
+  updateTransportButtons();
+}
+
+/* ----------------------------------------------------------------- events */
+
+el.playSong.addEventListener('click', () => startPlayback('song'));
+el.playPart.addEventListener('click', () => startPlayback('part'));
+el.stop.addEventListener('click', () => stopPlayback());
+
+el.mobilePlaySong.addEventListener('click', () => startPlayback('song'));
+el.mobilePlayPart.addEventListener('click', () => startPlayback('part'));
+el.mobileStop.addEventListener('click', () => stopPlayback());
+el.mobileSave.addEventListener('click', openSaveDialog);
+el.mobileNewSong.addEventListener('click', startNewSong);
+el.mobilePagePrev.addEventListener('click', () => changeMobileStepPage(-1));
+el.mobilePageNext.addEventListener('click', () => changeMobileStepPage(1));
+el.libraryPagePrev.addEventListener('click', () => {
+  mobileLibraryPage -= 1;
+  renderLibrary();
+});
+el.libraryPageNext.addEventListener('click', () => {
+  mobileLibraryPage += 1;
+  renderLibrary();
+});
+
+for (const button of el.mobileModes) {
+  button.addEventListener('click', () => setMobileView(button.dataset.mobileView));
+}
+
+el.mobilePart.addEventListener('change', () => selectSection(el.mobilePart.value));
+el.mobileMelody.addEventListener('change', () => {
+  const track = MELODY_TRACKS.find((entry) => entry.id === el.mobileMelody.value);
+  if (track) selectMelodyTrack(track);
+});
+
+el.save.addEventListener('click', openSaveDialog);
+el.newSong.addEventListener('click', startNewSong);
+
+el.draftKeep.addEventListener('click', () => {
+  el.draftNotice.hidden = true;
+  setMessage('Draft kept. Press Save song when you are ready.');
+});
+el.draftSave.addEventListener('click', openSaveDialog);
+el.draftDiscard.addEventListener('click', discardDraft);
+
+el.saveCancel.addEventListener('click', () => el.saveDialog.close('cancel'));
+
+el.saveDialog.addEventListener('close', () => {
+  if (el.saveDialog.returnValue === 'save') commitSave(el.nameInput.value);
+});
+
+function clearCurrentPart() {
+  if (isPatternEmpty(state.song.patterns[state.section])) return;
+  if (!window.confirm(`Clear every sound in part ${state.section}?`)) return;
+  clearPattern(state.song, state.section);
+  markChanged();
+  renderGrid();
+  renderMelody();
+}
+
+el.clearPart.addEventListener('click', clearCurrentPart);
+el.mobileClearPart.addEventListener('click', clearCurrentPart);
+
+el.tempo.addEventListener('input', () => {
+  const value = Number(el.tempo.value);
+  if (!Number.isFinite(value)) return;
+  state.song.tempo = Math.min(MAX_TEMPO, Math.max(MIN_TEMPO, Math.round(value)));
+  el.tempoValue.textContent = String(state.song.tempo);
+  audio.setTempo(state.song.tempo);
+
+  if (transport.playing && audio.ctx) {
+    transport.nextStepTime = audio.ctx.currentTime + 0.04;
+    transport.scheduled = [];
+  }
+
+  markChanged();
+});
+
+el.key.addEventListener('change', () => {
+  const value = Math.round(Number(el.key.value));
+  if (!Number.isFinite(value) || value < 0 || value > 11) return;
+  state.song.keyIndex = value;
+  renderGrid();
+  renderMelody();
+  markChanged();
+});
+
+el.scale.addEventListener('change', () => {
+  const result = setSongScale(state.song, el.scale.value);
+  if (!result) return;
+  renderGrid();
+  renderMelody();
+  markChanged();
+  setMessage(
+    result.moved
+      ? `${scaleName(result.scale)} scale. Some high notes moved down to fit.`
+      : `${scaleName(result.scale)} scale is ready. The piano only shows notes that fit.`
+  );
+});
+
+el.volume.addEventListener('input', () => {
+  const value = Number(el.volume.value);
+  if (!Number.isFinite(value)) return;
+  state.volume = Math.min(1, Math.max(0, value / 100));
+  el.volumeValue.textContent = `${Math.round(state.volume * 100)}%`;
+  audio.setVolume(state.volume);
+  writeText(VOLUME_KEY, String(Math.round(state.volume * 100)));
+});
+
+el.mute.addEventListener('click', () => {
+  state.muted = !state.muted;
+  audio.setMuted(state.muted);
+  writeMuted(state.muted);
+  updateMuteButton();
+});
+
+window.addEventListener('beforeunload', writeWorking);
+
+/* ------------------------------------------------------------------- boot */
+
+for (let key = 0; key < 12; key += 1) {
+  el.key.add(new Option(rootName(key), String(key)));
+}
+for (const scale of SCALES) {
+  el.scale.add(new Option(scale.name, scale.id));
+}
+for (const section of SECTION_IDS) {
+  el.mobilePart.add(new Option(section, section));
+}
+for (const track of MELODY_TRACKS) {
+  el.mobileMelody.add(new Option(track.name, track.id));
+}
+
+buildAddButtons();
+buildMelodyTabs();
+buildGrid();
+renderAll();
+setMobileView('beat');
+el.draftNotice.hidden = !restoredDraft;
+
+if (restoredDraft && !isMobileLayout()) {
+  // A reload can restore the editor scrolled down; bring the draft choices into view.
+  window.addEventListener(
+    'pageshow',
+    () => el.draftNotice.scrollIntoView({ block: 'nearest', inline: 'nearest' }),
+    { once: true }
+  );
+}

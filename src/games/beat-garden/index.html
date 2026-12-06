@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Beat Garden | Foofire Games</title>
+    <meta
+      name="description"
+      content="Beat Garden is a kid-sized music studio in the browser: tap pads to plant drums and melodies, choose a scale, build parts, put them in order, and save your songs. Free, no downloads, no accounts."
+    />
+    <meta property="og:title" content="Beat Garden | Foofire Games" />
+    <meta
+      property="og:description"
+      content="A kid-sized song studio: tap colourful pads, build parts, arrange them, and save your songs right in the browser."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://foofire.com/src/games/beat-garden/index.html" />
+    <meta property="og:site_name" content="Foofire Games" />
+    <meta name="theme-color" content="#170d33" />
+    <link rel="stylesheet" href="../../../styles.css" />
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="icon" href="../../../public/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="../../../index.html" class="logo">Foofire Games</a>
+        <nav class="nav-links">
+          <a href="../../../index.html">Home</a>
+          <a href="../../../games.html">Games</a>
+          <a href="../../../scores.html">Scores</a>
+          <a href="../../../disclaimer.html">Legal</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="page-header bg-page-header">
+        <p class="bg-kicker">Kid-sized song studio</p>
+        <h1>Beat Garden</h1>
+        <p>
+          Plant a beat, add a tune, and grow it into a whole song. Tap the colourful pads to
+          start drums and notes, switch parts to make a verse and a chorus, then stack them in
+          Song order. Press <strong>Save song</strong> and it waits in <strong>My Songs</strong>
+          for next time.
+        </p>
+      </section>
+
+      <section class="bg-studio" data-mobile-view="beat" data-step-page-size="4" aria-label="Beat Garden song studio">
+        <div class="bg-brand">
+          <span class="bg-brand-mark" aria-hidden="true">🌱</span>
+          <div class="bg-now-meta">
+            <p class="bg-brand-kicker">Now growing</p>
+            <p class="bg-now-name" id="song-name">My first song</p>
+            <p class="bg-save-state" id="save-state" data-state="draft">Draft</p>
+          </div>
+          <div class="bg-song-actions">
+            <button class="bg-btn accent" id="save-button" type="button">Save song</button>
+            <button class="bg-btn ghost" id="new-button" type="button">New song</button>
+          </div>
+        </div>
+
+        <section class="bg-draft" id="draft-notice" aria-labelledby="draft-title" hidden>
+          <div class="bg-draft-copy">
+            <h2 class="bg-draft-title" id="draft-title">Your draft is still here</h2>
+            <p class="bg-draft-text">
+              We kept the song you were making. Keep working, save it, or discard it.
+            </p>
+          </div>
+          <div class="bg-draft-actions">
+            <button class="bg-btn accent small" id="draft-keep" type="button">
+              Keep working
+            </button>
+            <button class="bg-btn small" id="draft-save" type="button">Save song</button>
+            <button class="bg-btn ghost small" id="draft-discard" type="button">
+              Discard draft
+            </button>
+          </div>
+        </section>
+
+        <div class="bg-playbar">
+          <button class="bg-btn play" id="play-song" type="button" aria-pressed="false">
+            ▶ Play song
+          </button>
+          <button class="bg-btn play" id="play-part" type="button" aria-pressed="false">
+            ▶ Play part
+          </button>
+          <button class="bg-btn stop" id="stop-button" type="button" disabled>■ Stop</button>
+          <span class="bg-play-status" id="transport-status" role="status">
+            Ready when you are
+          </span>
+          <p class="bg-message" id="studio-message" role="status" aria-live="polite"></p>
+        </div>
+
+        <header class="bg-mobile-bar" aria-label="Studio controls">
+          <div class="bg-mobile-song">
+            <span class="bg-mobile-song-name" id="mobile-song-name">My first song</span>
+            <span class="bg-mobile-song-state" id="mobile-song-state" data-state="draft">
+              Draft
+            </span>
+          </div>
+          <div class="bg-mobile-modes" role="group" aria-label="Studio sections">
+            <button
+              class="bg-mobile-mode"
+              type="button"
+              data-mobile-view="beat"
+              aria-pressed="true"
+            >
+              Beat
+            </button>
+            <button class="bg-mobile-mode" type="button" data-mobile-view="piano" aria-pressed="false">
+              Piano
+            </button>
+            <button class="bg-mobile-mode" type="button" data-mobile-view="songs" aria-pressed="false">
+              Songs
+            </button>
+            <button class="bg-mobile-mode" type="button" data-mobile-view="setup" aria-pressed="false">
+              Setup
+            </button>
+          </div>
+          <select class="bg-mobile-select" id="mobile-part" aria-label="Choose part"></select>
+          <select
+            class="bg-mobile-select bg-mobile-melody"
+            id="mobile-melody"
+            aria-label="Choose melody instrument"
+          ></select>
+          <div class="bg-mobile-transport">
+            <button class="bg-mobile-action" id="mobile-play-part" type="button" aria-label="Play part">
+              <span aria-hidden="true">▶</span><span>Part</span>
+            </button>
+            <button class="bg-mobile-action" id="mobile-play-song" type="button" aria-label="Play song">
+              <span aria-hidden="true">▶</span><span>Song</span>
+            </button>
+            <button class="bg-mobile-action" id="mobile-stop" type="button" aria-label="Stop" disabled>
+              <span aria-hidden="true">■</span><span>Stop</span>
+            </button>
+            <button class="bg-mobile-action" id="mobile-save" type="button" aria-label="Save song">
+              <span aria-hidden="true">💾</span><span>Save</span>
+            </button>
+          </div>
+        </header>
+        <p class="bg-mobile-toast" id="mobile-message" role="status" aria-live="polite"></p>
+
+        <div class="bg-dial-row">
+          <label class="bg-dial" for="tempo-range">
+            Tempo
+            <output id="tempo-value" for="tempo-range">96</output>
+            <input id="tempo-range" type="range" min="60" max="160" step="1" value="96" />
+          </label>
+
+          <label class="bg-field" for="key-select">
+            Key
+            <select id="key-select"></select>
+          </label>
+
+          <label class="bg-field" for="scale-select">
+            Scale
+            <select id="scale-select"></select>
+          </label>
+
+          <label class="bg-dial" for="volume-range">
+            Volume
+            <output id="volume-value" for="volume-range">80%</output>
+            <input id="volume-range" type="range" min="0" max="100" step="1" value="80" />
+          </label>
+
+          <button
+            class="bg-icon-button"
+            id="mute-button"
+            type="button"
+            aria-pressed="false"
+            aria-label="Mute sound"
+          >
+            🔊
+          </button>
+        </div>
+
+        <div class="bg-composer">
+          <div class="bg-parts-head">
+            <h2>Parts</h2>
+            <div class="bg-part-tabs" id="part-tabs" role="group" aria-label="Song parts"></div>
+          </div>
+
+          <p class="bg-hint">
+            Tap a pad to plant a sound. Use the Melody piano below to give each step its own
+            note, then switch parts to build a chorus, a breakdown, anything.
+          </p>
+
+          <div class="bg-mobile-pager" role="group" aria-label="Step pages">
+            <button
+              class="bg-mobile-page-button"
+              id="mobile-page-prev"
+              type="button"
+              aria-label="Previous steps"
+            >
+              <span aria-hidden="true">‹</span><span>Prev</span>
+            </button>
+            <p class="bg-mobile-page-label" id="mobile-page-label" aria-live="polite">
+              Steps 1–4 of 16
+            </p>
+            <button
+              class="bg-mobile-page-button"
+              id="mobile-page-next"
+              type="button"
+              aria-label="Next steps"
+            >
+              <span>Next</span><span aria-hidden="true">›</span>
+            </button>
+          </div>
+
+          <div class="bg-grid-frame">
+            <p class="bg-swipe-hint" aria-hidden="true">Swipe the grid to see all 16 steps →</p>
+            <div class="bg-grid-scroll" id="grid-scroll">
+              <div
+                class="bg-grid"
+                id="step-grid"
+                role="group"
+                aria-label="Step grid for part A"
+              ></div>
+            </div>
+          </div>
+
+          <section class="bg-melody" id="melody-panel" aria-labelledby="melody-title">
+            <div class="bg-melody-head">
+              <div>
+                <h2 id="melody-title">Melody piano</h2>
+                <p>Tap a step in any note row to plant that pitch. Tap the lit note to take it out.</p>
+              </div>
+              <div
+                class="bg-melody-tabs"
+                id="melody-tabs"
+                role="group"
+                aria-label="Choose a melody instrument"
+              ></div>
+            </div>
+            <div class="bg-melody-meta">
+              <p class="bg-melody-readout" id="melody-readout">Keys · C pentatonic</p>
+              <p class="bg-swipe-hint" aria-hidden="true">
+                Swipe the piano to see all 16 steps →
+              </p>
+            </div>
+            <div class="bg-melody-scroll" id="melody-scroll">
+              <div
+                class="bg-melody-grid"
+                id="melody-grid"
+                role="group"
+                aria-label="Melody piano for Keys, part A"
+              ></div>
+            </div>
+          </section>
+
+          <div class="bg-clear-row">
+            <button class="bg-btn ghost small" id="clear-part" type="button">Clear part</button>
+          </div>
+        </div>
+
+        <div class="bg-mobile-songs-tools">
+          <button class="bg-btn ghost small" id="mobile-new-song" type="button">＋ New song</button>
+        </div>
+
+        <section class="bg-order" aria-labelledby="order-title">
+          <div class="bg-order-head">
+            <h2 id="order-title">Song order</h2>
+            <p id="chain-count">1 part · loops until you stop</p>
+          </div>
+          <div class="bg-chain" id="chain-list"></div>
+          <div class="bg-add-row">
+            <span>Add a part</span>
+            <div id="add-buttons"></div>
+          </div>
+        </section>
+
+        <section class="bg-library" aria-labelledby="library-title">
+          <div class="bg-library-head">
+            <h2 id="library-title">My Songs</h2>
+            <p id="library-count">Nothing saved yet</p>
+            <div class="bg-mobile-library-pager" role="group" aria-label="Saved song pages">
+              <button
+                class="bg-mobile-page-button"
+                id="library-page-prev"
+                type="button"
+                aria-label="Previous saved songs"
+              >
+                <span aria-hidden="true">‹</span><span>Prev</span>
+              </button>
+              <p class="bg-mobile-page-label" id="library-page-label" aria-live="polite">
+                1–2 / 2
+              </p>
+              <button
+                class="bg-mobile-page-button"
+                id="library-page-next"
+                type="button"
+                aria-label="Next saved songs"
+              >
+                <span>Next</span><span aria-hidden="true">›</span>
+              </button>
+            </div>
+          </div>
+          <p class="bg-library-note">
+            Saved in this browser on this device — no accounts and nothing uploaded.
+          </p>
+          <div class="bg-song-list" id="song-list"></div>
+        </section>
+
+        <div class="bg-mobile-setup-tools">
+          <button class="bg-btn ghost small" id="mobile-clear-part" type="button">Clear part</button>
+        </div>
+
+        <div class="bg-mobile-setup-help" aria-label="Quick tips">
+          <p><strong>Quick tips</strong> · Tap a pad to plant a sound.</p>
+          <p>Use A–D to build different parts.</p>
+          <p>Switch to Piano to pick each note.</p>
+          <p>Press Part or Song to listen.</p>
+          <p>Add parts in Song order.</p>
+          <p>Save keeps songs on this device.</p>
+        </div>
+
+        <div class="bg-help">
+          <h2>How to make a song</h2>
+          <ol>
+            <li>
+              <strong>Part A</strong> already has a starter beat. Tap pads to change it — drums
+              are the top three rows, and the bottom rows play melodies.
+            </li>
+            <li>
+              Pick a <strong>Scale</strong>, then use the <strong>Melody piano</strong> to give
+              each step its own note. The piano only shows notes that fit the scale.
+            </li>
+            <li>
+              Switch to <strong>Part B</strong> and make something different, then add it to
+              <strong>Song order</strong>. Add A and B a few times to build a whole song.
+            </li>
+            <li>
+              Drag <strong>Tempo</strong> to speed it up or slow it down, then press
+              <strong>Save song</strong> and give it a name. It stays under My Songs.
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <a href="../../../games.html" class="bg-back">&larr; Back to games</a>
+    </main>
+
+    <footer>
+      <p>
+        Foofire Games is a hobby project built for kids — free to play, with no ads and no accounts.
+      </p>
+      <a href="../../../disclaimer.html">Legal disclaimer</a>
+    </footer>
+
+    <dialog id="save-dialog" class="bg-dialog" aria-labelledby="save-dialog-title">
+      <form method="dialog">
+        <h2 id="save-dialog-title">Name your song</h2>
+        <p>Every song you save shows up in My Songs on this device.</p>
+        <label for="song-name-input">Song name</label>
+        <input
+          id="song-name-input"
+          name="song-name"
+          type="text"
+          maxlength="40"
+          autocomplete="off"
+          spellcheck="false"
+          required
+        />
+        <div class="bg-dialog-actions">
+          <button class="bg-btn ghost" id="save-cancel" type="button">Cancel</button>
+          <button class="bg-btn accent" type="submit" value="save">Save to My Songs</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="./game.js"></script>
+  </body>
+</html>

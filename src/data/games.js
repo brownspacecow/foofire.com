@@ -237,6 +237,15 @@ export const games = [
     path: './src/games/ashveil/index.html',
   },
   {
+    id: 'beat-garden',
+    category: 'music',
+    title: 'Beat Garden',
+    description:
+      'A kid-sized song studio: tap colourful pads to plant drums and notes, then use the melody piano to give every step its own pitch in a pentatonic, major or minor scale. Build parts A to D, stack them in Song order, and save your songs in the browser.',
+    image: './public/screenshots/beat-garden.svg',
+    path: './src/games/beat-garden/index.html',
+  },
+  {
     id: 'deep-diver',
     category: 'adventure',
     title: 'Deep Diver Aquarium',

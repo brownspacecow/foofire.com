@@ -1,0 +1,2049 @@
+/* -------------------------------------------------------------------------
+ * Beat Garden — a kid-sized song studio.
+ * Chunky hardware panel, big glowing pads, and a friendly song-order shelf.
+ * ---------------------------------------------------------------------- */
+
+.bg-page-header .bg-kicker {
+  margin: 0 0 0.55rem;
+  font-family: var(--font-pixel);
+  font-size: 0.54rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+
+.bg-studio {
+  width: min(1180px, calc(100% - 1.6rem));
+  margin: 1.1rem auto 2.2rem;
+  padding: 0.9rem;
+  background: linear-gradient(180deg, #2b1a58 0%, #1a0f3a 58%, #150b31 100%);
+  border: 4px solid var(--ink);
+  box-shadow: 10px 10px 0 var(--ink);
+}
+
+.bg-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  padding: 0.45rem 0.4rem 0.9rem;
+}
+
+.bg-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  font-size: 1.5rem;
+  background: #120a24;
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 0 0 1px rgba(255, 248, 231, 0.08);
+}
+
+.bg-now-meta {
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.bg-brand-kicker {
+  margin: 0;
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.bg-now-name {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-pixel);
+  font-size: clamp(0.8rem, 2.6vw, 1.05rem);
+  line-height: 1.6;
+  color: var(--text);
+  overflow-wrap: anywhere;
+  text-shadow: 3px 3px 0 var(--ink);
+}
+
+.bg-save-state {
+  display: inline-block;
+  margin: 0.4rem 0 0;
+  padding: 0.12rem 0.5rem;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--accent-soft);
+  border: 2px solid var(--ink);
+}
+
+.bg-save-state[data-state='dirty'] {
+  background: var(--orange);
+}
+
+.bg-save-state[data-state='saved'] {
+  background: var(--green);
+}
+
+.bg-song-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.bg-draft {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  margin: 0 0 0.8rem;
+  padding: 0.65rem 0.75rem;
+  background: #153524;
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 0 0 1px rgba(61, 220, 132, 0.35);
+}
+
+.bg-draft[hidden] {
+  display: none;
+}
+
+.bg-draft-copy {
+  flex: 1 1 15rem;
+  min-width: 0;
+}
+
+.bg-draft-title {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 0.62rem;
+  line-height: 1.6;
+  color: var(--green);
+}
+
+.bg-draft-text {
+  margin: 0.2rem 0 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.bg-draft-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.bg-btn {
+  display: inline-flex;
+  touch-action: manipulation;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0.55rem 0.9rem;
+  font-family: var(--font-pixel);
+  font-size: 0.56rem;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+  color: var(--ink);
+  background: #e7ddff;
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 80ms ease, box-shadow 80ms ease, filter 120ms ease;
+}
+
+.bg-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.bg-btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.bg-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.bg-btn.accent {
+  background: var(--accent-soft);
+}
+
+.bg-btn.play {
+  color: var(--text);
+  background: #3a2173;
+  border-color: var(--ink);
+  box-shadow: 4px 4px 0 var(--ink), inset 0 0 0 1px rgba(255, 248, 231, 0.12);
+}
+
+.bg-btn.play[aria-pressed='true'] {
+  background: var(--accent);
+}
+
+.bg-btn.stop {
+  color: var(--text);
+  background: #1b1138;
+}
+
+.bg-btn.ghost {
+  color: var(--text);
+  background: transparent;
+  border-color: var(--border);
+  box-shadow: none;
+}
+
+.bg-btn.ghost:hover:not(:disabled) {
+  border-color: var(--accent-soft);
+}
+
+.bg-btn.small {
+  min-height: 40px;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.5rem;
+}
+
+.bg-playbar {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  padding: 0 0.4rem 0.9rem;
+}
+
+.bg-play-status {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent-soft);
+}
+
+.bg-dial-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  margin: 0 0.4rem 0.6rem;
+  padding: 0.6rem 0.7rem;
+  background: #120a24;
+  border: 3px solid var(--ink);
+}
+
+.bg-dial {
+  display: grid;
+  gap: 0.15rem;
+  flex: 1 1 9rem;
+  min-width: 7rem;
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #9c8bd8;
+}
+
+.bg-dial output {
+  justify-self: end;
+  margin-top: -1.1rem;
+  font-family: var(--font-pixel);
+  font-size: 0.54rem;
+  color: var(--accent-soft);
+}
+
+.bg-dial input[type='range'] {
+  width: 100%;
+  height: 26px;
+  accent-color: var(--accent-soft);
+  cursor: pointer;
+}
+
+.bg-field {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #9c8bd8;
+}
+
+.bg-field select {
+  min-height: 40px;
+  padding: 0.3rem 0.5rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  background: #23164a;
+  border: 2px solid var(--border);
+}
+
+.bg-icon-button {
+  width: 44px;
+  height: 44px;
+  font-size: 1.05rem;
+  background: #23164a;
+  border: 3px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+}
+
+.bg-message {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent-soft);
+}
+
+.bg-message:empty {
+  display: none;
+}
+
+/* --------------------------------------------------------------- composer */
+
+.bg-composer {
+  padding: 0.8rem;
+  background: #170d33;
+  border: 3px solid var(--ink);
+}
+
+.bg-parts-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+
+.bg-parts-head h2,
+.bg-melody-head h2,
+.bg-order h2,
+.bg-library h2,
+.bg-help h2 {
+  margin: 0;
+  font-family: var(--font-pixel);
+  font-size: 0.62rem;
+  letter-spacing: 0.05em;
+  color: var(--accent-soft);
+}
+
+.bg-part-tabs {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.bg-part-tab {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 4.4rem;
+  min-height: 40px;
+  padding: 0.3rem 0.55rem;
+  text-align: left;
+  background: #22154a;
+  border: 2px solid var(--border);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.bg-part-tab .bg-part-letter {
+  font-family: var(--font-pixel);
+  font-size: 0.72rem;
+  color: var(--accent-soft);
+}
+
+.bg-part-tab .bg-part-meta {
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.bg-part-tab[aria-pressed='true'] {
+  background: #3a2173;
+  border-color: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-soft);
+}
+
+.bg-part-tab.is-playing {
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px rgba(61, 220, 132, 0.35);
+}
+
+.bg-hint {
+  margin: 0.65rem 0 0.5rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.bg-grid-frame {
+  position: relative;
+}
+
+.bg-swipe-hint {
+  display: none;
+  margin: 0 0 0.35rem;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.bg-clear-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.15rem;
+}
+
+.bg-grid-scroll {
+  overflow-x: auto;
+  padding: 0.15rem 0.1rem 0.55rem;
+  overscroll-behavior-x: contain;
+}
+
+.bg-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 730px;
+}
+
+.bg-grid-head,
+.bg-track {
+  display: grid;
+  grid-template-columns: minmax(146px, 1.35fr) repeat(16, minmax(22px, 1fr));
+  gap: 5px;
+}
+
+.bg-head-label,
+.bg-step-number {
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8a79c9;
+}
+
+.bg-head-label {
+  padding-left: 0.3rem;
+  align-self: end;
+}
+
+.bg-step-number {
+  padding-bottom: 0.1rem;
+  text-align: center;
+}
+
+.bg-step-number.is-beat {
+  color: var(--accent-soft);
+}
+
+.bg-track {
+  align-items: stretch;
+}
+
+.bg-track-label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 0.1rem 0.25rem;
+  min-height: 56px;
+  padding: 0.35rem 0.5rem;
+  background: #1d1140;
+  border: 2px solid #33246a;
+  border-left: 5px solid var(--track-color);
+  position: sticky;
+  left: 0;
+  z-index: 2;
+}
+
+.bg-track-copy {
+  display: grid;
+  min-width: 0;
+}
+
+.bg-track-name {
+  font-family: var(--font-pixel);
+  font-size: 0.56rem;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.bg-track-note {
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.bg-mute {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  line-height: 1;
+  background: #120a24;
+  border: 2px solid #33246a;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.bg-mute::before {
+  content: attr(data-emoji);
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+.bg-mute::after {
+  content: '🔊';
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.bg-mute:hover {
+  border-color: var(--accent-soft);
+}
+
+.bg-mute[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--ink);
+}
+
+.bg-mute[aria-pressed='true']::before {
+  opacity: 0.55;
+}
+
+.bg-mute[aria-pressed='true']::after {
+  content: '🔇';
+}
+
+.bg-track.is-muted .bg-cell {
+  opacity: 0.35;
+}
+
+.bg-track.is-muted .bg-track-copy {
+  opacity: 0.55;
+}
+
+.bg-note-open {
+  width: 100%;
+  min-height: 30px;
+  margin-top: 0.15rem;
+  padding: 0 0.25rem;
+  font-family: var(--font-body);
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--track-color);
+  background: #120a24;
+  border: 2px solid #33246a;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.bg-note-open:hover {
+  border-color: var(--track-color);
+}
+
+.bg-note-open:active {
+  transform: translateY(1px);
+}
+
+.bg-cell {
+  position: relative;
+  min-height: 44px;
+  padding: 0;
+  background: #1a0f38;
+  border: 2px solid #33246a;
+  border-radius: 5px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.bg-cell.is-beat {
+  background: #221547;
+}
+
+.bg-cell:hover {
+  border-color: var(--track-color);
+}
+
+.bg-cell:focus-visible {
+  outline-offset: 1px;
+}
+
+.bg-cell.is-on {
+  background: var(--track-color);
+  border-color: var(--ink);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--track-color) 55%, transparent),
+    inset 0 -3px 0 rgba(10, 5, 24, 0.35);
+}
+
+.bg-cell.is-on::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 2px solid rgba(10, 5, 24, 0.35);
+  border-radius: 2px;
+}
+
+.bg-cell.is-playing {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.bg-cell.is-on.is-playing {
+  filter: brightness(1.18);
+}
+
+.bg-cell-note {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-body);
+  font-size: 0.52rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ink);
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------ melody piano */
+
+.bg-melody {
+  margin-top: 0.9rem;
+  padding: 0.7rem 0.7rem 0.55rem;
+  background: #120a24;
+  border: 3px solid var(--ink);
+}
+
+.bg-melody-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+}
+
+.bg-melody-head p {
+  margin: 0.25rem 0 0;
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+.bg-melody-tabs {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.bg-melody-tab {
+  min-height: 44px;
+  padding: 0.3rem 0.55rem;
+  font-family: var(--font-body);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--track-color);
+  background: #1d1140;
+  border: 2px solid #33246a;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.bg-melody-tab:hover {
+  border-color: var(--track-color);
+}
+
+.bg-melody-tab[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--track-color);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--track-color) 38%, transparent);
+}
+
+.bg-melody-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.7rem;
+  flex-wrap: wrap;
+  margin: 0.6rem 0 0.35rem;
+}
+
+.bg-melody-readout {
+  margin: 0;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-soft);
+}
+
+.bg-melody-meta .bg-swipe-hint {
+  margin: 0;
+}
+
+.bg-melody-scroll {
+  overflow-x: auto;
+  padding: 0.1rem 0.1rem 0.5rem;
+  overscroll-behavior-x: contain;
+}
+
+.bg-melody-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 840px;
+}
+
+.bg-melody-columns,
+.bg-melody-row {
+  display: grid;
+  grid-template-columns: 72px repeat(16, 44px);
+  gap: 4px;
+}
+
+.bg-melody-columns {
+  align-items: end;
+}
+
+.bg-melody-corner,
+.bg-melody-key {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-height: 44px;
+  padding: 0 0.35rem;
+  background: #120a24;
+}
+
+.bg-melody-corner {
+  min-height: 20px;
+  font-size: 0.52rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8a79c9;
+}
+
+.bg-melody-key {
+  flex-wrap: wrap;
+  align-content: center;
+  background: #1d1140;
+  border: 2px solid #33246a;
+  border-left: 4px solid var(--track-color);
+}
+
+.bg-melody-key-name {
+  font-family: var(--font-pixel);
+  font-size: 0.56rem;
+  line-height: 1.4;
+  color: var(--text);
+}
+
+.bg-melody-key-tag {
+  font-size: 0.46rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-soft);
+}
+
+.bg-melody-cell {
+  position: relative;
+  min-height: 44px;
+  padding: 0;
+  background: #1a0f38;
+  border: 2px solid #33246a;
+  border-radius: 5px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.bg-melody-cell.is-beat {
+  background: #221547;
+}
+
+.bg-melody-cell.is-root {
+  border-color: #463184;
+}
+
+.bg-melody-cell:hover {
+  border-color: var(--track-color);
+}
+
+.bg-melody-cell.is-on {
+  background: var(--track-color);
+  border-color: var(--ink);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--track-color) 45%, transparent),
+    inset 0 -3px 0 rgba(10, 5, 24, 0.35);
+}
+
+.bg-melody-cell.is-on::after {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 2px solid rgba(10, 5, 24, 0.4);
+  border-radius: 2px;
+}
+
+.bg-melody-cell.is-playing {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.bg-melody-cell.is-on.is-playing {
+  filter: brightness(1.18);
+}
+
+/* ------------------------------------------------------------------ order */
+
+.bg-order {
+  margin-top: 0.9rem;
+  padding: 0.8rem;
+  background: #120a24;
+  border: 3px solid var(--ink);
+}
+
+.bg-order-head,
+.bg-library-head {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.6rem;
+}
+
+.bg-order-head p,
+.bg-library-head p {
+  margin: 0;
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+.bg-chain {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  min-height: 2.6rem;
+}
+
+.bg-chain-block {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 2.8rem;
+  min-height: 44px;
+  padding: 0.35rem 0.5rem;
+  background: #2a1a58;
+  border: 2px dashed var(--accent-soft);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.bg-chain-block .bg-chain-letter {
+  font-family: var(--font-pixel);
+  font-size: 0.68rem;
+  color: var(--accent-soft);
+}
+
+.bg-chain-block .bg-chain-cross {
+  font-size: 0.8rem;
+  line-height: 1;
+  color: var(--muted);
+}
+
+.bg-chain-block:hover .bg-chain-cross {
+  color: var(--accent);
+}
+
+.bg-chain-block.is-current {
+  background: var(--accent-soft);
+  border-style: solid;
+  border-color: var(--ink);
+}
+
+.bg-chain-block.is-current .bg-chain-letter,
+.bg-chain-block.is-current .bg-chain-cross {
+  color: var(--ink);
+}
+
+.bg-add-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.7rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.bg-add-row > div {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+/* ---------------------------------------------------------------- library */
+
+.bg-library {
+  margin-top: 0.9rem;
+  padding: 0.8rem;
+  background: #170d33;
+  border: 3px solid var(--ink);
+}
+
+.bg-library-note {
+  margin: 0 0 0.6rem;
+  font-size: 0.66rem;
+  color: var(--muted);
+}
+
+.bg-song-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.55rem;
+}
+
+.bg-library-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0.9rem;
+  font-size: 0.76rem;
+  color: var(--muted);
+  background: #120a24;
+  border: 2px dashed var(--border);
+}
+
+.bg-song {
+  display: flex;
+  align-items: stretch;
+  background: #21144a;
+  border: 2px solid var(--border);
+}
+
+.bg-song-load {
+  flex: 1;
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.55rem 0.6rem;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.bg-song-load:hover {
+  background: #2d1b63;
+}
+
+.bg-song-name {
+  font-family: var(--font-pixel);
+  font-size: 0.56rem;
+  line-height: 1.6;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.bg-song-meta {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.bg-song-delete {
+  flex: 0 0 auto;
+  width: 44px;
+  background: transparent;
+  border: 0;
+  border-left: 2px solid var(--border);
+  font-size: 0.95rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.bg-song-delete:hover {
+  background: rgba(255, 46, 99, 0.22);
+}
+
+/* ------------------------------------------------------------------- help */
+
+.bg-help {
+  margin-top: 0.9rem;
+  padding: 0.8rem;
+  background: #120a24;
+  border: 2px dashed var(--border);
+}
+
+.bg-help ol {
+  margin: 0.5rem 0 0;
+  padding-left: 1.15rem;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.bg-help li + li {
+  margin-top: 0.3rem;
+}
+
+.bg-help strong {
+  color: var(--text);
+}
+
+.bg-back {
+  display: inline-block;
+  margin: 0 auto 3rem;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-soft);
+}
+
+/* ----------------------------------------------------------------- dialog */
+
+.bg-dialog {
+  width: min(420px, calc(100% - 2rem));
+  padding: 1.1rem;
+  color: var(--text);
+  background: #21144a;
+  border: 4px solid var(--ink);
+  box-shadow: 8px 8px 0 var(--ink);
+}
+
+.bg-dialog::backdrop {
+  background: rgba(6, 2, 16, 0.72);
+}
+
+.bg-dialog h2 {
+  margin: 0 0 0.4rem;
+  font-family: var(--font-pixel);
+  font-size: 0.7rem;
+  line-height: 1.6;
+  color: var(--accent-soft);
+}
+
+.bg-dialog p {
+  margin: 0 0 0.8rem;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.bg-dialog label {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.bg-dialog input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.6rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  background: #120a24;
+  border: 3px solid var(--border);
+}
+
+.bg-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.9rem;
+  flex-wrap: wrap;
+}
+
+/* Mobile studio controls are only rendered by the app-shell layout. */
+.bg-mobile-bar,
+.bg-mobile-toast,
+.bg-mobile-pager,
+.bg-mobile-library-pager,
+.bg-mobile-songs-tools,
+.bg-mobile-setup-tools,
+.bg-mobile-setup-help {
+  display: none;
+}
+
+.is-page-hidden {
+  display: none;
+}
+
+/* -------------------------------------------------------------- responsive */
+
+@media (max-width: 720px), (max-height: 540px) and (max-width: 960px) {
+  /* Phones: up to 720px wide, or landscape up to 960x540. Tablets and desktop keep the site frame. */
+  body {
+    min-height: 100dvh;
+    overflow: hidden;
+  }
+
+  .site-header,
+  .bg-page-header,
+  .bg-back,
+  footer {
+    display: none;
+  }
+
+  main {
+    height: 100dvh;
+    min-height: 0;
+  }
+
+  .bg-studio {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0 max(0.55rem, env(safe-area-inset-right))
+      max(0.55rem, env(safe-area-inset-bottom)) max(0.55rem, env(safe-area-inset-left));
+    border: 0;
+    box-shadow: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .bg-studio::-webkit-scrollbar {
+    display: none;
+  }
+
+  .bg-studio::before {
+    content: '';
+    position: sticky;
+    top: 0;
+    z-index: 13;
+    display: block;
+    height: env(safe-area-inset-top, 0px);
+    background: #1a0f3a;
+    pointer-events: none;
+  }
+
+  .bg-brand {
+    padding: 0.55rem 0.3rem 0.7rem;
+  }
+
+  .bg-draft {
+    margin: 0 0 0.7rem;
+    padding: 0.6rem;
+  }
+
+  .bg-draft-actions {
+    flex: 1 1 100%;
+  }
+
+  .bg-draft-actions .bg-btn {
+    flex: 1 1 7rem;
+  }
+
+  .bg-brand-mark {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  /*
+   * Keep Play and Stop reachable while the pads are on screen. The 2px offset
+   * hides the subpixel seam where the sticky bar meets the scrolled grid.
+   */
+  .bg-playbar {
+    position: sticky;
+    top: calc(env(safe-area-inset-top, 0px) - 2px);
+    z-index: 12;
+    gap: 0.4rem;
+    margin: 0 0 0.7rem;
+    padding: 0.4rem 0.3rem;
+    background: #1a0f3a;
+    border-bottom: 3px solid var(--ink);
+  }
+
+  .bg-playbar .bg-btn {
+    padding: 0.45rem 0.45rem;
+    font-size: 0.48rem;
+  }
+
+  /* The pressed Play button already shows what is running; keep the bar short. */
+  .bg-playbar .bg-play-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+    border: 0;
+  }
+
+  .bg-btn.small {
+    min-height: 44px;
+  }
+
+  .bg-dial-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
+    gap: 0.7rem;
+    margin: 0 0 0.5rem;
+    padding: 0.6rem;
+  }
+
+  .bg-dial {
+    min-width: 0;
+  }
+
+  .bg-field select {
+    width: 100%;
+  }
+
+  .bg-icon-button {
+    justify-self: start;
+  }
+
+  .bg-part-tab {
+    min-width: 3.9rem;
+    gap: 0.3rem;
+    padding: 0.3rem 0.4rem;
+  }
+
+  .bg-part-tab .bg-part-letter {
+    font-size: 0.64rem;
+  }
+
+  .bg-part-tab .bg-part-meta {
+    font-size: 0.52rem;
+  }
+
+  .bg-note-open {
+    min-height: 34px;
+    padding: 0 0.1rem;
+    font-size: 0.52rem;
+  }
+
+  .bg-melody {
+    margin-top: 0.75rem;
+    padding: 0.6rem 0.55rem 0.45rem;
+    scroll-margin-top: calc(86px + env(safe-area-inset-top, 0px));
+  }
+
+  .bg-melody-head {
+    gap: 0.5rem;
+  }
+
+  .bg-melody-head p {
+    font-size: 0.64rem;
+  }
+
+  .bg-melody-tabs {
+    flex: 1 1 100%;
+  }
+
+  .bg-melody-tab {
+    flex: 1 1 4.6rem;
+    min-height: 44px;
+    padding: 0.3rem 0.35rem;
+    font-size: 0.62rem;
+  }
+
+  .bg-melody-meta {
+    margin-top: 0.5rem;
+  }
+
+  .bg-melody-readout {
+    font-size: 0.54rem;
+  }
+
+  .bg-melody-grid {
+    min-width: 808px;
+  }
+
+  .bg-melody-columns,
+  .bg-melody-row {
+    grid-template-columns: 56px repeat(16, 44px);
+    gap: 3px;
+  }
+
+  .bg-melody-corner,
+  .bg-melody-key {
+    padding: 0 0.2rem;
+  }
+
+  .bg-melody-key-name {
+    font-size: 0.52rem;
+  }
+
+  .bg-cell-note {
+    font-size: 0.44rem;
+  }
+
+  .bg-swipe-hint {
+    display: block;
+  }
+
+  .bg-grid-frame::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 1.55rem;
+    bottom: 0.55rem;
+    width: 18px;
+    background: linear-gradient(90deg, rgba(23, 13, 51, 0), #170d33);
+    pointer-events: none;
+  }
+
+  .bg-grid {
+    min-width: 660px;
+  }
+
+  .bg-grid-head,
+  .bg-track {
+    grid-template-columns: minmax(124px, 1.2fr) repeat(16, minmax(20px, 1fr));
+  }
+
+  .bg-track-label {
+    padding: 0 0.35rem;
+  }
+
+  .bg-cell {
+    scroll-margin-top: calc(80px + env(safe-area-inset-top, 0px));
+  }
+}
+
+/* Short landscape: keep the title, tabs and readout, and spend the rest on notes. */
+@media (max-height: 540px) and (max-width: 960px) and (orientation: landscape) {
+  .bg-melody {
+    padding-top: 0.4rem;
+  }
+
+  .bg-melody-head {
+    gap: 0.35rem;
+  }
+
+  .bg-melody-head p {
+    display: none;
+  }
+
+  .bg-melody-meta {
+    margin: 0.35rem 0 0.25rem;
+  }
+
+  .bg-melody-corner {
+    min-height: 16px;
+  }
+}
+
+@media (max-width: 340px) {
+  .bg-playbar {
+    gap: 0.25rem;
+    padding-left: 0.25rem;
+    padding-right: 0.25rem;
+  }
+
+  .bg-playbar .bg-btn {
+    padding: 0.45rem 0.25rem;
+    font-size: 0.43rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bg-btn {
+    transition: none;
+  }
+}
+
+/* ------------------------------------------------------- mobile studio app */
+/*
+ * Phones get a fixed studio shell instead of a long page. The compact control
+ * bar switches between Beat, Piano, Songs and Setup, and the active editor
+ * fills the rest of the viewport. The page itself never scrolls.
+ */
+@media (max-width: 720px), (max-height: 540px) and (max-width: 960px) {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    scrollbar-width: none;
+  }
+
+  body {
+    position: fixed;
+    inset: 0;
+    height: 100dvh;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  .bg-studio::-webkit-scrollbar {
+    display: none;
+  }
+
+  main {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .bg-studio {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+      env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    background: #1a0f3a;
+    border: 0;
+    box-shadow: none;
+    overflow: hidden;
+  }
+
+  .bg-studio::before {
+    display: none;
+  }
+
+  .bg-brand,
+  .bg-playbar,
+  .bg-back {
+    display: none;
+  }
+
+  /* One compact control bar replaces the brand, transport and part tabs. */
+  .bg-mobile-bar {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 2px;
+    padding: 0 2px;
+    background: #1a0f3a;
+    box-shadow: inset 0 -3px 0 var(--ink);
+    position: relative;
+    z-index: 10;
+  }
+
+  .bg-mobile-song {
+    display: flex;
+    flex: 1 1 6rem;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    height: 44px;
+    padding: 0 4px;
+    background: #120a24;
+    border: 2px solid #33246a;
+  }
+
+  .bg-mobile-song-name {
+    overflow: hidden;
+    font-family: var(--font-pixel);
+    font-size: 0.55rem;
+    line-height: 1.35;
+    color: var(--text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bg-mobile-song-state {
+    overflow: hidden;
+    font-size: 0.46rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    color: var(--muted);
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .bg-mobile-song-state[data-state='dirty'] {
+    color: var(--orange);
+  }
+
+  .bg-mobile-song-state[data-state='saved'] {
+    color: var(--green);
+  }
+
+  .bg-mobile-modes {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 2px;
+  }
+
+  .bg-mobile-mode {
+    width: 44px;
+    height: 44px;
+    padding: 0 1px;
+    font-family: var(--font-body);
+    font-size: 0.46rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--text);
+    background: #22154a;
+    border: 2px solid #33246a;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .bg-mobile-mode[aria-pressed='true'] {
+    color: var(--ink);
+    background: var(--accent-soft);
+    border-color: var(--ink);
+  }
+
+  .bg-mobile-select {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    padding: 0 1px;
+    font-family: var(--font-body);
+    font-size: 0.6rem;
+    font-weight: 800;
+    color: var(--text);
+    background: #23164a;
+    border: 2px solid #33246a;
+    border-radius: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .bg-mobile-melody {
+    width: 72px;
+  }
+
+  .bg-mobile-transport {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 2px;
+  }
+
+  .bg-mobile-action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    font-family: var(--font-body);
+    font-size: 0.4rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--text);
+    background: #23164a;
+    border: 2px solid #33246a;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .bg-mobile-action span:first-child {
+    font-size: 0.62rem;
+    line-height: 1;
+  }
+
+  .bg-mobile-action[aria-pressed='true'] {
+    color: var(--ink);
+    background: var(--accent-soft);
+    border-color: var(--ink);
+  }
+
+  .bg-mobile-action:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .bg-mobile-toast:not(:empty) {
+    display: block;
+    position: fixed;
+    z-index: 25;
+    left: 50%;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    width: max-content;
+    max-width: calc(100% - 16px);
+    padding: 7px 10px;
+    font-size: 0.62rem;
+    font-weight: 700;
+    color: var(--accent-soft);
+    background: #21144a;
+    border: 3px solid var(--ink);
+    box-shadow: 4px 4px 0 var(--ink);
+    transform: translateX(-50%);
+  }
+
+  /* A restored draft becomes a dialog over the editor instead of pushing it down. */
+  .bg-draft:not([hidden]) {
+    position: fixed;
+    z-index: 30;
+    top: calc(env(safe-area-inset-top, 0px) + 8px);
+    right: 8px;
+    left: 8px;
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px));
+    margin: 0;
+    padding: 10px;
+    overflow-y: auto;
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+
+  .bg-dial-row,
+  .bg-composer,
+  .bg-order,
+  .bg-library,
+  .bg-help {
+    display: none;
+  }
+
+  .bg-studio[data-mobile-view='beat'] .bg-composer,
+  .bg-studio[data-mobile-view='piano'] .bg-composer {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    overflow: hidden;
+  }
+
+  /* Beat: six sturdy rows fill the screen, with a small live readout above. */
+  .bg-studio[data-mobile-view='beat'] .bg-parts-head,
+  .bg-studio[data-mobile-view='beat'] .bg-hint,
+  .bg-studio[data-mobile-view='beat'] .bg-melody,
+  .bg-studio[data-mobile-view='beat'] .bg-clear-row,
+  .bg-studio[data-mobile-view='beat'] .bg-swipe-hint {
+    display: none;
+  }
+
+  .bg-studio[data-mobile-view='beat'] .bg-grid-frame {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  .bg-studio[data-mobile-view='beat'] .bg-grid-frame::after {
+    display: none;
+  }
+
+  .bg-mobile-pager {
+    display: flex;
+    flex: 0 0 44px;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    height: 44px;
+    padding: 0 4px;
+    background: #170d33;
+    box-shadow: inset 0 -2px 0 var(--ink);
+  }
+
+  .bg-mobile-page-button {
+    display: inline-flex;
+    flex: 0 0 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    font-family: var(--font-body);
+    font-size: 0.44rem;
+    font-weight: 800;
+    color: var(--text);
+    background: #23164a;
+    border: 2px solid #33246a;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .bg-mobile-page-button > span[aria-hidden='true'] {
+    font-size: 0.9rem;
+    line-height: 1;
+    color: var(--accent-soft);
+  }
+
+  .bg-mobile-page-button:not(:disabled):active {
+    background: #3a2173;
+  }
+
+  .bg-mobile-page-button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .bg-mobile-page-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-family: var(--font-body);
+    font-size: 0.54rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    line-height: 1.2;
+    color: var(--accent-soft);
+    text-align: center;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .bg-studio[data-mobile-view='beat'] .bg-grid-scroll {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: stretch;
+    min-height: 0;
+    padding: 0 0 12px;
+    overflow: hidden;
+    overscroll-behavior: none;
+    scrollbar-width: none;
+  }
+
+  .bg-studio[data-mobile-view='beat'] .bg-grid-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .bg-studio[data-mobile-view='beat'] .bg-grid {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    gap: 0;
+    justify-content: flex-start;
+  }
+
+  .bg-studio[data-mobile-view='beat'] .bg-grid-head {
+    flex: 0 0 14px;
+    gap: 0 1px;
+  }
+
+  .bg-studio[data-mobile-view='beat'] .bg-track {
+    flex: 1 1 0;
+    min-height: 44px;
+    gap: 0 1px;
+  }
+
+  .bg-studio[data-mobile-view='beat'] .bg-track-label {
+    grid-template-columns: minmax(0, 1fr) 36px;
+    min-height: 44px;
+    padding: 0 0.2rem;
+    border-left-width: 4px;
+  }
+
+  .bg-studio[data-mobile-view='beat'] .bg-track-name {
+    font-size: 0.5rem;
+    line-height: 1.3;
+  }
+
+  .bg-studio[data-mobile-view='beat'] .bg-note-open,
+  .bg-studio[data-mobile-view='beat'] .bg-track-note {
+    display: none;
+  }
+
+  .bg-studio[data-mobile-view='beat'] .bg-mute {
+    width: 36px;
+    height: 36px;
+  }
+
+  .bg-studio[data-mobile-view='beat'][data-step-page-size='4'] .bg-grid-head,
+  .bg-studio[data-mobile-view='beat'][data-step-page-size='4'] .bg-track {
+    grid-template-columns: 104px repeat(4, minmax(44px, 1fr));
+  }
+
+  .bg-studio[data-mobile-view='beat'][data-step-page-size='8'] .bg-grid-head,
+  .bg-studio[data-mobile-view='beat'][data-step-page-size='8'] .bg-track {
+    grid-template-columns: 104px repeat(8, minmax(44px, 1fr));
+  }
+
+  /* Piano: all seven notes, no page scroll. Taller phones stretch the rows. */
+  .bg-studio[data-mobile-view='piano'] .bg-parts-head,
+  .bg-studio[data-mobile-view='piano'] .bg-hint,
+  .bg-studio[data-mobile-view='piano'] .bg-grid-frame,
+  .bg-studio[data-mobile-view='piano'] .bg-clear-row {
+    display: none;
+  }
+
+  .bg-studio[data-mobile-view='piano'] .bg-melody {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    overflow: hidden;
+  }
+
+  .bg-studio[data-mobile-view='piano'] .bg-melody-head {
+    display: none;
+  }
+
+  .bg-studio[data-mobile-view='piano'] .bg-melody-meta {
+    display: none;
+  }
+
+  .bg-studio[data-mobile-view='piano'] .bg-melody-scroll {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: stretch;
+    min-height: 0;
+    padding: 0 0 12px;
+    overflow: hidden;
+    overscroll-behavior: none;
+    scrollbar-width: none;
+  }
+
+  .bg-studio[data-mobile-view='piano'] .bg-melody-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .bg-studio[data-mobile-view='piano'] .bg-melody-grid {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    gap: 0;
+    justify-content: flex-start;
+  }
+
+  .bg-studio[data-mobile-view='piano'] .bg-melody-columns {
+    flex: 0 0 14px;
+    gap: 0 1px;
+  }
+
+  .bg-studio[data-mobile-view='piano'] .bg-melody-row {
+    flex: 1 1 0;
+    min-height: 36px;
+    gap: 0 1px;
+  }
+
+  .bg-studio[data-mobile-view='piano'][data-step-page-size='4'] .bg-melody-columns,
+  .bg-studio[data-mobile-view='piano'][data-step-page-size='4'] .bg-melody-row {
+    grid-template-columns: 56px repeat(4, minmax(44px, 1fr));
+  }
+
+  .bg-studio[data-mobile-view='piano'][data-step-page-size='8'] .bg-melody-columns,
+  .bg-studio[data-mobile-view='piano'][data-step-page-size='8'] .bg-melody-row {
+    grid-template-columns: 56px repeat(8, minmax(44px, 1fr));
+  }
+
+  .bg-studio[data-mobile-view='piano'] .bg-melody-corner {
+    min-height: 14px;
+  }
+
+  .bg-studio[data-mobile-view='piano'] .bg-melody-key {
+    min-height: 36px;
+    padding: 0 0.15rem;
+  }
+
+  .bg-studio[data-mobile-view='piano'] .bg-melody-cell {
+    min-height: 36px;
+  }
+
+  /* Songs: New song, arrangement and the saved list share the fixed screen. */
+  .bg-studio[data-mobile-view='songs'] .bg-mobile-songs-tools {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 4px;
+    padding: 2px 4px;
+  }
+
+  .bg-studio[data-mobile-view='songs'] .bg-mobile-songs-tools .bg-btn {
+    flex: 1 1 auto;
+  }
+
+  .bg-studio[data-mobile-view='songs'] .bg-order {
+    display: block;
+    flex: 0 1 auto;
+    max-height: 45%;
+    margin: 0;
+    padding: 6px;
+    overflow-y: auto;
+    border-top: 0;
+    border-right: 0;
+    border-left: 0;
+    scrollbar-width: none;
+  }
+
+  .bg-studio[data-mobile-view='songs'] .bg-order::-webkit-scrollbar,
+  .bg-studio[data-mobile-view='songs'] .bg-library::-webkit-scrollbar,
+  .bg-studio[data-mobile-view='songs'] .bg-song-list::-webkit-scrollbar,
+  .bg-studio[data-mobile-view='setup'] .bg-help::-webkit-scrollbar {
+    display: none;
+  }
+
+  .bg-studio[data-mobile-view='songs'] .bg-library {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+    padding: 6px;
+    overflow: hidden;
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    scrollbar-width: none;
+  }
+
+  .bg-studio[data-mobile-view='songs'] .bg-library-head {
+    display: flex;
+    flex: 0 0 44px;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 4px;
+    min-height: 44px;
+    margin-bottom: 2px;
+  }
+
+  .bg-studio[data-mobile-view='songs'] .bg-library-head h2 {
+    flex: 0 0 auto;
+  }
+
+  .bg-studio[data-mobile-view='songs'] .bg-library-head #library-count {
+    display: none;
+  }
+
+  .bg-studio[data-mobile-view='songs'] .bg-library-note {
+    display: none;
+  }
+
+  .bg-studio[data-mobile-view='songs'] .bg-mobile-library-pager {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .bg-studio[data-mobile-view='songs'] .bg-mobile-library-pager .bg-mobile-page-label {
+    font-size: 0.5rem;
+  }
+
+  .bg-studio[data-mobile-view='songs'] .bg-song-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 0.2rem;
+    overflow: hidden;
+    grid-template-columns: 1fr;
+    scrollbar-width: none;
+  }
+
+  .bg-studio[data-mobile-view='songs'] .bg-song {
+    min-height: 40px;
+  }
+
+  .bg-studio[data-mobile-view='songs'] .bg-song-load {
+    padding: 0.25rem 0.5rem;
+  }
+
+  .bg-studio[data-mobile-view='songs'] .bg-song-name {
+    font-size: 0.54rem;
+    line-height: 1.4;
+  }
+
+  .bg-studio[data-mobile-view='songs'] .bg-song-meta {
+    font-size: 0.56rem;
+    line-height: 1.2;
+  }
+
+  .bg-studio[data-mobile-view='songs'] .bg-song-delete {
+    min-height: 40px;
+  }
+
+  /* Setup: key, scale, tempo and help without leaving the screen. */
+  .bg-studio[data-mobile-view='setup'] .bg-dial-row {
+    display: grid;
+    flex: 0 0 auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 4px 6px;
+    margin: 0;
+    padding: 6px;
+    border-top: 0;
+    border-right: 0;
+    border-left: 0;
+  }
+
+  .bg-studio[data-mobile-view='setup'] .bg-mobile-setup-tools {
+    display: flex;
+    flex: 0 0 auto;
+    padding: 0 6px 4px;
+  }
+
+  .bg-studio[data-mobile-view='setup'] .bg-mobile-setup-tools .bg-btn {
+    flex: 1 1 auto;
+  }
+
+  .bg-studio[data-mobile-view='setup'] {
+    padding-bottom: 2px;
+  }
+
+  .bg-studio[data-mobile-view='setup'] .bg-dial input[type='range'] {
+    height: 44px;
+  }
+
+  .bg-studio[data-mobile-view='setup'] .bg-help {
+    display: none;
+  }
+
+  .bg-studio[data-mobile-view='setup'] .bg-mobile-setup-help {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 0;
+    margin: 0;
+    padding: 5px 8px;
+    overflow: hidden;
+    background: #120a24;
+    border-top: 2px dashed var(--border);
+  }
+
+  .bg-mobile-setup-help p {
+    margin: 0;
+    font-size: 0.6rem;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  .bg-mobile-setup-help strong {
+    color: var(--accent-soft);
+  }
+}
+
+/* The shortest landscape screens keep the songs list compact. */
+@media (max-height: 540px) and (max-width: 960px) and (orientation: landscape) {
+  .bg-mobile-setup-help p {
+    font-size: 0.5rem;
+    line-height: 1.2;
+  }
+
+  /* Six rows plus a 12px bottom margin: 40px minimum keeps every pad tappable. */
+  .bg-studio[data-mobile-view='beat'] .bg-track,
+  .bg-studio[data-mobile-view='beat'] .bg-track-label {
+    min-height: 40px;
+  }
+}
