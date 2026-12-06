@@ -540,6 +540,19 @@ test('the melody piano offers three octaves of the scale', () => {
   assert.equal(stepNote(song, 'A', 'keys', 0) <= scaleDegreeCount('pentatonic') - 1, true);
 });
 
+test('note names on a pad keep their octave apart', () => {
+  // The step pads print these names, so three octaves of the key note have to
+  // read differently instead of all showing "C".
+  assert.deepEqual(
+    [0, 5, 10].map((degree) => noteNameFor('keys', degree, 0)),
+    ['C3', 'C4', 'C5']
+  );
+  assert.deepEqual(
+    [0, 7, 14].map((degree) => noteNameFor('bass', degree, 0, 'major')),
+    ['C2', 'C3', 'C4']
+  );
+});
+
 test('each instrument mutes on its own and the mute is saved', () => {
   const song = createSong();
   assert.equal(isTrackMuted(song, 'keys'), false);

@@ -48,6 +48,7 @@ import { readMuted, writeMuted } from '../../utils/audio-prefs.js';
 const WORKING_KEY = 'beatGarden.working.v1';
 const LIBRARY_KEY = 'beatGarden.songs.v1';
 const VOLUME_KEY = 'beatGarden.volume.v1';
+const MELODY_KEY = 'beatGarden.melody.v1';
 const MUTE_KEY = 'beatGardenMuted';
 
 function readText(key) {
@@ -204,6 +205,17 @@ const muteButtons = new Map();
 const pianoCellEls = new Map();
 const MELODY_TRACKS = TRACKS.filter((track) => track.kind === 'melodic');
 let pianoSignature = '';
+
+/*
+ * The piano opens on the instrument the kid used last, so a saved melody is
+ * waiting on its own rows instead of an empty Keys piano.
+ */
+function readMelodyTrack() {
+  const stored = readText(MELODY_KEY);
+  return MELODY_TRACKS.some((track) => track.id === stored) ? stored : 'keys';
+}
+
+state.melodyTrack = readMelodyTrack();
 
 const cellKey = (trackId, step) => `${trackId}:${step}`;
 const pianoKey = (trackId, degree, step) => `${trackId}:${degree}:${step}`;
@@ -456,12 +468,13 @@ function renderGrid() {
 
       if (track.kind === 'melodic') {
         const label = cell.querySelector('.bg-cell-note');
+        // The octave stays on the pad: with three octaves, "C" is not enough.
         const note = noteNameFor(
           track.id,
           stepNote(state.song, state.section, track.id, step),
           state.song.keyIndex,
           state.song.scale
-        ).replace(/-?\d+$/, '');
+        );
         if (label) label.textContent = on ? note : '';
         cell.setAttribute('aria-label', `${track.name}, step ${step + 1}, ${note}`);
       }
@@ -517,6 +530,7 @@ function renderNoteSummary(track) {
 
 function selectMelodyTrack(track, { scroll = false } = {}) {
   state.melodyTrack = track.id;
+  writeText(MELODY_KEY, track.id);
   renderMelody();
   if (scroll) setMobileView('piano');
   setMessage(`Melody piano: ${track.name}. Tap a note row and a step.`);
@@ -545,7 +559,10 @@ function handleStepClick(track, step) {
     );
   }
 
-  if (track.kind === 'melodic') state.melodyTrack = track.id;
+  if (track.kind === 'melodic') {
+    state.melodyTrack = track.id;
+    writeText(MELODY_KEY, track.id);
+  }
   markChanged();
   renderGrid();
   renderMelody();
