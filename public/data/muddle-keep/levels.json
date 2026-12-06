@@ -1,0 +1,71 @@
+{
+  "levels": [
+    {
+      "id": "endless",
+      "name": "Endless Keep",
+      "subtitle": "Survive as many waves as you can.",
+      "briefing": "The knights never stop coming. Dig in, build every room, train your monsters and see how many waves you can survive.",
+      "map": [
+        "##############################",
+        "##############################",
+        "##..........llll...........##",
+        "##..........llll...........##",
+        "##..........................##",
+        "##....####........####......##",
+        "##....####........####......##",
+        "##..........................##",
+        "##........___..............##",
+        "##.....___H___..............##",
+        "##....._______..............##",
+        "##..........................##",
+        "##....g..........g..........##",
+        "##..........................##",
+        "##..........ww..............##",
+        "##..........................##",
+        "##E.....g...........g.......##",
+        "##..........................##",
+        "##############################"
+      ],
+      "startGold": 480,
+      "startMana": 100,
+      "imps": 5,
+      "heartHealth": 900,
+      "startCreatures": [
+        { "type": "grumblet", "count": 2 },
+        { "type": "snootle", "count": 2 },
+        { "type": "spittles", "count": 1 }
+      ],
+      "availableRooms": [
+        "treasury",
+        "lair",
+        "hatchery",
+        "training",
+        "medical",
+        "library",
+        "workshop"
+      ],
+      "availableSpells": ["haste", "heal", "rally"],
+      "availableTraps": ["spike"],
+      "endless": true,
+      "firstWaveAt": 90,
+      "tutorial": [
+        {
+          "when": "start",
+          "text": "Welcome, Keeper! There is no final level — survive as many waves as you can. The first tidy patrol arrives soon. Dig out some floor and start building!"
+        },
+        {
+          "when": "dug",
+          "text": "Nice digging — the floor is yours now. Pick Rooms, choose Treasury, and paint a few tiles so your gold has somewhere to live."
+        },
+        {
+          "when": "room",
+          "text": "Treasury, Lair, Hatchery, Training, Library and Workshop are all available. Build them all and train your creatures — every fifth wave brings Baron Bumblefrost."
+        },
+        {
+          "when": "wave",
+          "text": "Here they come! Each wave is bigger and tougher than the last. The goal is to reach the highest wave you can before the Dungeon Heart falls."
+        }
+      ]
+    }
+  ]
+}

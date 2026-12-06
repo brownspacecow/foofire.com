@@ -55,6 +55,25 @@ main {
   min-height: 100vh;
 }
 
+.skip-link {
+  position: absolute;
+  top: -4rem;
+  left: 0.75rem;
+  z-index: 100;
+  padding: 0.7rem 0.9rem;
+  font-family: var(--font-pixel);
+  font-size: 0.55rem;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--accent-soft);
+  border: 3px solid var(--ink);
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}
+
 h1,
 h2,
 h3,
@@ -193,6 +212,12 @@ h3,
   color: var(--muted);
 }
 
+.page-header .library-count {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--accent-soft);
+}
+
 .game-library,
 .games-preview {
   max-width: 1000px;
@@ -228,6 +253,29 @@ h3,
 /* The dedication card closes out the home page, so the grid before it needs less breathing room. */
 .games-preview .games-grid {
   padding-bottom: 1.5rem;
+}
+
+.games-preview-more {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  padding-bottom: 3.5rem;
+}
+
+.more-link {
+  padding-bottom: 0.3rem;
+  font-family: var(--font-pixel);
+  font-size: clamp(0.52rem, 1.7vw, 0.64rem);
+  line-height: 1.6;
+  color: var(--accent-soft);
+  text-decoration: none;
+  border-bottom: 3px solid var(--accent);
+}
+
+.more-link:hover,
+.more-link:focus-visible {
+  color: #fff;
+  border-bottom-color: var(--accent-soft);
 }
 
 .game-card {
@@ -427,6 +475,43 @@ h3,
 .scoreboard-empty {
   margin: 0;
   color: var(--muted);
+}
+
+.scoreboard-quiet {
+  background: rgba(10, 5, 24, 0.35);
+  border-style: dashed;
+  border-color: var(--border);
+  box-shadow: none;
+}
+
+.scoreboard-quiet h2 {
+  font-size: clamp(0.6rem, 1.8vw, 0.75rem);
+  color: var(--muted);
+}
+
+.score-empty-games {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.score-empty-games a {
+  display: inline-block;
+  padding: 0.45rem 0.6rem;
+  font-size: 0.82rem;
+  color: var(--text);
+  text-decoration: none;
+  background: var(--panel-soft);
+  border: 2px solid var(--ink);
+}
+
+.score-empty-games a:hover,
+.score-empty-games a:focus-visible {
+  color: var(--ink);
+  background: var(--accent-soft);
 }
 
 .score-progress {
@@ -643,17 +728,17 @@ h1 {
   font-size: 1.02rem;
 }
 
-.search-row {
-  margin-top: 1.75rem;
+/* Games page: search + category filter. */
+.filters {
+  margin: 1.5rem 0 0;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  max-width: 640px;
+  gap: 0.9rem;
 }
 
-.search-row input,
-.search-row button {
+.filter-search {
   width: 100%;
+  max-width: 640px;
   padding: 0.9rem 0.95rem;
   font-family: inherit;
   font-size: 1rem;
@@ -664,73 +749,60 @@ h1 {
   box-shadow: 4px 4px 0 var(--ink);
 }
 
-.search-row button {
-  font-family: var(--font-pixel);
-  font-size: 0.7rem;
-  color: var(--ink);
-  background: var(--accent-soft);
-  cursor: pointer;
-  transition: transform 0.1s steps(2), box-shadow 0.1s steps(2);
-}
-
-.search-row button:hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 5px 5px 0 var(--ink);
-}
-
-.search-row button:active {
-  transform: translate(3px, 3px);
-  box-shadow: 1px 1px 0 var(--ink);
-}
-
-.search-row .secondary {
-  color: var(--text);
-  background: var(--panel-soft);
-}
-
-#status {
-  min-height: 1.5rem;
-  margin: 0.85rem 0 0;
+.filter-search::placeholder {
   color: var(--muted);
 }
 
-.results-wrap {
-  max-width: 1000px;
-  margin: 0 auto;
-  padding: 2rem 1rem 3.5rem;
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
 }
 
-.results-wrap h2 {
-  margin-top: 0;
-  font-size: clamp(0.8rem, 2.5vw, 1.05rem);
+.filter-chip {
+  padding: 0.55rem 0.8rem;
+  font-family: var(--font-pixel);
+  font-size: 0.55rem;
   line-height: 1.6;
-  color: var(--accent-soft);
-  text-shadow: 3px 3px 0 var(--ink);
-}
-
-.results-grid {
-  display: grid;
-  gap: 1.35rem;
-}
-
-.show-card {
-  padding: 1.2rem;
-  background: var(--panel);
-  border: 4px solid var(--ink);
+  text-transform: uppercase;
+  color: var(--text);
+  background: var(--panel-soft);
+  border: 3px solid var(--ink);
   border-radius: 0;
-  box-shadow: var(--shadow-hard);
-  transition: transform 0.12s steps(2), box-shadow 0.12s steps(2);
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
 }
 
-.show-card:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 9px 9px 0 var(--ink);
+.filter-chip:hover {
+  color: var(--ink);
+  background: var(--accent-soft);
 }
 
-.badge {
-  display: inline-block;
-  margin-bottom: 0.75rem;
-  padding: 0.35rem 0.6rem;
+.filter-chip.is-active {
+  color: var(--ink);
+  background: var(--accent-soft);
+}
+
+.filter-count {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--accent-soft);
+}
+
+.empty-state {
+  max-width: 62ch;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+  text-align: center;
+  color: var(--muted);
+}
+
+.game-card .game-card-category {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  margin: 0;
+  padding: 0.3rem 0.55rem;
+  font-family: var(--font-pixel);
   font-size: 0.5rem;
   line-height: 1.6;
   letter-spacing: 0.06em;
@@ -738,61 +810,6 @@ h1 {
   color: var(--ink);
   background: var(--accent-soft);
   border: 2px solid var(--ink);
-  border-radius: 0;
-}
-
-.show-card h3 {
-  margin: 0;
-  font-size: clamp(0.75rem, 2.2vw, 0.95rem);
-  line-height: 1.65;
-}
-
-.show-card p {
-  margin: 0.5rem 0;
-  color: var(--muted);
-}
-
-.show-card .distance {
-  color: var(--accent-soft);
-  font-weight: 700;
-}
-
-.card-actions {
-  margin-top: 0.9rem;
-  display: flex;
-  gap: 0.6rem;
-  flex-wrap: wrap;
-}
-
-.card-actions a,
-.card-actions button {
-  padding: 0.55rem 0.8rem;
-  font-family: var(--font-pixel);
-  font-size: 0.55rem;
-  line-height: 1.6;
-  font-weight: 400;
-  text-decoration: none;
-  border: 3px solid var(--ink);
-  border-radius: 0;
-  box-shadow: 3px 3px 0 var(--ink);
-  cursor: pointer;
-  transition: transform 0.1s steps(2), box-shadow 0.1s steps(2);
-}
-
-.card-actions a {
-  color: var(--ink);
-  background: var(--accent-soft);
-}
-
-.card-actions button {
-  color: var(--text);
-  background: var(--panel-soft);
-}
-
-.card-actions a:active,
-.card-actions button:active {
-  transform: translate(3px, 3px);
-  box-shadow: 0 0 0 var(--ink);
 }
 
 footer {
@@ -823,6 +840,84 @@ footer::before {
 
 footer p {
   margin-top: 0;
+}
+
+/* -------------------------------------------------------------------------
+ * Mobile play shell
+ *
+ * Game pages get the whole phone screen: slim chrome, no page scroll, and a
+ * playfield sized by src/utils/mobile-play.js.
+ * ---------------------------------------------------------------------- */
+
+@media (max-width: 760px) {
+  body.mobile-play-fit {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  body.mobile-play .header-inner {
+    padding: 0.42rem 0.75rem;
+    gap: 0.5rem;
+  }
+
+  body.mobile-play .logo {
+    font-size: 0.62rem;
+    text-shadow: 2px 2px 0 var(--ink);
+  }
+
+  body.mobile-play .nav-links {
+    gap: 0.55rem;
+  }
+
+  body.mobile-play .nav-links a {
+    font-size: 0.5rem;
+  }
+
+  body.mobile-play .page-header {
+    padding: 0.4rem 0.75rem 0.1rem;
+  }
+
+  body.mobile-play .page-header h1 {
+    margin: 0;
+    font-size: 0.6rem;
+    line-height: 1.6;
+    text-shadow: 2px 2px 0 var(--ink);
+  }
+
+  /* Keep the game blurb for screen readers without spending screen space. */
+  body.mobile-play .page-header p {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+  }
+
+  body.mobile-play footer,
+  body.mobile-play .game-tip,
+  body.mobile-play .pit-tip,
+  body.mobile-play .claw-tip,
+  body.mobile-play .ee-tip,
+  body.mobile-play .race-footer,
+  body.mobile-play .back-link {
+    display: none;
+  }
+
+  body.mobile-play main {
+    min-height: 0;
+  }
+
+  body.mobile-play-fit .mobile-play-extra {
+    display: none;
+  }
+
+  body.mobile-play #game-container {
+    max-height: none;
+  }
 }
 
 footer a {
@@ -867,26 +962,6 @@ footer a:hover {
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   border: 0;
-}
-
-@media (min-width: 680px) {
-  .search-row {
-    display: grid;
-    grid-template-columns: 1fr auto auto;
-  }
-
-  .search-row input {
-    min-width: 0;
-  }
-
-  .search-row button {
-    width: auto;
-    white-space: nowrap;
-  }
-
-  .results-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 420px) {

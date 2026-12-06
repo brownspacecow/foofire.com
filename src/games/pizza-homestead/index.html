@@ -576,6 +576,8 @@
         }
       }
     </style>
+      <link rel="icon" href="../../../public/favicon.svg" type="image/svg+xml" />
+      <script src="../../utils/mobile-play.js" defer></script>
   </head>
   <body>
     <header class="site-header">
@@ -625,6 +627,15 @@
               <span class="hud-label">Buffet closes in</span>
               <strong id="timer">1:15</strong>
             </div>
+            <button
+              id="pause-button"
+              class="hud-mute foofire-pause-btn"
+              type="button"
+              aria-label="Pause game"
+              aria-pressed="false"
+            >
+              ❚❚
+            </button>
             <button
               id="fullscreen-button"
               class="hud-mute hud-fullscreen"

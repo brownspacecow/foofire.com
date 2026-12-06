@@ -1,0 +1,3701 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Deep Diver Aquarium | Foofire Games</title>
+    <meta
+      name="description"
+      content="Play Deep Diver Aquarium, a dark ocean game. Dive black water for lost treasure, fill murky tanks, show off rare finds in a glass case and keep a small aquarium open at the pier."
+    />
+    <meta property="og:title" content="Deep Diver Aquarium | Foofire Games" />
+    <meta
+      property="og:description"
+      content="Dive black water for sunken treasure and sea friends, then keep the little aquarium on the pier open after dark."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://foofire.com/src/games/deep-diver/index.html" />
+    <meta property="og:site_name" content="Foofire Games" />
+    <meta name="theme-color" content="#120a2a" />
+    <link rel="stylesheet" href="../../../styles.css" />
+    <style>
+      .dd-game {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 0 1rem 3.5rem;
+      }
+
+      .dd-hud {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.7rem 1.2rem;
+        padding: 0.85rem 1rem;
+        background: linear-gradient(180deg, #10254d 0%, #0b1533 100%);
+        border: 4px solid var(--ink);
+        border-bottom: none;
+      }
+
+      .hud-stat {
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+        min-width: 4.2rem;
+      }
+
+      .hud-label {
+        font-family: var(--font-pixel);
+        font-size: 0.42rem;
+        letter-spacing: 0.07em;
+        color: #7fd4ff;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .hud-stat strong {
+        font-family: var(--font-pixel);
+        font-size: 0.68rem;
+        font-weight: 400;
+        line-height: 1.5;
+        color: #fff3cf;
+        overflow-wrap: anywhere;
+      }
+
+      /* The room the gallery holds, right after the crowd: the visitor
+         number alone never said how close the place was to full. */
+      .hud-cap {
+        margin-left: 0.08rem;
+        font-size: 0.5rem;
+        color: #7fd4ff;
+      }
+
+      .hud-stat.is-full #visitor-count,
+      .hud-stat.is-full .hud-cap {
+        color: #ffb648;
+      }
+
+      .dd-message {
+        flex: 1 1 12rem;
+        min-height: 1.6rem;
+        margin: 0;
+        color: var(--text);
+        font-size: 0.9rem;
+        font-weight: 700;
+        line-height: 1.4;
+      }
+
+      .hud-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin-left: auto;
+      }
+
+      .ghost-button,
+      .icon-button,
+      .panel-button {
+        border: 3px solid var(--ink);
+        background: #1b2f5e;
+        color: var(--text);
+        font-family: var(--font-pixel);
+        cursor: pointer;
+        box-shadow: 3px 3px 0 var(--ink);
+      }
+
+      .ghost-button {
+        padding: 0.58rem 0.72rem;
+        font-size: 0.44rem;
+        line-height: 1.6;
+      }
+
+      .ghost-button:hover:not(:disabled) {
+        background: #27458a;
+      }
+
+      .ghost-button:active:not(:disabled) {
+        transform: translate(2px, 2px);
+        box-shadow: 1px 1px 0 var(--ink);
+      }
+
+      .ghost-button:disabled,
+      .ghost-button.is-locked {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .icon-button {
+        width: 2.75rem;
+        height: 2.75rem;
+        padding: 0;
+        font-family: var(--font-body);
+        font-size: 1.05rem;
+        line-height: 1;
+      }
+
+      .icon-button:hover {
+        background: #27458a;
+      }
+
+      .icon-button[aria-pressed="true"] {
+        background: var(--accent-soft);
+        color: var(--ink);
+      }
+
+      #game-container {
+        position: relative;
+        width: 100%;
+        height: clamp(430px, 68vh, 700px);
+        overflow: hidden;
+        background: #062033;
+        border: 4px solid var(--ink);
+        box-shadow: 6px 6px 0 var(--ink);
+        touch-action: none;
+        cursor: crosshair;
+      }
+
+      #game-container:focus-visible {
+        outline: 4px dashed var(--accent-soft);
+        outline-offset: 3px;
+      }
+
+      #ocean {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .dd-air {
+        position: absolute;
+        top: 0.7rem;
+        left: 0.7rem;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.28rem 0.45rem;
+        border: 2px solid var(--ink);
+        background: rgba(6, 20, 40, 0.82);
+        pointer-events: none;
+      }
+
+      .dd-air-label {
+        font-family: var(--font-pixel);
+        font-size: 0.38rem;
+        letter-spacing: 0.1em;
+        color: #7fd4ff;
+      }
+
+      .dd-air-track {
+        width: 7.5rem;
+        height: 0.7rem;
+        border: 2px solid #bfe9ff;
+        background: #0b2b42;
+      }
+
+      #air-fill {
+        display: block;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, #8ee6ff, #2ec4ff);
+        transition: width 0.1s linear;
+      }
+
+      .dd-air.low #air-fill {
+        background: linear-gradient(90deg, #ffd93d, #ff8a00);
+      }
+
+      /* The air left is about the swim home, not the next find. */
+      .dd-air.home #air-fill {
+        background: linear-gradient(90deg, #ffb347, #ff6b35);
+      }
+
+      .dd-air.home .dd-air-label {
+        color: #ffb347;
+      }
+
+      .dd-air.empty #air-fill {
+        background: linear-gradient(90deg, #ff8a8a, #ff2e63);
+      }
+
+      .dd-air.low .dd-air-label {
+        color: #ffd93d;
+      }
+
+      .dd-depth {
+        position: absolute;
+        top: 0.7rem;
+        right: 0.7rem;
+        z-index: 2;
+        margin: 0;
+        padding: 0.32rem 0.5rem;
+        border: 2px solid var(--ink);
+        background: rgba(6, 20, 40, 0.82);
+        color: #bfe9ff;
+        font-family: var(--font-pixel);
+        font-size: 0.4rem;
+        line-height: 1.6;
+        pointer-events: none;
+      }
+
+      .dd-banner {
+        position: absolute;
+        top: 3.1rem;
+        left: 50%;
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.15rem;
+        max-width: min(94%, 24rem);
+        padding: 0.55rem 1rem;
+        border: 3px solid var(--ink);
+        background: linear-gradient(135deg, #8ee6ff, #2ec4ff);
+        color: var(--ink);
+        text-align: center;
+        opacity: 0;
+        transform: translate(-50%, -0.8rem) scale(0.85);
+        transition: opacity 0.2s steps(2), transform 0.25s cubic-bezier(0.2, 1.5, 0.4, 1);
+        pointer-events: none;
+        box-shadow: 4px 4px 0 var(--ink);
+      }
+
+      .dd-banner.show {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+      }
+
+      .dd-banner strong {
+        font-family: var(--font-pixel);
+        font-size: 0.6rem;
+        line-height: 1.7;
+      }
+
+      .dd-banner small {
+        font-size: 0.8rem;
+        font-weight: 800;
+      }
+
+      .dd-banner.rare {
+        background: linear-gradient(135deg, #c084fc, #7c3aed);
+        color: #fff8e7;
+      }
+
+      .dd-banner.legendary {
+        background: linear-gradient(135deg, #ffd93d, #ff8fc7 55%, #2ec4ff);
+        box-shadow: 0 0 0 3px #fff8e7, 4px 4px 0 var(--ink);
+      }
+
+      .dd-banner.friend {
+        background: linear-gradient(135deg, #3ddc84, #8ee6ff);
+      }
+
+      .dd-banner.surface {
+        background: linear-gradient(135deg, #ffd93d, #8ee6ff);
+      }
+
+      .hint-touch {
+        display: none;
+      }
+
+      .dd-hint {
+        position: absolute;
+        left: 0.7rem;
+        bottom: calc(0.7rem + env(safe-area-inset-bottom, 0px));
+        z-index: 2;
+        max-width: 92%;
+        margin: 0;
+        padding: 0.35rem 0.55rem;
+        border: 2px solid var(--ink);
+        background: rgba(6, 20, 40, 0.82);
+        color: var(--text);
+        font-size: 0.68rem;
+        font-weight: 700;
+        line-height: 1.4;
+        pointer-events: none;
+      }
+
+      /* ---------------------------------------------------- the boat ride
+         Surfacing used to cut straight to the shop panel. A short ride home
+         explains the trip instead: the diver climbs aboard, the boat crosses
+         the bay, and the island with the aquarium comes up out of the dark. */
+      .dd-cutscene {
+        position: absolute;
+        inset: 0;
+        z-index: 9;
+        display: block;
+        overflow: hidden;
+        background: #040d14;
+        cursor: default;
+      }
+
+      .dd-cutscene[hidden] {
+        display: none;
+      }
+
+      .dd-cutscene canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .dd-cutscene-caption {
+        position: absolute;
+        left: 50%;
+        /* Sat on the bottom edge first, and on a phone whose play area runs
+           a little past the viewport the last line was cut off. Anchoring it
+           to the frame's own height keeps it in the picture. */
+        top: 78%;
+        width: min(92%, 26rem);
+        margin: 0;
+        padding: 0.45rem 0.7rem;
+        transform: translateX(-50%);
+        border: 2px solid var(--ink);
+        background: rgba(6, 20, 40, 0.86);
+        color: var(--text);
+        font-size: 0.8rem;
+        font-weight: 700;
+        line-height: 1.4;
+        text-align: center;
+        pointer-events: none;
+      }
+
+      .dd-cutscene-skip {
+        position: absolute;
+        top: 0.6rem;
+        right: 0.6rem;
+        z-index: 2;
+        min-height: 44px;
+        padding: 0.5rem 0.6rem;
+        font-size: 0.5rem;
+      }
+
+      /* ------------------------------------------------------- the shop */
+      .dd-shop {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        display: flex;
+        flex-direction: column;
+        /* On a notched phone the shop's own background fills the home
+           indicator strip, and the tabs, list and sell bar stay above it. */
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        background: linear-gradient(180deg, #12244b 0%, #0a1330 100%);
+        cursor: default;
+      }
+
+      .dd-shop[hidden],
+      .dd-overlay[hidden],
+      .shop-pane[hidden],
+      .add-bar[hidden] {
+        display: none;
+      }
+
+      /* Status line docked inside the shop panel, so it never adds page height. */
+      .dd-shop > .dd-message.is-docked {
+        flex: 0 0 auto;
+        order: -1;
+        margin: 0;
+        padding: 0.5rem 0.7rem;
+        border-bottom: 2px solid var(--ink);
+        font-size: 0.78rem;
+      }
+
+      html.dd-shop-open,
+      body.dd-shop-open {
+        overflow: hidden;
+        overscroll-behavior: contain;
+      }
+
+      .shop-topline {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 0.8rem;
+        padding: 0.6rem 0.7rem;
+        background: #0d1c3d;
+        border-bottom: 3px solid var(--ink);
+      }
+
+      .shop-title {
+        margin: 0;
+        color: #8ee6ff;
+        font-family: var(--font-pixel);
+        font-size: 0.62rem;
+        line-height: 1.6;
+      }
+
+      .shop-sub {
+        margin: 0.1rem 0 0;
+        color: var(--muted);
+        font-size: 0.7rem;
+        line-height: 1.35;
+      }
+
+      .shop-money {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.05rem;
+        margin-left: auto;
+      }
+
+      .shop-money strong {
+        color: #fff3cf;
+        font-family: var(--font-pixel);
+        font-size: 0.62rem;
+        font-weight: 400;
+        line-height: 1.5;
+      }
+
+      .shop-money span {
+        color: #7dffb0;
+        font-size: 0.66rem;
+        font-weight: 800;
+        line-height: 1.3;
+      }
+
+      .shop-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        padding: 0.5rem 0.7rem;
+        background: #0a1733;
+        border-bottom: 3px solid var(--ink);
+      }
+
+      .shop-tab {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.3rem;
+        padding: 0.42rem 0.5rem;
+        border: 2px solid var(--ink);
+        background: #16295a;
+        color: var(--text);
+        font-family: var(--font-pixel);
+        font-size: 0.4rem;
+        line-height: 1.6;
+        cursor: pointer;
+        box-shadow: 2px 2px 0 var(--ink);
+      }
+
+      .tab-icon {
+        font-size: 0.95rem;
+        line-height: 1;
+      }
+
+      .shop-tab:hover {
+        background: #21407d;
+      }
+
+      .shop-tab[aria-selected="true"] {
+        background: var(--accent-soft);
+        color: var(--ink);
+      }
+
+      .shop-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 0.8rem;
+        touch-action: pan-y;
+      }
+
+      .shop-pane {
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      .pane-hint {
+        margin: 0 0 0.7rem;
+        color: var(--muted);
+        font-size: 0.84rem;
+        line-height: 1.45;
+      }
+
+      .pane-heading {
+        margin: 0.9rem 0 0.55rem;
+        color: var(--text);
+        font-family: var(--font-pixel);
+        font-size: 0.55rem;
+        line-height: 1.7;
+      }
+
+      .pane-heading::before {
+        content: "★ ";
+        color: var(--accent-soft);
+      }
+
+      .pane-empty {
+        margin: 0.5rem 0;
+        padding: 0.8rem;
+        border: 2px dashed var(--border);
+        color: var(--muted);
+        font-size: 0.84rem;
+        text-align: center;
+      }
+
+      .pane-empty[hidden] {
+        display: none;
+      }
+
+      /* The haul list can be long, so the sell button stays pinned to the
+         bottom of the counter pane instead of scrolling out of reach. It is
+         painted solid: any alpha here let the rows scrolling underneath
+         ghost through the button and the note. */
+      .pane-footer[hidden] {
+        display: none;
+      }
+
+      .pane-footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0.9rem 0 0;
+        position: sticky;
+        bottom: -0.8rem;
+        z-index: 1;
+        padding: 0.6rem 0;
+        background: #080e1e;
+        /* The body's side padding is painted by the shadow instead of
+           negative margins, so the footer looks full-bleed without being
+           wider than the pane. */
+        box-shadow: 0 0 0 0.8rem #080e1e, 0 -10px 16px rgba(0, 0, 0, 0.5);
+      }
+
+      /* Only the long haul list needs a pinned action. In the tanks the
+         footer would sit on top of the add list instead. */
+      .shop-pane[data-pane="tanks"] .pane-footer {
+        position: static;
+        box-shadow: none;
+      }
+
+      .panel-button {
+        padding: 0.55rem 0.7rem;
+        min-height: 46px;
+        font-size: 0.44rem;
+        line-height: 1.6;
+        touch-action: manipulation;
+      }
+
+      .panel-button:hover:not(:disabled) {
+        background: #27458a;
+      }
+
+      .panel-button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .pane-note {
+        margin-left: auto;
+        color: var(--muted);
+        font-size: 0.7rem;
+        line-height: 1.4;
+      }
+
+      /* ------------------------------------------------------ the counter */
+      .haul-list {
+        display: grid;
+        /* A rem floor, not a pixel one: the desk layout raises the root font
+           a lot, and 240px columns squeezed these 23px names into broken
+           syllables ("The atre") with the sell button crowding them out. */
+        grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+        gap: 0.55rem;
+      }
+
+      .haul-row {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0.5rem 0.55rem;
+        background: #16295a;
+        border: 3px solid var(--border);
+      }
+
+      .haul-row.rare {
+        border-color: #c9a0ff;
+      }
+
+      .haul-row.legendary {
+        border-color: var(--accent-soft);
+        background: linear-gradient(180deg, #3a2d6b, #241a4d);
+      }
+
+      .haul-emoji {
+        font-size: 1.55rem;
+        line-height: 1;
+      }
+
+      .haul-info {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .haul-name {
+        margin: 0;
+        color: var(--text);
+        font-size: 0.84rem;
+        font-weight: 800;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+      }
+
+      .haul-meta {
+        margin: 0.06rem 0 0;
+        color: var(--muted);
+        font-size: 0.68rem;
+        line-height: 1.35;
+      }
+
+      .rarity-tag {
+        color: var(--accent-soft);
+        font-family: var(--font-pixel);
+        font-size: 0.34rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .haul-value {
+        color: #7dffb0;
+        font-family: var(--font-pixel);
+        font-size: 0.46rem;
+        line-height: 1.6;
+        white-space: nowrap;
+      }
+
+      .row-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+        flex: 0 0 auto;
+      }
+
+      .row-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0.32rem 0.5rem;
+        border: 2px solid var(--ink);
+        background: var(--accent-soft);
+        color: var(--ink);
+        font-family: var(--font-pixel);
+        font-size: 0.34rem;
+        line-height: 1.5;
+        cursor: pointer;
+      }
+
+      .row-button:hover {
+        filter: brightness(1.1);
+      }
+
+      .row-button.ghost {
+        background: #22385f;
+        color: var(--text);
+      }
+
+      /* -------------------------------------------------------- the tanks */
+      .tanks-canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        border: 3px solid var(--ink);
+        background: #0b1a36;
+        box-shadow: 3px 3px 0 var(--ink);
+      }
+
+      .tank-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 0.6rem;
+        margin-top: 0.8rem;
+      }
+
+      .tank-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+        padding: 0.6rem;
+        background: #12224a;
+        border: 3px solid var(--border);
+      }
+
+      .tank-card.selected {
+        border-color: var(--accent-soft);
+      }
+
+      .tank-head {
+        display: flex;
+        align-items: baseline;
+        gap: 0.5rem;
+      }
+
+      .tank-title {
+        margin: 0;
+        color: var(--text);
+        font-family: var(--font-pixel);
+        font-size: 0.5rem;
+        line-height: 1.6;
+      }
+
+      .tank-count {
+        margin-left: auto;
+        color: #8ee6ff;
+        font-size: 0.7rem;
+        font-weight: 800;
+      }
+
+      .tank-slots {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+        gap: 0.35rem;
+      }
+
+      .tank-slot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.1rem;
+        min-height: 3.6rem;
+        padding: 0.25rem;
+        border: 2px solid #3d6fae;
+        background: radial-gradient(circle at 50% 20%, #1d4f7a, #0b2544);
+        color: var(--text);
+        cursor: pointer;
+      }
+
+      .tank-slot:hover {
+        border-color: var(--accent-soft);
+      }
+
+      .tank-slot.empty {
+        border-style: dashed;
+        border-color: #3d6fae;
+        color: #7fb0d8;
+        font-family: var(--font-pixel);
+        font-size: 0.5rem;
+        line-height: 1.4;
+      }
+
+      .slot-emoji {
+        font-size: 1.35rem;
+        line-height: 1;
+      }
+
+      .slot-name {
+        max-width: 100%;
+        color: #bfe6ff;
+        font-size: 0.52rem;
+        font-weight: 700;
+        line-height: 1.2;
+        text-align: center;
+        overflow-wrap: break-word;
+      }
+
+      .add-bar {
+        margin-top: 0.8rem;
+        padding: 0.6rem;
+        border: 3px solid var(--accent-soft);
+        background: #172c56;
+      }
+
+      .add-head {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 0.45rem;
+      }
+
+      .add-close {
+        margin-left: auto;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0;
+        border: 2px solid var(--ink);
+        background: #22385f;
+        color: var(--text);
+        font-family: var(--font-body);
+        font-size: 1rem;
+        line-height: 1;
+        cursor: pointer;
+      }
+
+      .add-head .add-title {
+        margin: 0;
+      }
+
+      .add-title {
+        margin: 0 0 0.45rem;
+        color: var(--accent-soft);
+        font-family: var(--font-pixel);
+        font-size: 0.44rem;
+        line-height: 1.6;
+      }
+
+      .add-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 0.4rem;
+      }
+
+      .add-chip {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        min-height: 44px;
+        padding: 0.4rem;
+        border: 2px solid var(--border);
+        background: #0f1d3f;
+        color: var(--text);
+        font-size: 0.72rem;
+        font-weight: 700;
+        line-height: 1.3;
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .add-chip:hover {
+        border-color: var(--accent-soft);
+        background: #1a2f60;
+      }
+
+      .add-chip .chip-emoji {
+        font-size: 1.1rem;
+        line-height: 1;
+      }
+
+      .add-chip .chip-appeal {
+        margin-left: auto;
+        color: #7dffb0;
+        font-family: var(--font-pixel);
+        font-size: 0.34rem;
+      }
+
+      .add-empty {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.76rem;
+      }
+
+      /* ------------------------------------------------------ display case */
+      .case-frame {
+        padding: 0.75rem;
+        border: 4px solid var(--accent-soft);
+        background: linear-gradient(180deg, #22366a, #0d1836);
+        box-shadow: inset 0 0 0 3px #0a0518;
+      }
+
+      .case-slots {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+        gap: 0.55rem;
+      }
+
+      .case-slot {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.15rem;
+        min-height: 7.5rem;
+        padding: 0.5rem;
+        border: 3px solid var(--accent-soft);
+        background: radial-gradient(circle at 50% 15%, #33518f, #0c1837);
+        text-align: center;
+      }
+
+      .case-slot.empty {
+        border-style: dashed;
+        border-color: var(--border);
+        color: var(--muted);
+        font-size: 0.78rem;
+      }
+
+      .case-emoji {
+        font-size: 2rem;
+        line-height: 1.1;
+      }
+
+      .case-name {
+        margin: 0;
+        color: var(--text);
+        font-size: 0.8rem;
+        font-weight: 800;
+        line-height: 1.3;
+      }
+
+      .case-rarity {
+        margin: 0;
+        color: var(--accent-soft);
+        font-family: var(--font-pixel);
+        font-size: 0.34rem;
+        line-height: 1.6;
+      }
+
+      .case-remove {
+        margin-top: 0.2rem;
+        min-height: 44px;
+        padding: 0.28rem 0.4rem;
+        border: 2px solid var(--ink);
+        background: #22385f;
+        color: var(--text);
+        font-family: var(--font-pixel);
+        font-size: 0.32rem;
+        line-height: 1.5;
+        cursor: pointer;
+      }
+
+      /* Selling a piece off the shelf is a one-way trip, so it asks first:
+         the case builds the visitor takings, and a mis-tap would empty it. */
+      .case-confirm {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 0.6rem;
+        padding: 0.55rem 0.6rem;
+        background: #241636;
+        border: 3px solid var(--accent-soft);
+      }
+
+      .case-confirm[hidden] {
+        display: none;
+      }
+
+      .case-confirm-text {
+        flex: 1 1 13rem;
+        margin: 0;
+        font-size: 0.72rem;
+        line-height: 1.4;
+      }
+
+      .case-confirm-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.4rem;
+        margin-left: auto;
+      }
+
+      .case-confirm-actions button {
+        min-height: 48px;
+      }
+
+      .case-picker {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 0.45rem;
+      }
+
+      .case-pick {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.45rem;
+        background: #16295a;
+        border: 2px solid var(--border);
+      }
+
+      .case-pick-info {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .case-pick-name {
+        margin: 0;
+        color: var(--text);
+        font-size: 0.8rem;
+        font-weight: 800;
+        line-height: 1.3;
+      }
+
+      .case-pick-meta {
+        margin: 0.05rem 0 0;
+        color: var(--muted);
+        font-size: 0.66rem;
+        line-height: 1.35;
+      }
+
+      .case-toggle {
+        min-height: 44px;
+        min-width: 4.6rem;
+        padding: 0.36rem 0.45rem;
+        border: 2px solid var(--ink);
+        background: var(--accent-soft);
+        color: var(--ink);
+        font-family: var(--font-pixel);
+        font-size: 0.34rem;
+        line-height: 1.5;
+        cursor: pointer;
+      }
+
+      .case-toggle:hover:not(:disabled) {
+        filter: brightness(1.1);
+      }
+
+      .case-toggle:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      /* -------------------------------------------------------- upgrades */
+      .shop-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+        gap: 0.65rem;
+      }
+
+      .upgrade-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        padding: 0.7rem 0.75rem 0.75rem;
+        background: #16295a;
+        border: 3px solid var(--border);
+      }
+
+      .upgrade-card.maxed {
+        border-color: var(--accent-soft);
+        background: linear-gradient(180deg, #2c3f78, #1b2b52);
+      }
+
+      .upgrade-head {
+        display: flex;
+        align-items: baseline;
+        gap: 0.45rem;
+      }
+
+      .upgrade-emoji {
+        font-size: 1.35rem;
+        line-height: 1;
+      }
+
+      .upgrade-name {
+        margin: 0;
+        color: var(--text);
+        font-size: 0.9rem;
+        font-weight: 800;
+        line-height: 1.3;
+      }
+
+      .upgrade-pips {
+        display: flex;
+        gap: 3px;
+        margin-left: auto;
+      }
+
+      .upgrade-pips .pip {
+        width: 8px;
+        height: 8px;
+        border: 1px solid var(--muted);
+        background: transparent;
+        transform: rotate(45deg);
+      }
+
+      .upgrade-pips .pip.on {
+        background: var(--accent-soft);
+        border-color: #fff6d6;
+        box-shadow: 0 0 5px var(--accent-soft);
+      }
+
+      .upgrade-blurb {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.78rem;
+        line-height: 1.45;
+      }
+
+      .upgrade-effect {
+        margin: 0;
+        color: #8ee6ff;
+        font-size: 0.74rem;
+        font-weight: 700;
+        line-height: 1.4;
+      }
+
+      .upgrade-buy {
+        margin-top: auto;
+        min-height: 44px;
+        padding: 0.52rem 0.65rem;
+        border: 3px solid var(--ink);
+        background: var(--accent-soft);
+        color: var(--ink);
+        font-family: var(--font-pixel);
+        font-size: 0.44rem;
+        line-height: 1.6;
+        cursor: pointer;
+        box-shadow: 3px 3px 0 var(--ink);
+      }
+
+      .upgrade-buy:hover:not(:disabled) {
+        filter: brightness(1.1);
+        transform: translate(-1px, -1px);
+      }
+
+      .upgrade-buy:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+        background: #22385f;
+        color: var(--text);
+        box-shadow: none;
+      }
+
+      .upgrade-buy.maxed {
+        background: var(--green);
+        color: var(--ink);
+        opacity: 1;
+      }
+
+      /* ------------------------------------------------------ collection */
+      .dex-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 0.5rem;
+      }
+
+      .dex-heading {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.5rem;
+        margin: 0.55rem 0 0;
+        padding-bottom: 0.2rem;
+        border-bottom: 2px solid var(--border);
+        color: var(--text);
+        font-family: var(--font-pixel);
+        font-size: 0.42rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .dex-heading:first-child {
+        margin-top: 0;
+      }
+
+      .dex-heading-tally {
+        color: var(--accent-soft);
+        letter-spacing: 0;
+      }
+
+      .dex-card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+        padding: 0.5rem;
+        background: #14264e;
+        border: 2px solid var(--border);
+        text-align: center;
+      }
+
+      .dex-card.locked {
+        opacity: 0.62;
+        border-style: dashed;
+      }
+
+      .dex-emoji {
+        font-size: 1.7rem;
+        line-height: 1.1;
+      }
+
+      .dex-name {
+        margin: 0;
+        color: var(--text);
+        font-size: 0.78rem;
+        font-weight: 800;
+        line-height: 1.3;
+      }
+
+      .dex-rarity {
+        margin: 0;
+        color: var(--accent-soft);
+        font-family: var(--font-pixel);
+        font-size: 0.32rem;
+        line-height: 1.6;
+      }
+
+      .dex-blurb {
+        margin: 0.15rem 0 0;
+        color: var(--muted);
+        font-size: 0.66rem;
+        line-height: 1.35;
+      }
+
+      /* -------------------------------------------------------- overlays */
+      .dd-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 7;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+        background: rgba(4, 14, 28, 0.72);
+        cursor: default;
+      }
+
+      .dd-card {
+        width: min(94%, 40rem);
+        max-height: 100%;
+        overflow: auto;
+        padding: 0.95rem 1.15rem 1.05rem;
+        background: linear-gradient(180deg, #f4fbff 0%, #d7ecf9 100%);
+        border: 4px solid var(--ink);
+        box-shadow: 8px 8px 0 var(--ink);
+        color: #15354d;
+        text-align: center;
+      }
+
+      .card-kicker {
+        margin: 0;
+        color: #16688f;
+        font-family: var(--font-pixel);
+        font-size: 0.4rem;
+        line-height: 1.8;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .dd-card h2 {
+        margin: 0.45rem 0 0;
+        color: #0f4c6e;
+        font-family: var(--font-pixel);
+        font-size: clamp(0.85rem, 3.2vw, 1.3rem);
+        font-weight: 400;
+        line-height: 1.6;
+        text-shadow: 2px 2px 0 #bfe6f7;
+      }
+
+      .dd-card p {
+        margin: 0.4rem 0;
+        color: #28546f;
+        font-size: 0.9rem;
+        line-height: 1.55;
+      }
+
+      .rules {
+        display: grid;
+        gap: 0.32rem;
+        margin: 0.6rem 0;
+        padding: 0;
+        font-size: 0.8rem;
+        line-height: 1.45;
+        list-style: none;
+        text-align: left;
+      }
+
+      .rules li {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+      }
+
+      .rules li span:first-child {
+        flex: 0 0 auto;
+      }
+
+      .controls-line {
+        margin: 0.6rem 0 0;
+        font-size: 0.78rem;
+        color: #3c6d88;
+      }
+
+      kbd {
+        display: inline-block;
+        padding: 0.05rem 0.3rem;
+        background: #fbfeff;
+        border: 2px solid #8cc0d8;
+        box-shadow: 0 2px 0 #8cc0d8;
+        color: #16435c;
+        font-family: var(--font-body);
+        font-size: 0.74rem;
+        font-weight: 700;
+      }
+
+      .dd-stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.45rem;
+        margin: 0.8rem 0 0;
+      }
+
+      .stat-cell {
+        padding: 0.4rem 0.45rem;
+        background: #fbfeff;
+        border: 2px solid #a4cfe2;
+        text-align: left;
+      }
+
+      .stat-cell.wide {
+        grid-column: 1 / -1;
+      }
+
+      .stat-cell span {
+        display: block;
+        color: #3f7791;
+        font-family: var(--font-pixel);
+        font-size: 0.36rem;
+        line-height: 1.8;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      .stat-cell strong {
+        display: block;
+        color: #0f4c6e;
+        font-family: var(--font-pixel);
+        font-size: 0.62rem;
+        font-weight: 400;
+        line-height: 1.6;
+      }
+
+      #start-button,
+      #finale-reset {
+        margin-top: 0.65rem;
+        padding: 0.8rem 1.05rem;
+        border: 3px solid var(--ink);
+        background: var(--accent-soft);
+        color: var(--ink);
+        font-family: var(--font-pixel);
+        font-size: 0.56rem;
+        line-height: 1.7;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        cursor: pointer;
+        box-shadow: 4px 4px 0 var(--ink);
+      }
+
+      #start-button:hover,
+      #finale-reset:hover {
+        background: #ffe95c;
+        transform: translate(-1px, -1px);
+        box-shadow: 5px 5px 0 var(--ink);
+      }
+
+      #start-button:active,
+      #finale-reset:active {
+        transform: translate(3px, 3px);
+        box-shadow: 1px 1px 0 var(--ink);
+      }
+
+      /* ------------------------------------------------- the end of the game
+         The Kraken cuts one scene, and then this card offers a fresh tank of
+         water. It is the start card's little brother: the same paper, the same
+         ink, and a brass plate that keeps the count of finished aquariums. */
+      .finale-wins {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+        margin: 0.75rem 0 0 !important;
+        padding: 0.5rem 0.7rem;
+        background: #fbfeff;
+        border: 3px solid #a4cfe2;
+        box-shadow: 3px 3px 0 #a4cfe2;
+      }
+
+      .finale-wins span {
+        color: #3f7791;
+        font-family: var(--font-pixel);
+        font-size: 0.4rem;
+        line-height: 1.8;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      .finale-wins strong {
+        color: #0f4c6e;
+        font-family: var(--font-pixel);
+        font-size: 1.1rem;
+        font-weight: 400;
+        line-height: 1.4;
+      }
+
+      .finale-note {
+        margin: 0.55rem 0 0 !important;
+        color: #4e7d95 !important;
+        font-size: 0.76rem !important;
+      }
+
+      .finale-actions {
+        display: grid;
+        gap: 0.5rem;
+        margin-top: 0.85rem;
+      }
+
+      #finale-keep {
+        min-height: 44px;
+        padding: 0.7rem 0.9rem;
+        border: 3px solid #a4cfe2;
+        background: #e6f4fb;
+        color: #16435c;
+        font-family: var(--font-pixel);
+        font-size: 0.5rem;
+        line-height: 1.7;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+
+      #finale-keep:hover {
+        background: #d3ecf8;
+      }
+
+      .overlay-fine {
+        margin: 0.7rem 0 0 !important;
+        color: #4e7d95 !important;
+        font-size: 0.72rem !important;
+      }
+
+      .game-tip {
+        max-width: 46rem;
+        margin: 0.95rem auto 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+        text-align: center;
+      }
+
+      .back-link {
+        display: block;
+        width: fit-content;
+        margin: 1.4rem auto 0;
+        color: var(--text);
+        font-weight: 600;
+        text-decoration: underline;
+      }
+
+      /* Full screen: HUD, water and shop fill the display. */
+      .dd-game:fullscreen {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        background: #071a2c;
+      }
+
+      .dd-game:fullscreen .dd-hud {
+        border-top: none;
+        border-left: none;
+        border-right: none;
+        box-shadow: none;
+      }
+
+      .dd-game:fullscreen #game-container {
+        flex: 1 1 auto;
+        height: auto;
+        min-height: 0;
+        border: none;
+        box-shadow: none;
+      }
+
+      .dd-game:fullscreen .game-tip,
+      .dd-game:fullscreen .back-link {
+        display: none;
+      }
+
+      @media (max-width: 760px) {
+        /* On a phone the ocean wants the room the marketing copy takes up. */
+        body.mobile-play-fit .page-header {
+          display: none;
+        }
+
+        body.mobile-play-fit .dd-game {
+          margin-top: 0.4rem;
+          /* The phone shell already sizes the playfield to the viewport; the
+             bottom padding just left a dead band under the water. The side
+             gutter shrinks so the water and the shop tabs get the width. */
+          padding: 0 0.5rem;
+        }
+
+        .hint-wide {
+          display: none;
+        }
+
+        .hint-touch {
+          display: inline;
+        }
+      }
+
+      @media (max-width: 700px) {
+        .dd-message {
+          order: 3;
+          flex-basis: 100%;
+        }
+
+        .hud-actions .ghost-button {
+          flex: 1 1 auto;
+        }
+
+        #game-container {
+          height: clamp(400px, 64vh, 580px);
+        }
+      }
+
+      @media (max-width: 440px) {
+        /* The shop's coin block repeats the HUD sitting right above it, and
+           on a portrait phone it takes the row Dive in could share with the
+           title. Dropping it gives the basket a whole line back. */
+        .dd-shop .shop-money {
+          display: none;
+        }
+
+        .dd-hud {
+          padding: 0.7rem 0.7rem;
+        }
+
+        .hud-stat {
+          min-width: 3.6rem;
+        }
+
+        .dd-air-track {
+          width: 5.2rem;
+        }
+
+        .haul-list,
+        .shop-grid,
+        .tank-grid,
+        .shop-body {
+          padding-left: 0.6rem;
+          padding-right: 0.6rem;
+        }
+
+        .haul-list,
+        .shop-grid {
+          grid-template-columns: 1fr;
+        }
+
+        /* The sell button already carries the value, so the coin chip goes
+           and the name and blurb get the width instead. */
+        .haul-value {
+          display: none;
+        }
+
+        /* On a phone the basket comes before the dive log. Opening the
+           counter used to fill the pane with the log, with the haul hidden
+           behind the pinned sell bar. */
+        /* :not([hidden]) matters: when this pane is closed it must still be
+           able to collapse, or it pushes the other tabs off the screen. */
+        .shop-pane[data-pane="counter"]:not([hidden]) {
+          display: flex;
+          flex-direction: column;
+          /* Fill the pane so the sell bar docks at the bottom even when the
+             basket is short; on a tall phone it used to float mid-shop. */
+          min-height: 100%;
+        }
+
+        .shop-pane[data-pane="counter"] .pane-hint {
+          order: 1;
+        }
+
+        .shop-pane[data-pane="counter"] .haul-list {
+          order: 2;
+        }
+
+        .shop-pane[data-pane="counter"] #haul-empty {
+          order: 3;
+        }
+
+        .shop-pane[data-pane="counter"] #goal-list {
+          order: 4;
+          margin-top: 0.9rem;
+        }
+
+        .shop-pane[data-pane="counter"] .pane-footer {
+          order: 5;
+          margin-top: auto;
+        }
+
+        .dex-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        /* An empty shelf does not need a trophy's height; at 360 the case
+           pushed the "show off" buttons below the fold. */
+        .case-frame {
+          padding: 0.45rem;
+        }
+
+        .case-slot.empty {
+          min-height: 3.25rem;
+        }
+
+        .pane-heading {
+          margin: 0.7rem 0 0.45rem;
+        }
+
+        .shop-topline {
+          padding: 0.5rem 0.6rem;
+        }
+
+        .shop-tabs {
+          padding: 0.4rem 0.6rem;
+        }
+
+        .shop-tab {
+          flex: 1 1 auto;
+        }
+
+        .shop-money {
+          margin-left: 0;
+          align-items: flex-start;
+        }
+
+        .pane-note {
+          margin-left: 0;
+        }
+
+        .dd-card {
+          padding: 0.7rem 0.8rem 0.9rem;
+        }
+
+        /* The start card has to show Dive in without scrolling on a phone. */
+        #overlay-text,
+        .card-kicker {
+          display: none;
+        }
+
+        .rules {
+          gap: 0.3rem;
+          margin: 0.55rem 0;
+          font-size: 0.8rem;
+          line-height: 1.35;
+        }
+
+        .dd-stats {
+          margin-top: 0.5rem;
+        }
+
+        /* The ending card on a phone: the prose scrolls inside the card and
+           the two buttons stay pinned whole, because a 320px-tall game box
+           is not tall enough for the long version of the ending. */
+        #finale .dd-card {
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+        }
+
+        #finale .dd-card .card-kicker,
+        #finale .dd-card .finale-note {
+          display: none;
+        }
+
+        #finale .dd-card #finale-text {
+          flex: 1 1 auto;
+          min-height: 0;
+          overflow-y: auto;
+        }
+
+        #finale .dd-card .finale-wins,
+        #finale .dd-card .finale-actions {
+          flex: 0 0 auto;
+        }
+
+        #finale .dd-card .finale-actions {
+          margin-top: 0.55rem;
+        }
+
+        #finale-reset,
+        #finale-keep {
+          width: 100%;
+          margin-top: 0;
+        }
+
+        #start-button {
+          width: 100%;
+          margin-top: 0.4rem;
+        }
+
+        .dd-hud .ghost-button,
+        #dive-button {
+          min-height: 44px;
+        }
+
+        /* Five tabs on one row, icon over label: two rows of tabs used up
+           half of a short phone's shop before the list even started. */
+        .shop-tabs {
+          display: grid;
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          gap: 0.22rem;
+        }
+
+        .shop-tab {
+          flex-direction: column;
+          gap: 0.08rem;
+          min-height: 44px;
+          padding: 0.3rem 0;
+          font-size: 0.35rem;
+          line-height: 1.25;
+          white-space: nowrap;
+        }
+
+        .tab-icon {
+          font-size: 0.9rem;
+        }
+
+        .controls-line,
+        .overlay-fine {
+          display: none;
+        }
+
+        .dd-hint {
+          font-size: 0.58rem;
+        }
+      }
+
+      /* Phone chrome: the site header is part of the game page, so its links
+         get thumb-sized too. The header keeps its 44px height by trading its
+         padding for the taller targets. On a notched phone the strip above
+         the header belongs to the cutout. */
+      @media (max-width: 760px) {
+        body.dd-page.mobile-play .site-header {
+          padding-top: env(safe-area-inset-top, 0px);
+        }
+
+        body.dd-page.mobile-play .header-inner {
+          padding: 0 0.5rem;
+          gap: 0.35rem;
+        }
+
+        body.dd-page.mobile-play .logo {
+          display: inline-flex;
+          align-items: center;
+          min-height: 44px;
+        }
+
+        body.dd-page.mobile-play .nav-links {
+          gap: 0.3rem;
+        }
+
+        body.dd-page.mobile-play .nav-links a {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-width: 44px;
+          min-height: 44px;
+          padding: 0 0.12rem;
+        }
+      }
+
+      /* Short phones: the rules are the lesson, the stat boxes are a treat. */
+      @media (max-width: 440px) and (max-height: 740px) {
+        .dd-stats {
+          display: none;
+        }
+
+        /* A short phone has no room for the ending's prose and the plate
+           together: the title, the count and the two buttons are the part
+           that matters, so the paragraph steps out with the kicker. */
+        #finale .dd-card #finale-text {
+          display: none;
+        }
+
+
+        .rules {
+          gap: 0.26rem;
+          margin: 0.45rem 0;
+          font-size: 0.76rem;
+        }
+
+        /* The shop keeps its tabs but gives the panes more room. */
+        .shop-sub {
+          display: none;
+        }
+
+        .shop-topline {
+          padding: 0.45rem 0.6rem;
+        }
+
+        .shop-tabs {
+          padding: 0.35rem 0.6rem;
+          gap: 0.3rem;
+        }
+
+        .tab-icon {
+          font-size: 0.84rem;
+        }
+      }
+
+      /* Short phones, notched ones especially: the shop's chrome used to eat
+         three quarters of the panel, leaving the basket a sliver. The coin
+         block goes (the HUD above already shows coins and takings), the
+         status line and tabs lose a little padding, and the title/buttons
+         share one row so the list gets the height instead. */
+      @media (max-width: 440px) and (max-height: 730px) {
+        .shop-money {
+          display: none;
+        }
+
+        .shop-topline {
+          gap: 0.3rem 0.5rem;
+          padding: 0.4rem 0.55rem;
+        }
+
+        .shop-title {
+          font-size: 0.56rem;
+          line-height: 1.5;
+        }
+
+        .shop-topline .ghost-button {
+          padding: 0.55rem 0.55rem;
+        }
+
+        .dd-shop > .dd-message.is-docked {
+          padding: 0.3rem 0.6rem;
+          font-size: 0.7rem;
+          line-height: 1.3;
+        }
+
+        .shop-tabs {
+          padding: 0.2rem 0.5rem;
+        }
+
+        .shop-body {
+          padding: 0.5rem 0.6rem;
+        }
+
+        /* The basket leads on a short phone: the hint (which the player
+           reads once) sits under it instead of pushing it down. */
+        .shop-pane[data-pane="counter"] .pane-hint {
+          order: 3;
+          margin: 0.5rem 0 0;
+          font-size: 0.78rem;
+          line-height: 1.35;
+        }
+
+        .shop-pane[data-pane="counter"] #haul-empty {
+          order: 2;
+        }
+
+        .shop-pane[data-pane="counter"] .pane-footer {
+          margin-top: 0.6rem;
+          padding: 0.35rem 0;
+        }
+      }
+
+      /* Landscape phones: the page becomes the game. The site chrome and the
+         marketing copy step aside, the HUD folds into one row, and the shop
+         takes the whole screen and scrolls inside itself, so nothing the loop
+         needs sits below the fold and every control keeps a thumb's height. */
+      @media (orientation: landscape) and (max-height: 500px) {
+        body.dd-page {
+          display: flex;
+          flex-direction: column;
+          height: 100dvh;
+          overflow: hidden;
+        }
+
+        body.dd-page .site-header,
+        body.dd-page .page-header,
+        body.dd-page .game-tip,
+        body.dd-page .back-link,
+        body.dd-page footer {
+          display: none;
+        }
+
+        body.dd-page main {
+          display: flex;
+          flex: 1 1 auto;
+          flex-direction: column;
+          min-height: 0;
+        }
+
+        body.dd-page .dd-game {
+          display: flex;
+          flex: 1 1 auto;
+          flex-direction: column;
+          min-height: 0;
+          max-width: none;
+          margin: 0;
+          padding: 0 max(0.4rem, env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px)
+            max(0.4rem, env(safe-area-inset-left, 0px));
+        }
+
+        /* One HUD row: the stats, the next-goal line and the four actions. */
+        body.dd-page .dd-hud {
+          flex: 0 0 auto;
+          gap: 0.2rem 0.8rem;
+          padding: 0.25rem 0.45rem;
+          border-width: 2px;
+        }
+
+        body.dd-page .dd-hud .hud-stat {
+          min-width: 3.1rem;
+        }
+
+        body.dd-page .dd-hud .hud-label {
+          font-size: 0.38rem;
+        }
+
+        body.dd-page .dd-hud .hud-stat strong {
+          font-size: 0.6rem;
+        }
+
+        body.dd-page .dd-hud .hud-goal {
+          flex: 1 1 7rem;
+          font-size: 0.68rem;
+          line-height: 1.25;
+        }
+
+        body.dd-page .dd-hud .ghost-button,
+        body.dd-page .dd-hud .icon-button {
+          min-height: 44px;
+        }
+
+        body.dd-page #game-container {
+          flex: 1 1 auto;
+          height: auto;
+          min-height: 0;
+          border-width: 2px;
+          box-shadow: none;
+        }
+
+        /* The shop is its own screen: it scrolls inside, never the page. */
+        body.dd-page .dd-shop {
+          position: fixed;
+          inset: 0;
+          padding-right: env(safe-area-inset-right, 0px);
+          padding-left: env(safe-area-inset-left, 0px);
+        }
+
+        body.dd-page .dd-shop > .dd-message.is-docked {
+          padding: 0.3rem 0.7rem;
+          font-size: 0.72rem;
+        }
+
+        body.dd-page .shop-topline {
+          padding: 0.25rem 0.6rem;
+        }
+
+        body.dd-page .shop-topline .ghost-button,
+        body.dd-page .shop-topline .icon-button {
+          min-height: 44px;
+        }
+
+        body.dd-page .shop-tabs {
+          padding: 0.2rem 0.6rem;
+        }
+
+        body.dd-page .shop-tab {
+          min-height: 44px;
+        }
+
+        body.dd-page .shop-body {
+          padding: 0.5rem 0.6rem;
+        }
+
+        /* The basket leads: the log and the hint read once and can sit under
+           it, so the first cards are not pushed under the pinned sell bar. */
+        body.dd-page .shop-pane[data-pane="counter"]:not([hidden]) {
+          display: flex;
+          flex-direction: column;
+          min-height: 100%;
+        }
+
+        body.dd-page .shop-pane[data-pane="counter"] .haul-list {
+          order: 1;
+        }
+
+        body.dd-page .shop-pane[data-pane="counter"] #haul-empty {
+          order: 2;
+        }
+
+        /* The hint leads on a short landscape screen: the sticky sell bar
+           docks to the bottom of the pane, and a hint ordered after the
+           basket could scroll under it mid-list. Above the basket it is
+           always whole, and the basket still scrolls to its sell button. */
+        body.dd-page .shop-pane[data-pane="counter"] .pane-hint {
+          order: 1;
+          margin: 0 0 0.45rem;
+        }
+
+        body.dd-page .shop-pane[data-pane="counter"] #goal-list {
+          order: 4;
+        }
+
+        body.dd-page .shop-pane[data-pane="counter"] .pane-footer {
+          order: 5;
+          margin-top: auto;
+        }
+
+        /* Two cards per row leaves room for a blurb, so rows stay short and
+           several catches stay in view on a 390px-tall screen. */
+        body.dd-page .haul-list {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        body.dd-page .pane-footer {
+          margin-top: 0.6rem;
+          padding: 0.35rem 0;
+        }
+
+        /* The start card has to show Dive in without a scroll: the prose and
+           the fine print step out, and the rules scroll inside the card if a
+           short screen ever needs them to. */
+        body.dd-page .dd-card {
+          display: flex;
+          flex-direction: column;
+          width: min(96%, 44rem);
+          padding: 0.55rem 0.8rem 0.6rem;
+          overflow: hidden;
+        }
+
+        body.dd-page .dd-card .card-kicker,
+        body.dd-page .dd-card #overlay-text,
+        body.dd-page .dd-card .controls-line,
+        body.dd-page .dd-card .dd-stats,
+        body.dd-page .dd-card .overlay-fine {
+          display: none;
+        }
+
+        body.dd-page .dd-card h2 {
+          margin: 0;
+          font-size: 0.95rem;
+          line-height: 1.4;
+        }
+
+        body.dd-page .dd-card .rules {
+          flex: 1 1 auto;
+          min-height: 0;
+          overflow-y: auto;
+          gap: 0.22rem;
+          margin: 0.4rem 0;
+          font-size: 0.76rem;
+          line-height: 1.3;
+        }
+
+        body.dd-page .dd-card #start-button {
+          flex: 0 0 auto;
+          width: 100%;
+          min-height: 46px;
+          margin-top: 0.2rem;
+        }
+
+        /* The ending card has the same fold: the plate and the fine print
+           step in tight, and both buttons sit whole, so a 390px-tall screen
+           never slices the one that keeps the aquarium. */
+        body.dd-page .dd-card .finale-wins {
+          margin-top: 0.35rem;
+          padding: 0.3rem 0.6rem;
+        }
+
+        body.dd-page .dd-card .finale-note {
+          display: none;
+        }
+
+        body.dd-page .dd-card .finale-actions {
+          gap: 0.35rem;
+          margin-top: 0.45rem;
+        }
+
+        body.dd-page .dd-card #finale-reset,
+        body.dd-page .dd-card #finale-keep {
+          width: 100%;
+          min-height: 46px;
+          margin-top: 0;
+        }
+      }
+
+      /* A 320px-tall screen is one upgrades-card row short, so the first
+         Buy button was sliced by the fold. Compact the cards and their
+         blurbs there: the cheapest row lands whole, the rest still scrolls. */
+      @media (orientation: landscape) and (max-height: 360px) {
+        body.dd-page .shop-body {
+          padding: 0.4rem 0.6rem;
+        }
+
+        body.dd-page .shop-body .pane-hint {
+          margin-bottom: 0.35rem;
+          font-size: 0.76rem;
+          line-height: 1.35;
+        }
+
+        body.dd-page .shop-grid {
+          gap: 0.5rem;
+        }
+
+        body.dd-page .upgrade-card {
+          gap: 0.2rem;
+          padding: 0.45rem 0.55rem 0.5rem;
+        }
+
+        body.dd-page .upgrade-blurb {
+          font-size: 0.72rem;
+          line-height: 1.3;
+        }
+
+        body.dd-page .upgrade-effect {
+          font-size: 0.7rem;
+          line-height: 1.3;
+        }
+
+        /* The pinned sell bar normally tucks its padding under the bottom
+           edge. On a 320px screen that put the button itself 1px past the
+           fold at every scroll position, so keep the whole bar inside. */
+        body.dd-page .shop-pane[data-pane="counter"] .pane-footer {
+          bottom: 0;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .dd-banner {
+          transition-duration: 0.01ms;
+        }
+      }
+
+      /* ------------------------------------------------------ the dark */
+      body.dd-page {
+        background: radial-gradient(circle at 50% 0%, #142227 0%, #080d10 42%, #030506 100%) fixed;
+        color: #c9d6d2;
+      }
+
+      body.dd-page .site-header {
+        /* Entering the game scrolls the page intro up under this sticky bar;
+           at 92% its lines ghosted through the logo and nav, so the bar is
+           painted solid. */
+        background: #04070a;
+        border-bottom: 2px solid #14201f;
+      }
+
+      body.dd-page footer {
+        border-top-color: #14201f;
+        color: #7d8f8b;
+      }
+
+      body.dd-page footer a {
+        color: #b9c9c4;
+      }
+
+      .dd-game {
+        --ink: #04070a;
+        --accent-soft: #a8283d;
+        --text: #c9d6d2;
+        --muted: #7d8f8b;
+        --border: #2a3a3a;
+      }
+
+      .dd-hud {
+        background: linear-gradient(180deg, #0b1113 0%, #050809 100%);
+        border-color: #04070a;
+        box-shadow: inset 0 -1px 0 #1d2b2b;
+      }
+
+      .hud-label {
+        color: #6f8f86;
+      }
+
+      .hud-stat strong {
+        color: #dbe7e1;
+        text-shadow: 0 0 8px rgba(120, 220, 200, 0.22);
+      }
+
+      .dd-message {
+        color: #b3c4be;
+        font-style: italic;
+      }
+
+      .ghost-button,
+      .icon-button,
+      .panel-button {
+        background: #10191b;
+        color: #cfe0da;
+        border-color: #04070a;
+        box-shadow: 3px 3px 0 #000;
+      }
+
+      .ghost-button:hover:not(:disabled),
+      .icon-button:hover,
+      .panel-button:hover:not(:disabled) {
+        background: #1c2b2d;
+      }
+
+      .ghost-button:disabled,
+      .ghost-button.is-locked,
+      .panel-button:disabled {
+        opacity: 0.35;
+      }
+
+      #game-container {
+        background: #010204;
+        border-color: #04070a;
+        box-shadow: 0 0 0 2px #16211f, 0 0 34px rgba(120, 20, 40, 0.3), 8px 8px 0 #000;
+      }
+
+      /* Salt, scratches and grain over the water only. */
+      #game-container::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        pointer-events: none;
+        background-image: repeating-linear-gradient(
+          0deg,
+          rgba(0, 0, 0, 0.3) 0 1px,
+          rgba(0, 0, 0, 0) 1px 3px
+        );
+        mix-blend-mode: multiply;
+        opacity: 0.7;
+      }
+
+      .dd-air {
+        background: rgba(2, 6, 8, 0.85);
+        border-color: #0a0f10;
+      }
+
+      .dd-air-track {
+        border-color: #5f7f78;
+        background: #06110f;
+      }
+
+      #air-fill {
+        background: linear-gradient(90deg, #4b8f7c, #7fd6c8);
+      }
+
+      .dd-air.low #air-fill {
+        background: linear-gradient(90deg, #8e1f30, #ff5d4a);
+      }
+
+      .dd-air.empty #air-fill {
+        background: #ff2a3d;
+      }
+
+      .dd-air.low .dd-air-label {
+        color: #ff8a8a;
+      }
+
+      .dd-depth,
+      .dd-hint {
+        background: rgba(2, 6, 8, 0.82);
+        border-color: #0f1a19;
+        color: #93b3aa;
+      }
+
+      .dd-hint {
+        color: #a7b8b2;
+      }
+
+      .dd-banner {
+        background: linear-gradient(135deg, #17282a, #0b1113);
+        color: #e6f0ea;
+        border-color: #04070a;
+        box-shadow: 0 0 18px rgba(160, 30, 50, 0.35), 4px 4px 0 #000;
+      }
+
+      .dd-banner.rare {
+        background: linear-gradient(135deg, #2a1f3a, #120c1c);
+        color: #d9c9ff;
+      }
+
+      .dd-banner.legendary {
+        background: linear-gradient(135deg, #3a1b1b, #180b0b);
+        color: #ffd9dc;
+        box-shadow: 0 0 24px rgba(220, 40, 60, 0.5), 4px 4px 0 #000;
+      }
+
+      .dd-banner.friend {
+        background: linear-gradient(135deg, #12292a, #0a1517);
+      }
+
+      .dd-banner.surface {
+        background: linear-gradient(135deg, #2a2620, #100e0c);
+      }
+
+      .dd-shop {
+        background: linear-gradient(180deg, #0a1012 0%, #030606 100%);
+      }
+
+      .shop-topline {
+        background: #060c0d;
+        border-color: #04070a;
+      }
+
+      .shop-title {
+        color: #cfdcd6;
+        text-shadow: 0 0 10px rgba(150, 30, 45, 0.5);
+      }
+
+      .shop-money strong {
+        color: #e8e2d2;
+      }
+
+      .shop-money span {
+        color: #7fd6c8;
+      }
+
+      .shop-tabs {
+        background: #04090a;
+        border-color: #04070a;
+      }
+
+      .shop-tab {
+        background: #101a1a;
+        color: #b9c9c4;
+        border-color: #04070a;
+      }
+
+      .shop-tab:hover {
+        background: #1a2a28;
+      }
+
+      .shop-tab[aria-selected="true"] {
+        background: #a8283d;
+        color: #f8eeee;
+      }
+
+      .pane-hint {
+        color: #8fa19b;
+      }
+
+      .pane-heading {
+        color: #cfdcd6;
+      }
+
+      .pane-empty {
+        border-color: #253836;
+        color: #7d8f8b;
+      }
+
+      .haul-row {
+        background: #0c1516;
+        border-color: #23322f;
+      }
+
+      .haul-row.rare {
+        border-color: #5b4a7a;
+      }
+
+      .haul-row.legendary {
+        background: linear-gradient(180deg, #23131a, #12080c);
+        border-color: #a8283d;
+      }
+
+      .haul-name,
+      .upgrade-name,
+      .tank-title,
+      .case-name,
+      .case-pick-name,
+      .dex-name,
+      .add-title {
+        color: #d3ded9;
+      }
+
+      .haul-meta,
+      .upgrade-blurb,
+      .case-pick-meta,
+      .dex-blurb,
+      .tank-count {
+        color: #82938d;
+      }
+
+      .haul-value {
+        color: #7fd6c8;
+      }
+
+      .row-button {
+        background: #a8283d;
+        color: #f8eeee;
+      }
+
+      .row-button.ghost {
+        background: #162322;
+        color: #cddbd6;
+      }
+
+      .tank-card {
+        background: #0b1415;
+        border-color: #223230;
+      }
+
+      .tank-slot {
+        background: radial-gradient(circle at 50% 20%, #18302f, #050f10);
+        border-color: #2c4a46;
+      }
+
+      .tank-slot.empty {
+        color: #6f8f86;
+      }
+
+      .slot-name {
+        color: #a9c5bd;
+      }
+
+      .add-bar {
+        background: #0a1718;
+        border-color: #7a2231;
+      }
+
+      .add-chip {
+        background: #0a1415;
+        border-color: #22322f;
+        color: #c9d6d2;
+      }
+
+      .add-chip:hover {
+        background: #132324;
+        border-color: #7a2231;
+      }
+
+      .case-frame {
+        background: linear-gradient(180deg, #141d1f, #070d0e);
+        border-color: #7a2231;
+        box-shadow: inset 0 0 0 3px #04070a;
+      }
+
+      .case-slot {
+        background: radial-gradient(circle at 50% 15%, #22302f, #060c0d);
+        border-color: #6e2b35;
+      }
+
+      .case-toggle {
+        background: #a8283d;
+        color: #f8eeee;
+      }
+
+      .upgrade-card {
+        background: #0b1415;
+        border-color: #223230;
+      }
+
+      .upgrade-card.maxed {
+        background: linear-gradient(180deg, #16262a, #0a1214);
+        border-color: #5f8f84;
+      }
+
+      .upgrade-buy {
+        background: #a8283d;
+        color: #f8eeee;
+        box-shadow: 3px 3px 0 #000;
+      }
+
+      .upgrade-buy:disabled {
+        background: #15201f;
+        color: #6d7f7a;
+      }
+
+      .upgrade-effect {
+        color: #7fd6c8;
+      }
+
+      .dex-card {
+        background: #0b1415;
+        border-color: #22322f;
+      }
+
+      .dd-overlay {
+        background: radial-gradient(circle at 50% 42%, rgba(6, 10, 12, 0.74), rgba(1, 2, 3, 0.95));
+      }
+
+      .dd-card {
+        background: linear-gradient(180deg, #121a1c 0%, #070c0d 100%);
+        border-color: #04070a;
+        box-shadow: 0 0 44px rgba(140, 20, 40, 0.32), 8px 8px 0 #000;
+        color: #c9d6d2;
+      }
+
+      .dd-card h2 {
+        color: #e7e0cf;
+        text-shadow: 2px 2px 0 #2a0b12, 0 0 20px rgba(200, 40, 60, 0.32);
+      }
+
+      .dd-card p {
+        color: #a9bcb6;
+      }
+
+      .card-kicker {
+        color: #a06c72;
+      }
+
+      .rules {
+        color: #b9c9c4;
+      }
+
+      .controls-line {
+        color: #7d8f8b;
+      }
+
+      kbd {
+        background: #0d1415;
+        border-color: #2a3f3b;
+        box-shadow: 0 2px 0 #0a1212;
+        color: #cfe0da;
+      }
+
+      .stat-cell {
+        background: #0a1213;
+        border-color: #22322f;
+      }
+
+      .stat-cell span {
+        color: #6f8f86;
+      }
+
+      .stat-cell strong {
+        color: #dbe7e1;
+      }
+
+      #start-button {
+        background: #a8283d;
+        color: #f8eeee;
+        box-shadow: 4px 4px 0 #000;
+      }
+
+      #start-button:hover {
+        background: #c3354c;
+      }
+
+      .overlay-fine {
+        color: #617573 !important;
+      }
+
+      .game-tip {
+        color: #6e7f7b;
+      }
+
+      .page-header h1 {
+        color: #e6ded0;
+        text-shadow: 0 0 18px rgba(150, 30, 45, 0.5);
+        animation: ddFlicker 9s steps(1, end) infinite;
+      }
+
+      .page-header p {
+        color: #8fa19b;
+      }
+
+      @keyframes ddFlicker {
+        0%, 100% { opacity: 1; }
+        46% { opacity: 1; }
+        47% { opacity: 0.62; }
+        48% { opacity: 1; }
+        73% { opacity: 0.88; }
+        74% { opacity: 1; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .page-header h1 {
+          animation: none;
+        }
+      }
+
+      /* The line the boat keeps: messages float over the water, not above it. */
+      .dd-message {
+        position: absolute;
+        left: 50%;
+        bottom: 3.4rem;
+        z-index: 3;
+        width: max-content;
+        max-width: min(92%, 27rem);
+        margin: 0;
+        padding: 0.38rem 0.6rem;
+        transform: translateX(-50%);
+        border: 2px solid #0f1a19;
+        background: rgba(2, 6, 8, 0.86);
+        color: #b3c4be;
+        font-size: 0.76rem;
+        font-style: italic;
+        line-height: 1.35;
+        text-align: center;
+        pointer-events: none;
+        transition: opacity 0.2s linear;
+      }
+
+      .hud-goal {
+        display: flex;
+        flex: 1 1 100%;
+        align-items: baseline;
+        gap: 0.4rem;
+        margin: 0;
+        color: #7d938c;
+        font-size: 0.7rem;
+        line-height: 1.3;
+      }
+
+      /* While a card or the shop covers the water, the message docks into the HUD. */
+      .dd-message.is-docked {
+        position: static;
+        left: auto;
+        bottom: auto;
+        z-index: auto;
+        width: auto;
+        flex: 1 1 100%;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        transform: none;
+        border: 0;
+        background: none;
+        font-size: 0.78rem;
+        text-align: left;
+      }
+
+      .hud-goal[hidden] {
+        display: none;
+      }
+
+      .hud-goal b {
+        color: #dbe7e1;
+        font-family: var(--font-pixel);
+        font-size: 0.38rem;
+        font-weight: 400;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .hud-goal span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .goal-card {
+        display: grid;
+        gap: 0.4rem;
+        margin: 0 0 0.9rem;
+        padding: 0.55rem 0.65rem;
+        border: 2px solid #22322f;
+        background: #0a1213;
+      }
+
+      .goal-card:empty {
+        display: none;
+      }
+
+      .goal-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #a9bcb6;
+        font-size: 0.78rem;
+        line-height: 1.3;
+      }
+
+      .goal-row.done {
+        color: #7fd6c8;
+      }
+
+      .goal-label {
+        flex: 1 1 auto;
+        min-width: 0;
+      }
+
+      .goal-track {
+        flex: 0 0 5.5rem;
+        height: 7px;
+        border: 1px solid #2a3a36;
+        background: #101a18;
+      }
+
+      .goal-track span {
+        display: block;
+        height: 100%;
+        background: linear-gradient(90deg, #4b8f7c, #7fd6c8);
+      }
+
+      .goal-reward {
+        color: #9ff0e2;
+        font-size: 0.7rem;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      /* Smallest phones: the card has to show its button without scrolling. */
+      @media (max-width: 360px) {
+        .dd-card {
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+          padding: 0.6rem 0.75rem 0.7rem;
+        }
+
+        /* The button stays put; the rules scroll inside the card if they must. */
+        .dd-card .rules {
+          flex: 1 1 auto;
+          min-height: 0;
+          overflow-y: auto;
+          padding-right: 0.2rem;
+        }
+
+        .dd-card .card-kicker,
+        .dd-card .dd-stats,
+        .dd-card .overlay-fine {
+          display: none;
+        }
+
+        .dd-card h2 {
+          margin-top: 0.1rem;
+          font-size: 0.95rem;
+          line-height: 1.5;
+        }
+
+        .dd-card p {
+          margin: 0.3rem 0;
+          font-size: 0.78rem;
+          line-height: 1.4;
+        }
+
+        .dd-card .rules {
+          gap: 0.22rem;
+          margin: 0.4rem 0;
+          font-size: 0.72rem;
+          line-height: 1.35;
+        }
+      }
+
+      /* The narrowest phones: the brand takes a smaller size so the brand and
+         the four 44px nav targets share one row, whole and tappable. */
+      @media (max-width: 340px) {
+        body.dd-page .header-inner {
+          gap: 0.3rem;
+        }
+
+        body.dd-page .logo {
+          font-size: 0.5rem;
+          letter-spacing: 0;
+        }
+
+        body.dd-page .nav-links {
+          gap: 0.25rem;
+        }
+      }
+
+      /* Smallest phones: the four stats keep one row, with smaller labels and
+         values, so no value can spill over its neighbour and the Surface
+         button still fits on the screen. */
+      @media (max-width: 360px) {
+        body.dd-page .dd-hud .hud-stat {
+          flex: 1 1 0;
+          min-width: 0;
+        }
+
+        body.dd-page .dd-hud .hud-label {
+          font-size: 0.36rem;
+          letter-spacing: 0;
+        }
+
+        body.dd-page .dd-hud .hud-stat strong {
+          font-size: 0.56rem;
+        }
+
+        body.dd-page .dd-hud .hud-goal {
+          flex-basis: 100%;
+          font-size: 0.6rem;
+        }
+
+        /* The ending's two buttons sit 2px under the card on the shortest
+           phone; a shorter button keeps both whole inside it. */
+        body.dd-page #finale .finale-actions #finale-reset,
+        body.dd-page #finale .finale-actions #finale-keep {
+          min-height: 48px;
+          padding: 0.5rem 0.8rem;
+        }
+
+        .dd-hud {
+          gap: 0.25rem 0.35rem;
+          padding: 0.4rem 0.5rem;
+        }
+
+        .hud-stat {
+          flex: 1 1 0;
+          min-width: 0;
+        }
+
+        .hud-label {
+          font-size: 0.5rem;
+          letter-spacing: 0.02em;
+        }
+
+        .hud-stat strong {
+          font-size: 0.74rem;
+          white-space: nowrap;
+        }
+
+        .hud-goal {
+          font-size: 0.62rem;
+        }
+
+        .hud-actions {
+          flex-wrap: nowrap;
+          gap: 0.3rem;
+        }
+
+        .hud-actions .ghost-button {
+          flex: 1 1 auto;
+          min-width: 0;
+          padding: 0.45rem 0.3rem;
+          font-size: 0.46rem;
+        }
+
+        .hud-actions .icon-button {
+          flex: 0 0 44px;
+          width: 44px;
+          height: 44px;
+        }
+      }
+
+      @media (max-width: 440px) {
+        /* Clear the control hint underneath: at 2.9rem a two-line message sat
+           inside the hint's box, so any state showing both overprinted. */
+        .dd-message {
+          bottom: 3.4rem;
+          max-width: 94%;
+          font-size: 0.72rem;
+        }
+
+        .goal-track {
+          flex-basis: 3.8rem;
+        }
+
+        .goal-row {
+          font-size: 0.72rem;
+        }
+      }
+
+      /* The HUD, tabs and buttons are pixel-font rem sizes tuned for a phone
+         held close. On a desktop the page reads at arm's length, where the
+         same sizes land around 6-7px, so the root scales them back up. The
+         phone layouts keep the 16px root and are untouched. This sits last
+         so it also wins over the base rules it adjusts. */
+      @media (min-width: 761px) {
+        html {
+          font-size: 20px;
+        }
+
+        /* At this size the card carries more text than the water box it sits
+           in on a laptop, so the intro takes the window like a title screen
+           and the kicker, record line and fine print stand down exactly as
+           they do on a phone: the blurb, the rules and the start button are
+           what a first run needs. The rules scroll only if a very short
+           window cannot hold them, and the button stays put. */
+        body.dd-page .dd-overlay {
+          position: fixed;
+          inset: 0;
+          /* The fixed desk card floats over the page's own title and intro
+             copy. At 26% clear their clipped lines read as broken text
+             around the card, so the desk scrim goes nearly solid. */
+          background: radial-gradient(circle at 50% 42%, rgba(6, 10, 12, 0.97), rgba(1, 2, 3, 1));
+        }
+
+        body.dd-page .dd-card {
+          display: flex;
+          flex-direction: column;
+        }
+
+        body.dd-page .dd-card .card-kicker,
+        body.dd-page .dd-card .dd-stats,
+        body.dd-page .dd-card .overlay-fine {
+          display: none;
+        }
+
+        body.dd-page .dd-card .rules {
+          flex: 1 1 auto;
+          min-height: 0;
+          overflow-y: auto;
+        }
+
+        body.dd-page #start-button {
+          flex: 0 0 auto;
+        }
+      }
+
+      @media (min-width: 1200px) {
+        html {
+          font-size: 23px;
+        }
+      }
+
+      body.dd-page .ghost-button[hidden] {
+        display: none;
+      }
+
+      /* Touch laptops and tablets read the desktop scale but point with a
+         finger, so they keep phone-sized targets instead of the 39–42 px
+         mouse ones the text scale leaves behind. */
+      @media (min-width: 761px) and (pointer: coarse) {
+        body.dd-page .ghost-button,
+        body.dd-page .panel-button,
+        body.dd-page .shop-tab,
+        body.dd-page .add-close {
+          min-height: 48px;
+        }
+
+        body.dd-page .icon-button {
+          min-width: 48px;
+          min-height: 48px;
+        }
+      }
+
+      /* The panes are the shop's navigation, so they run across its top as
+         one bar: five equal stops, a thumb tall, the open pane filled in.
+         This sits after every earlier tab rule, whose padding and wrapping
+         would otherwise break the bar apart. */
+      .shop-tabs,
+      body.dd-page .shop-tabs {
+        /* The docked status line still claims the first row for itself, so
+           the bar takes the row above it. */
+        order: -2;
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        flex-wrap: nowrap;
+        gap: 0;
+        padding: 0;
+      }
+
+      .dd-shop > .dd-message.is-docked,
+      body.dd-page .dd-shop > .dd-message.is-docked {
+        order: -1;
+      }
+
+      .shop-tab,
+      body.dd-page .shop-tab {
+        flex-direction: column;
+        flex-wrap: nowrap;
+        justify-content: center;
+        gap: 0.15rem;
+        min-height: 48px;
+        padding: 0.34rem 0.1rem 0.28rem;
+        border: 0;
+        border-right: 2px solid var(--ink);
+        background: #16295a;
+        box-shadow: none;
+        text-align: center;
+      }
+
+      .shop-tab:last-child {
+        border-right: 0;
+      }
+
+      /* These two outrank the body rule above, which would otherwise paint
+         every stop the same and hide the open pane. */
+      body.dd-page .shop-tab:hover {
+        background: #21407d;
+      }
+
+      body.dd-page .shop-tab[aria-selected='true'] {
+        background: var(--accent-soft);
+        color: var(--ink);
+      }
+
+      .shop-tab .tab-icon,
+      body.dd-page .shop-tab .tab-icon {
+        font-size: 0.92rem;
+        line-height: 1;
+      }
+
+      .shop-tab .tab-label {
+        font-size: 0.38rem;
+        line-height: 1.35;
+      }
+
+      /* On a phone the shop is its own screen: the pane bar sits on the top
+         edge, and the page header and HUD step aside, so the shop never
+         shrinks into a band above an empty stretch of page. */
+      @media (max-width: 760px) {
+        html.dd-shop-open .dd-shop,
+        body.dd-shop-open .dd-shop {
+          position: fixed;
+          inset: 0;
+          z-index: 20;
+          padding-top: env(safe-area-inset-top, 0px);
+        }
+
+        html.dd-shop-open .dd-hud {
+          display: none;
+        }
+
+        /* The covered HUD was the only coin readout on a phone, so the shop
+           carries it: the balance and takings on one line, with the version
+           of the title row that no longer repeats the visitor line. */
+        html.dd-shop-open .dd-shop .shop-money {
+          display: flex;
+          flex-direction: row;
+          align-items: baseline;
+          gap: 0.4rem;
+          margin-left: auto;
+        }
+
+        html.dd-shop-open .dd-shop .shop-money .hud-label {
+          display: none;
+        }
+
+        /* The crowd line is the only place the shop says how full the
+           gallery is, so it keeps a row of its own under the title. The
+           close button rides the top-right corner instead of wrapping onto
+           a row underneath, which pays for the height the line takes. */
+        html.dd-shop-open .dd-shop .shop-topline {
+          position: relative;
+          align-items: flex-start;
+          padding: 0.45rem 3.6rem 0.4rem 0.6rem;
+        }
+
+        /* The title and the coins share the top row and the crowd line
+           takes the row under them, so the balance never strands itself
+           below the line it should sit beside. */
+        html.dd-shop-open .dd-shop .shop-topline > div:first-child {
+          display: contents;
+        }
+
+        html.dd-shop-open .dd-shop .shop-title {
+          order: 0;
+          min-width: 0;
+        }
+
+        html.dd-shop-open .dd-shop .shop-money {
+          order: 1;
+          flex: 0 0 auto;
+        }
+
+        html.dd-shop-open .dd-shop .shop-sub {
+          order: 2;
+          flex: 0 0 100%;
+          margin-top: 0.15rem;
+          font-size: 0.62rem;
+          line-height: 1.35;
+        }
+
+        html.dd-shop-open #shop-close {
+          position: absolute;
+          top: 0.4rem;
+          right: 0.4rem;
+        }
+      }
+      /* The floating close button hangs a few pixels below the shop header at
+         the narrowest widths and printed over the first line of a pane
+         ("...by the d|oor", "Ev|ery visitor"). Reserve that corner so no
+         text starts underneath it, without moving the wider layouts. */
+      @media (max-width: 380px) {
+        html.dd-shop-open .dd-shop .shop-body,
+        body.dd-shop-open .dd-shop .shop-body {
+          padding-top: 1.4rem;
+        }
+      }
+
+      /* Short landscape: the status line and a three-storey coin block were
+         eating two fifths of the screen before the basket even started. */
+      @media (orientation: landscape) and (max-height: 500px) {
+        /* The status line is the only place a sale, a drift-in or the
+           out-of-air return is announced, so landscape keeps it — as a slim
+           strip instead of a second header. */
+        body.dd-page .dd-shop > .dd-message.is-docked {
+          padding: 0.22rem 0.6rem;
+          font-size: 0.68rem;
+          line-height: 1.25;
+        }
+
+        /* One HUD row: the four stats and the four actions. The next-goal
+           nudge also lives in the shop's counter pane, so a short phone spends
+           its height on water instead of a second header row. */
+        body.dd-page .dd-hud {
+          flex-wrap: nowrap;
+          gap: 0.2rem 0.5rem;
+          padding: 0.2rem 0.45rem;
+        }
+
+        body.dd-page .dd-hud .hud-goal {
+          display: none;
+        }
+
+        body.dd-page .dd-hud .hud-stat {
+          min-width: 0;
+        }
+
+        body.dd-page .dd-hud .hud-actions {
+          gap: 0.35rem;
+        }
+
+        /* The caption belongs under the boat, not across its hull. */
+        body.dd-page .dd-cutscene-caption {
+          top: auto;
+          bottom: 0.4rem;
+        }
+
+        body.dd-page .dd-shop .shop-topline {
+          padding: 0.3rem 0.6rem;
+        }
+
+        body.dd-page .dd-shop .shop-money {
+          flex-direction: row;
+          align-items: baseline;
+          gap: 0.45rem;
+        }
+
+        body.dd-page .dd-shop .shop-money .hud-label {
+          display: none;
+        }
+
+        /* The sticky sell bar hangs 0.8rem below the scrollport to cover the
+           body's padding; in landscape that clipped its bottom edge, so it
+           sits on the edge instead (its shadow still fills the gap). */
+        body.dd-page .dd-shop .pane-footer {
+          bottom: 0;
+        }
+      }
+
+      /* The status rail: on phones the message sits under the water, never
+         over it, so a find resting on the sea floor can always be seen and
+         tapped. Short landscape fits one line; portrait gives it two. */
+      @media (orientation: portrait), (orientation: landscape) and (max-height: 500px) {
+        body.dd-page {
+          --dd-rail: 26px;
+        }
+
+        body.dd-page #ocean {
+          height: calc(100% - var(--dd-rail));
+        }
+
+        body.dd-page #game-container::after {
+          bottom: var(--dd-rail);
+        }
+
+        body.dd-page .dd-message:not(.is-docked) {
+          left: 0;
+          right: 0;
+          bottom: 0;
+          width: auto;
+          max-width: none;
+          height: var(--dd-rail);
+          min-height: 0;
+          margin: 0;
+          padding: 0 0.6rem;
+          transform: none;
+          border: 0;
+          border-top: 1px solid #16211f;
+          background: rgba(2, 6, 8, 0.96);
+          font-size: 0.68rem;
+          line-height: 26px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          text-align: center;
+          z-index: 5;
+        }
+
+        body.dd-page .dd-hint {
+          bottom: calc(var(--dd-rail) + 0.45rem);
+        }
+      }
+
+      /* Portrait phones: two lines of message in a taller rail, and the five
+         actions in one row so the HUD never stacks a second row of buttons. */
+      @media (orientation: portrait) {
+        body.dd-page {
+          --dd-rail: 40px;
+        }
+
+        body.dd-page .dd-message:not(.is-docked) {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 0.15rem 0.6rem;
+          line-height: 1.3;
+          white-space: normal;
+        }
+      }
+
+      /* Portrait phones: one row, full width. The emoji is decoration and it
+         is the 13px that pushes "Dive in" onto a second line in a 44px pill,
+         so labels stay whole and unadorned here. */
+      @media (orientation: portrait) and (max-width: 440px) {
+        body.dd-page .dd-hud .hud-actions {
+          flex-wrap: nowrap;
+          gap: 0.3rem;
+          width: 100%;
+        }
+
+        body.dd-page .dd-hud .hud-actions .hud-emoji {
+          display: none;
+        }
+
+        body.dd-page .dd-hud .hud-actions .ghost-button {
+          flex: 1 1 auto;
+          min-width: 0;
+          padding: 0.45rem 0.3rem;
+          font-size: 0.46rem;
+          white-space: nowrap;
+        }
+
+        body.dd-page .dd-hud .hud-actions .icon-button {
+          flex: 0 0 44px;
+          width: 44px;
+          height: 44px;
+        }
+      }
+
+      @media (orientation: portrait) and (max-width: 330px) {
+        body.dd-page .dd-hud .hud-actions {
+          gap: 0.2rem;
+        }
+
+        body.dd-page .dd-hud .hud-actions .ghost-button {
+          padding-left: 0.15rem;
+          padding-right: 0.15rem;
+          font-size: 0.4rem;
+        }
+      }
+
+      /* Under ~310px five controls cannot share a row; the dive button gets
+         its own line so every label still fits whole, and the two menu
+         buttons split the second line evenly. */
+      @media (orientation: portrait) and (max-width: 310px) {
+        body.dd-page .dd-hud .hud-actions {
+          flex-wrap: wrap;
+        }
+
+        body.dd-page .dd-hud .hud-actions #dive-button {
+          flex: 1 1 100%;
+        }
+
+        body.dd-page .dd-hud .hud-actions #shop-button,
+        body.dd-page .dd-hud .hud-actions #surface-button {
+          flex: 1 1 0;
+        }
+      }
+
+      /* Very narrow portrait: the rail keeps the bottom of the screen, so the
+         start card centres in the water above it instead of over the tip.
+         Three rules fit whole beside the button; the glass-case and visitor
+         lines are shop copy, and a rule sliced mid-sentence reads broken. */
+      @media (orientation: portrait) and (max-width: 340px) {
+        body.dd-page .dd-overlay {
+          bottom: var(--dd-rail);
+        }
+
+        body.dd-page .dd-card .rules {
+          flex: 0 0 auto;
+          overflow: visible;
+        }
+
+        body.dd-page .dd-card .rules li:nth-child(n + 4) {
+          display: none;
+        }
+      }
+
+      /* On a short narrow screen the card can hold two rules and the button
+         whole; three would put the button past the card's edge. */
+      @media (orientation: portrait) and (max-width: 340px) and (max-height: 620px) {
+        body.dd-page .dd-card .rules li:nth-child(n + 3) {
+          display: none;
+        }
+      }
+    </style>
+    <link rel="icon" href="../../../public/favicon.svg" type="image/svg+xml" />
+    <script src="../../utils/mobile-play.js" defer></script>
+  </head>
+  <body class="dd-page">
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="../../../index.html" class="logo">Foofire Games</a>
+        <nav class="nav-links">
+          <a href="../../../index.html">Home</a>
+          <a href="../../../games.html">Games</a>
+          <a href="../../../scores.html">Scores</a>
+          <a href="../../../disclaimer.html">Legal</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="page-header">
+        <h1>Deep Diver Aquarium</h1>
+        <p>
+          The pier has been closed since the tide turned, but the little aquarium still opens at
+          dusk. Dive the reef out the back where the light gives up: rings, crowns, one
+          suspiciously dry phone, and an upsetting amount of rubbish someone keeps throwing in.
+          Bring it up if you can. Fill the tanks. Keep the lights on.
+        </p>
+      </section>
+
+      <section class="dd-game" id="dd-game" aria-label="Deep Diver Aquarium">
+        <div class="dd-hud">
+          <div class="hud-stat">
+            <span class="hud-label">Coins</span>
+            <strong id="coin-count">0</strong>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">Visitors</span>
+            <strong
+              ><span id="visitor-count">0</span
+              ><span class="hud-cap" id="visitor-cap">/60</span></strong
+            >
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">Takings</span>
+            <strong id="income-rate">0.0/s</strong>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">Haul</span>
+            <strong id="bag-count">0 / 8</strong>
+          </div>
+          <p class="hud-goal" id="goal-line"></p>
+          <div class="hud-actions">
+            <button class="ghost-button" id="dive-button" type="button"
+              ><span class="hud-emoji" aria-hidden="true">🤿</span> Dive in</button
+            >
+            <button class="ghost-button" id="shop-button" type="button"
+              ><span class="hud-emoji" aria-hidden="true">🐠</span> Aquarium</button
+            >
+            <button class="ghost-button" id="surface-button" type="button" disabled>
+              <span class="hud-emoji" aria-hidden="true">⬆</span> Surface
+            </button>
+            <button
+              class="icon-button"
+              id="fullscreen-button"
+              type="button"
+              aria-label="Play in full screen"
+              aria-pressed="false"
+            >
+              ⛶
+            </button>
+            <button
+              class="icon-button"
+              id="mute-button"
+              type="button"
+              aria-label="Mute sounds"
+              aria-pressed="false"
+            >
+              🔊
+            </button>
+          </div>
+        </div>
+
+        <div
+          id="game-container"
+          tabindex="0"
+          role="application"
+          aria-label="A big reef seen from above. Swim with WASD, the arrow keys, or by dragging on the water, and swim into things to pick them up."
+        >
+          <canvas id="ocean"></canvas>
+
+          <div class="dd-air" id="air-wrap">
+            <span class="dd-air-label">AIR</span>
+            <span class="dd-air-track"><span id="air-fill"></span></span>
+          </div>
+          <p class="dd-depth" id="depth-label">0 m deep</p>
+
+          <p class="dd-message" id="message" role="status" aria-live="polite">
+            The water is waiting. Dive when you are ready.
+          </p>
+
+          <div class="dd-banner" id="banner" aria-hidden="true">
+            <strong id="banner-title">Gold Ring</strong>
+            <small id="banner-meta">worth 63 coins</small>
+          </div>
+
+          <p class="dd-hint" id="hint">
+            <span class="hint-wide">WASD / arrows swim · drag to steer · deeper is darker and rarer</span>
+            <span class="hint-touch">Drag to swim · tap a friend to net it · deeper is darker</span>
+          </p>
+
+          <div class="dd-shop" id="shop-view" hidden>
+            <nav class="shop-tabs" role="tablist" aria-label="Aquarium panels">
+              <button
+                class="shop-tab"
+                id="tab-counter"
+                type="button"
+                role="tab"
+                data-tab="counter"
+                aria-controls="pane-counter"
+                aria-selected="true"
+                tabindex="0"
+              >
+                <span class="tab-icon" aria-hidden="true">🧺</span><span class="tab-label">Counter</span>
+              </button>
+              <button
+                class="shop-tab"
+                id="tab-tanks"
+                type="button"
+                role="tab"
+                data-tab="tanks"
+                aria-controls="pane-tanks"
+                aria-selected="false"
+                tabindex="-1"
+              >
+                <span class="tab-icon" aria-hidden="true">🐠</span><span class="tab-label">Tanks</span>
+              </button>
+              <button
+                class="shop-tab"
+                id="tab-display"
+                type="button"
+                role="tab"
+                data-tab="display"
+                aria-controls="pane-display"
+                aria-selected="false"
+                tabindex="-1"
+              >
+                <span class="tab-icon" aria-hidden="true">🏆</span><span class="tab-label">Display</span>
+              </button>
+              <button
+                class="shop-tab"
+                id="tab-upgrades"
+                type="button"
+                role="tab"
+                data-tab="upgrades"
+                aria-controls="pane-upgrades"
+                aria-selected="false"
+                tabindex="-1"
+              >
+                <span class="tab-icon" aria-hidden="true">🛍️</span><span class="tab-label">Upgrades</span>
+              </button>
+              <button
+                class="shop-tab"
+                id="tab-dex"
+                type="button"
+                role="tab"
+                data-tab="dex"
+                aria-controls="pane-dex"
+                aria-selected="false"
+                tabindex="-1"
+              >
+                <span class="tab-icon" aria-hidden="true">📖</span><span class="tab-label">Collection</span>
+              </button>
+            </nav>
+
+            <header class="shop-topline">
+              <div>
+                <h2 class="shop-title">Reefside Aquarium</h2>
+                <p class="shop-sub" id="shop-sub">2 of 60 visitors a day · 0 appeal</p>
+              </div>
+              <div class="shop-money">
+                <span class="hud-label">Coins</span>
+                <strong id="shop-coins">0</strong>
+                <span id="shop-income">+0.0 a second</span>
+              </div>
+              <button
+                class="icon-button"
+                id="shop-close"
+                type="button"
+                aria-label="Close the aquarium and go back to the water"
+                title="Back to the water"
+              >
+                ✕
+              </button>
+            </header>
+
+            <div class="shop-body">
+              <section
+                class="shop-pane"
+                id="pane-counter"
+                role="tabpanel"
+                aria-labelledby="tab-counter"
+                data-pane="counter"
+              >
+                <p class="pane-hint">
+                  Sell what you dragged up, or move the really good stuff into the display case
+                  by the door.
+                </p>
+                <div class="goal-card" id="goal-list" aria-label="Dive log"></div>
+                <div class="haul-list" id="haul-list" role="list"></div>
+                <p class="pane-empty" id="haul-empty">Nothing in the basket — dive back in.</p>
+                <div class="pane-footer">
+                  <button class="panel-button" id="sell-all-button" type="button">
+                    Sell everything
+                  </button>
+                  <span class="pane-note">Progress saves automatically.</span>
+                </div>
+              </section>
+
+              <section
+                class="shop-pane"
+                id="pane-tanks"
+                role="tabpanel"
+                aria-labelledby="tab-tanks"
+                data-pane="tanks"
+                hidden
+              >
+                <p class="pane-hint">
+                  Every friend and every coral you place makes the aquarium more exciting, and
+                  visitors pay more at the door.
+                </p>
+                <canvas
+                  class="tanks-canvas"
+                  id="tanks-canvas"
+                  width="900"
+                  height="250"
+                  aria-hidden="true"
+                ></canvas>
+                <div class="tank-grid" id="tank-grid"></div>
+                <div class="add-bar" id="add-bar" hidden>
+                  <div class="add-head">
+                    <p class="add-title" id="add-title">Add to Tank 1</p>
+                    <button
+                      class="add-close"
+                      id="add-close"
+                      type="button"
+                      aria-label="Close the add list"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <div class="add-list" id="add-list"></div>
+                </div>
+                <div class="pane-footer">
+                  <button class="panel-button" id="sell-extras-button" type="button">
+                    Sell unplaced finds
+                  </button>
+                  <span class="pane-note"
+                    >Tap a friend in a tank to take them out again.</span
+                  >
+                </div>
+              </section>
+
+              <section
+                class="shop-pane"
+                id="pane-display"
+                role="tabpanel"
+                aria-labelledby="tab-display"
+                data-pane="display"
+                hidden
+              >
+                <p class="pane-hint">
+                  Rare finds go in the glass case by the door. Every visitor stops to look, and
+                  you can always take one out and sell it.
+                </p>
+                <div
+                  class="case-confirm"
+                  id="case-confirm"
+                  role="group"
+                  aria-label="Confirm selling a piece from the display case"
+                  hidden
+                >
+                  <p class="case-confirm-text" id="case-confirm-text"></p>
+                  <div class="case-confirm-actions">
+                    <button
+                      class="ghost-button"
+                      id="case-confirm-keep"
+                      type="button"
+                      aria-describedby="case-confirm-text"
+                    >
+                      Keep it
+                    </button>
+                    <button class="panel-button" id="case-confirm-sell" type="button">
+                      Sell it
+                    </button>
+                  </div>
+                </div>
+                <div class="case-frame">
+                  <div class="case-slots" id="case-slots"></div>
+                </div>
+                <h3 class="pane-heading">Ready to show off</h3>
+                <div class="case-picker" id="case-picker"></div>
+                <p class="pane-empty" id="case-empty" hidden>
+                  Find something rare and it can go in the case.
+                </p>
+              </section>
+
+              <section
+                class="shop-pane"
+                id="pane-upgrades"
+                role="tabpanel"
+                aria-labelledby="tab-upgrades"
+                data-pane="upgrades"
+                hidden
+              >
+                <p class="pane-hint">
+                  Spend your coins on better gear for the water, and on more reasons for
+                  visitors to come inside.
+                </p>
+                <div class="shop-grid" id="upgrade-list"></div>
+              </section>
+
+              <section
+                class="shop-pane"
+                id="pane-dex"
+                role="tabpanel"
+                aria-labelledby="tab-dex"
+                data-pane="dex"
+                hidden
+              >
+                <p class="pane-hint" id="dex-count">0 discoveries</p>
+                <div class="dex-grid" id="dex-grid"></div>
+              </section>
+            </div>
+          </div>
+
+          <div class="dd-cutscene" id="cutscene" hidden aria-hidden="true">
+            <canvas id="cutscene-canvas"></canvas>
+            <p
+              class="dd-cutscene-caption"
+              id="cutscene-caption"
+              role="status"
+              aria-live="polite"
+            ></p>
+            <button class="ghost-button dd-cutscene-skip" id="cutscene-skip" type="button">
+              Skip ride
+            </button>
+          </div>
+
+          <div class="dd-overlay" id="overlay">
+            <div class="dd-card">
+              <p class="card-kicker">The pier is closed. The aquarium is not.</p>
+              <h2 id="overlay-title">Deep Diver Aquarium</h2>
+              <p id="overlay-text">
+                Out the back, the reef drops away into black water. There is treasure down there,
+                and things that would rather you left it. Bring up what you can carry before your
+                air runs out, then keep the little aquarium's lights on.
+              </p>
+              <ul class="rules">
+                <li><span aria-hidden="true">🤿</span><span>Dive down. Your air always runs out.</span></li>
+                <li><span aria-hidden="true">🪙</span><span>Swim into finds to take them. Down deep it is darker, the air goes faster, and the rarest things are down there.</span></li>
+                <li><span aria-hidden="true">🐠</span><span>Sea friends and coral go into the tanks. They do not like being looked at.</span></li>
+                <li><span aria-hidden="true">🏆</span><span>The rare finds go in the glass case by the door.</span></li>
+                <li><span aria-hidden="true">🎟️</span><span>Visitors pay at the door, all day, even while you are under.</span></li>
+                <li><span aria-hidden="true">🦑</span><span>One thing down there is enormous, faster than you, and worth the whole tank.</span></li>
+              </ul>
+              <p class="controls-line">
+                Swim with <kbd>WASD</kbd> / <kbd>arrows</kbd>, or drag on the water.
+                <kbd>Space</kbd> nets a nearby friend. Surface with <kbd>E</kbd>.
+              </p>
+              <button id="start-button" type="button">Dive in</button>
+              <div class="dd-stats" id="overlay-stats"></div>
+              <p class="overlay-fine">No downloads. No accounts. Bring your own luck.</p>
+            </div>
+          </div>
+
+          <div class="dd-overlay dd-finale" id="finale" hidden aria-hidden="true">
+            <div class="dd-card">
+              <p class="card-kicker">The reef, finished</p>
+              <h2 id="finale-title">You brought up the Kraken</h2>
+              <p id="finale-text">
+                Every sea friend in the ocean is in the tanks, and the Kraken is in the glass case by
+                the door. The pier is still closed. The aquarium is not.
+              </p>
+              <p class="finale-wins">
+                <span>Games finished</span>
+                <strong id="finale-wins">1</strong>
+              </p>
+              <p class="finale-note">
+                The brass plate by the door keeps the count, even through a new aquarium.
+              </p>
+              <div class="finale-actions">
+                <button id="finale-reset" type="button">Start a new aquarium</button>
+                <button id="finale-keep" type="button">Keep this one</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p class="game-tip" id="game-tip">
+          The reef gives up trash, treasure, and things that were better left down there. Fill the
+          tanks, light the case, and let the visitors pay for a look.
+        </p>
+
+        <a href="../../../games.html" class="back-link">&larr; Back to games</a>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        Foofire Games is a hobby project built for kids — free to play, with no ads and no
+        accounts.
+      </p>
+      <a href="../../../disclaimer.html">Legal disclaimer</a>
+    </footer>
+
+    <script type="module" src="game.js"></script>
+  </body>
+</html>
