@@ -35,6 +35,7 @@ const audio = createAudio();
 if (readMuted('zombieDeerMuted')) audio.setMuted(true);
 
 const refreshMuteButton = () => {
+  if (!muteButton) return;
   const muted = audio.isMuted();
   muteButton.textContent = muted ? '🔇' : '🔊';
   muteButton.setAttribute('aria-pressed', String(muted));
@@ -90,7 +91,7 @@ if (fullscreenButton) {
   }
 }
 
-muteButton.addEventListener('click', () => {
+muteButton?.addEventListener('click', () => {
   audio.unlock();
   audio.setMuted(!audio.isMuted());
   writeMuted(audio.isMuted());

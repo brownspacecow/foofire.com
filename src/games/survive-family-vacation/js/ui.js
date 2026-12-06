@@ -62,7 +62,6 @@ export class GameUI {
         charName: $('#hud-char-name'),
         investigate: $('#hud-investigate'),
         pause: $('#hud-pause'),
-        mute: $('#hud-mute'),
         fullscreen: $('#hud-fullscreen'),
       },
       mg: $('#sfv-mg'),
@@ -177,7 +176,6 @@ export class GameUI {
     on('#hud-swap', () => this.actions.swap?.());
     on('#hud-investigate', () => this.actions.toggleInvestigate?.());
     on('#hud-pause', () => this.actions.togglePause?.());
-    on('#hud-mute', () => this.actions.toggleMute?.());
     on('#hud-fullscreen', () => this.actions.toggleFullscreen?.());
 
     const settings = this.el.settings;
@@ -281,7 +279,7 @@ export class GameUI {
   }
 
   /* ------------------------------------------------------------------- HUD */
-  updateHud({ level, memories = 0, clues = 0, memoryTotal = 3, clueTotal = 3, luck, character = 'jira', investigating = false, muted = false, fullscreen = false }) {
+  updateHud({ level, memories = 0, clues = 0, memoryTotal = 3, clueTotal = 3, luck, character = 'jira', investigating = false, fullscreen = false }) {
     const hud = this.el.hud;
     if (level) {
       hud.stop.textContent = `Stop ${level.number} of ${this.content.levels.length}`;
@@ -309,9 +307,6 @@ export class GameUI {
     hud.charName.textContent = character === 'jira' ? 'Jira' : 'Joel';
     hud.investigate.setAttribute('aria-pressed', String(investigating));
     hud.investigate.disabled = character !== 'jira';
-    hud.mute.setAttribute('aria-pressed', String(muted));
-    hud.mute.textContent = muted ? '🔇' : '🔊';
-    hud.mute.setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound');
     hud.fullscreen.setAttribute('aria-pressed', String(fullscreen));
   }
 

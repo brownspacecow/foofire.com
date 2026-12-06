@@ -916,7 +916,7 @@ if (town) {
     closeShopRail();
   });
 
-  muteButton.addEventListener('click', () => {
+  muteButton?.addEventListener('click', () => {
     sound.setEnabled(!sound.isEnabled());
     writeMuted(!sound.isEnabled());
     if (sound.isEnabled()) sound.click();
@@ -982,6 +982,7 @@ if (town) {
 }
 
 function updateMuteButton() {
+  if (!muteButton) return;
   const enabled = sound.isEnabled();
   muteButton.textContent = enabled ? '🔊' : '🔇';
   muteButton.setAttribute('aria-pressed', String(!enabled));

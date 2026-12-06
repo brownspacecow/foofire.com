@@ -711,13 +711,14 @@ function bindEvents() {
   });
   els.tagButton.addEventListener('click', interact);
   const refreshMuteButton = () => {
+    if (!els.muteButton) return;
     const muted = audio.isMuted();
     els.muteButton.textContent = muted ? '🔇' : '🔊';
     els.muteButton.setAttribute('aria-pressed', String(muted));
     els.muteButton.setAttribute('aria-label', muted ? 'Unmute sounds' : 'Mute sounds');
   };
 
-  els.muteButton.addEventListener('click', () => {
+  els.muteButton?.addEventListener('click', () => {
     audio.setMuted(!audio.isMuted());
     writeMuted(audio.isMuted());
     refreshMuteButton();

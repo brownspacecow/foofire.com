@@ -1832,6 +1832,7 @@ function renderHud() {
 }
 
 function updateMuteButton() {
+  if (!muteButton) return;
   const muted = sound.isMuted();
   muteButton.textContent = muted ? '🔇' : '🔊';
   muteButton.setAttribute('aria-pressed', String(muted));
@@ -2421,7 +2422,7 @@ pitModal.addEventListener('pointerdown', (event) => {
 sellJunkButton.addEventListener('click', () => sellEverything(true));
 sellAllButton.addEventListener('click', () => sellEverything(false));
 
-muteButton.addEventListener('click', () => {
+muteButton?.addEventListener('click', () => {
   sound.unlock();
   sound.setMuted(!sound.isMuted());
   state.muted = sound.isMuted();

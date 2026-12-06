@@ -1696,11 +1696,12 @@ if (typeof document !== 'undefined') {
   pauseBtn.addEventListener('click', () => setPaused(!state.paused));
   const muteBtn = $('#mute-button');
   function renderMute() {
+    if (!muteBtn) return;
     muteBtn.textContent = muted ? '🔇' : '🔊';
     muteBtn.setAttribute('aria-pressed', String(muted));
     muteBtn.setAttribute('aria-label', muted ? 'Turn sounds on' : 'Mute sounds');
   }
-  muteBtn.addEventListener('click', () => {
+  muteBtn?.addEventListener('click', () => {
     muted = !muted;
     try { localStorage.setItem('foofireMuted.v1', muted ? '1' : '0'); } catch (e) { /* ignore */ }
     sfx.setMuted(muted);

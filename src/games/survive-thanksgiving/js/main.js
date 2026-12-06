@@ -392,13 +392,14 @@ function showTitle() {
 /* ------------------------------------------------------------------ */
 
 function refreshMuteButton() {
+  if (!muteButton) return;
   const muted = isMuted();
   muteButton.textContent = muted ? '🔇' : '🔊';
   muteButton.setAttribute('aria-pressed', String(muted));
   muteButton.setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound');
 }
 
-muteButton.addEventListener('click', () => {
+muteButton?.addEventListener('click', () => {
   initAudio();
   toggleMute();
   refreshMuteButton();

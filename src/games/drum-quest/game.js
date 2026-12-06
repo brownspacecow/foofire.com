@@ -593,11 +593,12 @@ document.addEventListener('keydown', (event) => {
 
 function applyMute(muted) {
   synth.setMuted(muted);
+  if (!els.mute) return;
   els.mute.setAttribute('aria-pressed', String(muted));
   els.mute.setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound');
 }
 
-els.mute.addEventListener('click', () => {
+els.mute?.addEventListener('click', () => {
   const muted = els.mute.getAttribute('aria-pressed') !== 'true';
   writeMuted(muted);
   applyMute(muted);

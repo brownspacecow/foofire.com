@@ -1066,7 +1066,7 @@ function bindEvents() {
     startRace();
   });
 
-  els.muteButton.addEventListener('click', toggleMute);
+  els.muteButton?.addEventListener('click', toggleMute);
   els.fullscreenButton.addEventListener('click', toggleFullscreen);
 
   document.querySelectorAll('[data-control]').forEach((button) => {
@@ -1106,6 +1106,7 @@ function bindEvents() {
 let muted = readMuted();
 
 function refreshMuteButton() {
+  if (!els.muteButton) return;
   els.muteButton.textContent = muted ? '🔇' : '🔊';
   els.muteButton.setAttribute('aria-pressed', String(muted));
   els.muteButton.setAttribute('aria-label', muted ? 'Unmute sounds' : 'Mute sounds');

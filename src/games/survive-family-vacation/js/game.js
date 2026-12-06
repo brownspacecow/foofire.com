@@ -105,7 +105,6 @@ function updateHud() {
     luck: luckOf(state.save),
     character: state.siblings?.active ?? 'jira',
     investigating: state.investigating,
-    muted: state.save.settings.muted,
     fullscreen: Boolean(document.fullscreenElement),
   });
 }

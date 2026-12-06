@@ -115,6 +115,7 @@ const audio = createAudio();
 if (readMuted(MUTE_KEY)) audio.setMuted(true);
 
 const refreshMuteButton = () => {
+  if (!muteButton) return;
   const muted = audio.isMuted();
   muteButton.textContent = muted ? '🔇' : '🔊';
   muteButton.setAttribute('aria-pressed', String(muted));
@@ -125,13 +126,15 @@ const refreshMuteButton = () => {
 };
 refreshMuteButton();
 
-muteButton.addEventListener('click', () => {
+const toggleMute = () => {
   audio.unlock();
   audio.setMuted(!audio.isMuted());
   writeMuted(audio.isMuted());
   refreshMuteButton();
   if (!audio.isMuted()) audio.blip(660);
-});
+};
+
+muteButton?.addEventListener('click', toggleMute);
 
 /* ------------------------------------------------------------------ *
  * Full screen
@@ -252,7 +255,7 @@ const STEER_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '
 
 window.addEventListener('keydown', (event) => {
   if (event.code === 'KeyM') {
-    muteButton.click();
+    toggleMute();
     return;
   }
   if (state === 'playing' && STEER_KEYS.has(event.code)) event.preventDefault();
