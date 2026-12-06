@@ -7,7 +7,7 @@
  * and saved straight to localStorage.
  * ---------------------------------------------------------------------- */
 
-const VERSION = 3;
+const VERSION = 4;
 export const STEPS_PER_PATTERN = 16;
 export const SECTION_IDS = ['A', 'B', 'C', 'D'];
 export const MAX_CHAIN = 16;
@@ -19,13 +19,20 @@ export const MAX_TEMPO = 160;
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
-/** The scales a kid can choose. Degrees always start at the key note. */
+/**
+ * The scales a kid can choose. Degrees always start at the key note, and the
+ * melody piano offers three octaves of them, so degree 5 of the pentatonic
+ * scale is the key note one octave up.
+ */
 export const SCALES = [
   { id: 'pentatonic', name: 'Pentatonic', intervals: [0, 2, 4, 7, 9] },
   { id: 'major', name: 'Major', intervals: [0, 2, 4, 5, 7, 9, 11] },
   { id: 'minor', name: 'Minor', intervals: [0, 2, 3, 5, 7, 8, 10] },
 ];
 export const DEFAULT_SCALE = 'pentatonic';
+
+/** How many octaves of a scale the melody piano and the song model offer. */
+export const MELODY_OCTAVES = 3;
 
 const ROOT_MIDI = 48; // C3. Each instrument shifts this by its octave.
 
@@ -137,8 +144,32 @@ function normalizeScale(value) {
 }
 
 function clampDegree(value, scaleId = DEFAULT_SCALE) {
-  const scale = scaleById(scaleId);
-  return clampInt(value, 0, scale.intervals.length - 1, 0);
+  return clampInt(value, 0, scaleDegreeCount(scaleId) - 1, 0);
+}
+
+/** How many note rows a scale has across the three octaves of the piano. */
+export function scaleDegreeCount(scaleId = DEFAULT_SCALE) {
+  return scaleById(scaleId).intervals.length * MELODY_OCTAVES;
+}
+
+/** Semitones above the key note for one degree, wrapping up into later octaves. */
+function degreePitch(scale, degree) {
+  const length = scale.intervals.length;
+  return Math.floor(degree / length) * 12 + scale.intervals[degree % length];
+}
+
+/** The degree of `scale` closest to a pitch, so a scale change keeps the tune. */
+function degreeForPitch(scale, semitones) {
+  let best = 0;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (let degree = 0; degree < scale.intervals.length * MELODY_OCTAVES; degree += 1) {
+    const distance = Math.abs(degreePitch(scale, degree) - semitones);
+    if (distance < bestDistance) {
+      best = degree;
+      bestDistance = distance;
+    }
+  }
+  return best;
 }
 
 export function makeId() {
@@ -403,11 +434,15 @@ export function stepNote(song, section, trackId, step) {
   return clampDegree(pattern.notes[track.id]?.[position] ?? track.defaultNote, song.scale);
 }
 
-/** Change the scale and fold any now-too-high degrees into its top note. */
+/**
+ * Change the scale and move any note the new scale does not have to its
+ * closest note, so a melody keeps its shape instead of changing octave.
+ */
 export function setSongScale(song, scaleId) {
   const scale = SCALES.find((entry) => entry.id === scaleId);
   if (!song || !scale) return null;
 
+  const previous = scaleById(song.scale);
   song.scale = scale.id;
   let moved = 0;
 
@@ -419,7 +454,8 @@ export function setSongScale(song, scaleId) {
       const degrees = pattern.notes?.[track.id];
       if (!Array.isArray(degrees)) continue;
       for (let index = 0; index < degrees.length; index += 1) {
-        const next = clampDegree(degrees[index], scale.id);
+        const pitch = degreePitch(previous, clampDegree(degrees[index], previous.id));
+        const next = degreeForPitch(scale, pitch);
         if (next !== degrees[index]) {
           degrees[index] = next;
           moved += 1;
@@ -590,7 +626,7 @@ export function noteToMidi(trackId, noteIndex, keyIndex, scaleId = DEFAULT_SCALE
   const octave = track ? track.octave || 0 : 0;
   const scale = scaleById(scaleId);
   const degree = clampDegree(noteIndex, scale.id);
-  return ROOT_MIDI + clampKey(keyIndex) + octave * 12 + scale.intervals[degree];
+  return ROOT_MIDI + clampKey(keyIndex) + octave * 12 + degreePitch(scale, degree);
 }
 
 export function midiName(midi) {

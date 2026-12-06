@@ -30,6 +30,7 @@ import {
   placeChord,
   removeChainSection,
   rootName,
+  scaleDegreeCount,
   scaleName,
   setSongScale,
   setStepNote,
@@ -113,8 +114,10 @@ test('step edits clamp into range and notes start from the track default', () =>
   assert.equal(stepNote(song, 'C', 'keys', 0), 2);
   assert.equal(stepNote(song, 'C', 'keys', 9), 2);
   assert.equal(stepNote(song, 'C', 'kick', 0), 0);
-  assert.equal(setStepNote(song, 'C', 'keys', 3, 5), 4);
-  assert.equal(stepNote(song, 'C', 'keys', 3), 4);
+  assert.equal(setStepNote(song, 'C', 'keys', 3, 5), 5);
+  assert.equal(stepNote(song, 'C', 'keys', 3), 5);
+  assert.equal(setStepNote(song, 'C', 'keys', 3, 99), 14);
+  assert.equal(stepNote(song, 'C', 'keys', 3), 14);
   assert.equal(setStepNote(song, 'C', 'keys', 99, 2), 2);
   assert.equal(stepNote(song, 'C', 'keys', STEPS_PER_PATTERN - 1), 2);
   assert.equal(setStepNote(song, 'C', 'kick', 0, 2), null);
@@ -253,7 +256,7 @@ test('normalizeSong turns junk into a playable song', () => {
   assert.equal(song.patterns.A.steps.kick[1], false);
   assert.equal(song.patterns.A.steps.kick[4], true);
   assert.equal(song.patterns.A.steps.kick[5], false);
-  assert.deepEqual(song.patterns.A.notes.bass, Array(STEPS_PER_PATTERN).fill(4));
+  assert.deepEqual(song.patterns.A.notes.bass, Array(STEPS_PER_PATTERN).fill(14));
   assert.deepEqual(song.patterns.A.notes.keys, Array(STEPS_PER_PATTERN).fill(0));
   assert.deepEqual(song.patterns.A.notes.bells, Array(STEPS_PER_PATTERN).fill(2));
   assert.deepEqual(Object.keys(song.patterns), SECTION_IDS);
@@ -486,11 +489,55 @@ test('each step can carry a different scale note', () => {
   assert.equal(restored.scale, 'major');
   assert.deepEqual(restored.patterns.A.notes.keys, song.patterns.A.notes.keys);
 
+  // Pentatonic has no F or B, so those notes move to the closest ones it does
+  // have. The notes that are in both scales keep their exact pitch.
   const result = setSongScale(song, 'pentatonic');
   assert.equal(result.scale, 'pentatonic');
-  assert.equal(result.moved, 1);
-  assert.equal(stepNote(song, 'A', 'keys', 12), 4);
+  assert.equal(result.moved > 0, true);
+  assert.equal(stepNote(song, 'A', 'keys', 8), 3);
+  assert.equal(stepNote(song, 'A', 'keys', 12), 5);
+  assert.equal(
+    noteToMidi('keys', 3, 0, 'pentatonic'),
+    noteToMidi('keys', 4, 0, 'major')
+  );
   assert.equal(setSongScale(song, 'nope'), null);
+});
+
+test('the melody piano offers three octaves of the scale', () => {
+  assert.equal(scaleDegreeCount('pentatonic'), 15);
+  assert.equal(scaleDegreeCount('major'), 21);
+  assert.equal(scaleDegreeCount('minor'), 21);
+
+  // The key note comes back every five pentatonic degrees and every seven
+  // major or minor ones.
+  assert.equal(noteToMidi('keys', 0, 0), 48);
+  assert.equal(noteToMidi('keys', 5, 0), 60);
+  assert.equal(noteToMidi('keys', 10, 0), 72);
+  assert.equal(noteToMidi('keys', 7, 0, 'major'), 60);
+  assert.equal(noteToMidi('keys', 14, 0, 'major'), 72);
+  assert.equal(noteNameFor('keys', 14, 0, 'major'), 'C5');
+  assert.equal(noteToMidi('keys', 4, 0, 'minor'), 55);
+
+  // The top of the third octave is the last row, and nothing goes past it.
+  assert.equal(noteNameFor('keys', 20, 0, 'major'), 'B5');
+  assert.equal(noteToMidi('keys', 99, 0, 'major'), noteToMidi('keys', 20, 0, 'major'));
+  assert.equal(noteToMidi('keys', -4, 0), 48);
+
+  // A note from the top octave survives a save and a scale change.
+  const song = createSong('High notes');
+  song.scale = 'major';
+  clearPattern(song, 'A');
+  assert.equal(setStepNote(song, 'A', 'keys', 0, 19), 19);
+  toggleStep(song, 'A', 'keys', 0);
+  assert.equal(stepNote(song, 'A', 'keys', 0), 19);
+  assert.equal(noteNameFor('keys', 19, 0, 'major'), 'A5');
+
+  const restored = songFromJSON(songToJSON(song));
+  assert.equal(stepNote(restored, 'A', 'keys', 0), 19);
+  assert.equal(normalizeSong({ name: 'Too high', patterns: { A: { notes: { keys: [40] } } } })
+    .patterns.A.notes.keys[0], 14);
+  assert.equal(setSongScale(song, 'pentatonic').moved > 0, true);
+  assert.equal(stepNote(song, 'A', 'keys', 0) <= scaleDegreeCount('pentatonic') - 1, true);
 });
 
 test('each instrument mutes on its own and the mute is saved', () => {

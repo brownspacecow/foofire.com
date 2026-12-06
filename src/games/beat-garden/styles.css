@@ -1989,7 +1989,8 @@
     align-items: stretch;
     min-height: 0;
     padding: 0 0 12px;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
     overscroll-behavior: none;
     scrollbar-width: none;
   }
@@ -1998,17 +1999,28 @@
     display: none;
   }
 
+  /*
+   * Grow to the notes when three octaves overflow, so the step numbers can
+   * stick to the top for the whole scroll; fill the stage when they fit.
+   */
   .bg-studio[data-mobile-view='piano'] .bg-melody-grid {
     width: 100%;
     min-width: 0;
-    height: 100%;
+    align-self: flex-start;
+    height: max-content;
+    min-height: 100%;
     gap: 0;
     justify-content: flex-start;
   }
 
+  /* Three octaves can scroll; keep the step numbers over the notes. */
   .bg-studio[data-mobile-view='piano'] .bg-melody-columns {
+    position: sticky;
+    top: 0;
+    z-index: 4;
     flex: 0 0 14px;
     gap: 0 1px;
+    background: #1a0f3a;
   }
 
   .bg-studio[data-mobile-view='piano'] .bg-melody-row {

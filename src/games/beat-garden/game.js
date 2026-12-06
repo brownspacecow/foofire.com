@@ -2,6 +2,7 @@ import {
   MAX_CHAIN,
   MAX_LIBRARY,
   MAX_TEMPO,
+  MELODY_OCTAVES,
   MIN_TEMPO,
   SCALES,
   SECTION_IDS,
@@ -28,6 +29,7 @@ import {
   placeChord,
   removeChainSection,
   rootName,
+  scaleDegreeCount,
   scaleName,
   setSongScale,
   setStepNote,
@@ -244,7 +246,10 @@ function setMobileView(view) {
   for (const button of el.mobileModes) {
     button.setAttribute('aria-pressed', String(button.dataset.mobileView === view));
   }
-  if (view === 'piano') renderMelody();
+  if (view === 'piano') {
+    renderMelody();
+    scrollPianoToRoot();
+  }
   if (view === 'beat') renderGrid();
   if (view === 'songs') renderLibrary();
   applyMobileStepPage();
@@ -603,6 +608,16 @@ function chooseChord(index) {
 
 /* ---------------------------------------------------------- melody piano */
 
+/*
+ * Three octaves do not always fit on a phone, so the piano opens at its lowest
+ * note with the higher ones a swipe away, the way a real keyboard starts low.
+ */
+function scrollPianoToRoot() {
+  const scroller = el.melodyScroll;
+  if (!scroller) return;
+  scroller.scrollTop = scroller.scrollHeight;
+}
+
 function buildMelodyTabs() {
   el.melodyTabs.replaceChildren(
     ...MELODY_TRACKS.map((track) => {
@@ -661,7 +676,7 @@ function buildMelodyGrid(track, scale) {
   head.setAttribute('aria-hidden', 'true');
   el.melodyGrid.append(head);
 
-  for (let degree = scale.intervals.length - 1; degree >= 0; degree -= 1) {
+  for (let degree = scaleDegreeCount(scale.id) - 1; degree >= 0; degree -= 1) {
     const row = document.createElement('div');
     row.className = 'bg-melody-row';
     row.style.setProperty('--track-color', track.color);
@@ -703,7 +718,7 @@ function buildMelodyGrid(track, scale) {
 
 function paintMelody(track, scale) {
   const pattern = state.song.patterns[state.section];
-  for (let degree = 0; degree < scale.intervals.length; degree += 1) {
+  for (let degree = 0; degree < scaleDegreeCount(scale.id); degree += 1) {
     for (let step = 0; step < STEPS_PER_PATTERN; step += 1) {
       const cell = pianoCellEls.get(pianoKey(track.id, degree, step));
       if (!cell) continue;
@@ -820,7 +835,7 @@ function applyMobileStepPage() {
   el.grid.setAttribute('aria-label', `Step grid for part ${state.section}, steps ${first} to ${last}`);
   el.melodyGrid.setAttribute(
     'aria-label',
-    `Melody piano for ${track.name}, part ${state.section}, ${scaleLabel}, steps ${first} to ${last}`
+    `Melody piano for ${track.name}, part ${state.section}, ${scaleLabel}, ${MELODY_OCTAVES} octaves, steps ${first} to ${last}`
   );
 }
 
@@ -1348,6 +1363,30 @@ function keepPlayheadInView() {
   else if (rect.right > right) scroller.scrollLeft += rect.right - right;
 }
 
+/*
+ * Three octaves of piano do not always fit on the screen, so the playing note
+ * pulls its own row into view — the same help the step pager gives sideways.
+ */
+function keepPianoNoteInView(localStep) {
+  if (el.studio.dataset.mobileView !== 'piano') return;
+  const pattern = state.song.patterns[state.section];
+  const scroller = el.melodyScroll;
+  if (!scroller || pattern?.steps?.[state.melodyTrack]?.[localStep] !== true) return;
+  if (scroller.scrollHeight <= scroller.clientHeight + 1) return;
+
+  const degree = stepNote(state.song, state.section, state.melodyTrack, localStep);
+  const cell = pianoCellEls.get(pianoKey(state.melodyTrack, degree, localStep));
+  if (!cell) return;
+
+  const wrap = scroller.getBoundingClientRect();
+  const box = cell.getBoundingClientRect();
+  const head = scroller.querySelector('.bg-melody-columns');
+  const top = wrap.top + (head ? head.getBoundingClientRect().height : 0);
+
+  if (box.top < top) scroller.scrollTop -= top - box.top;
+  else if (box.bottom > wrap.bottom) scroller.scrollTop += box.bottom - wrap.bottom;
+}
+
 function paintPlayhead(localStep, sectionId, sequenceIndex) {
   const start = mobileStepPage * mobileStepPageSize;
   if (localStep < start || localStep >= start + mobileStepPageSize) {
@@ -1367,7 +1406,7 @@ function paintPlayhead(localStep, sectionId, sequenceIndex) {
 
   if (sectionId === state.section) {
     const scale = SCALES.find((entry) => entry.id === state.song.scale) || SCALES[0];
-    for (let degree = 0; degree < scale.intervals.length; degree += 1) {
+    for (let degree = 0; degree < scaleDegreeCount(scale.id); degree += 1) {
       const cell = pianoCellEls.get(pianoKey(state.melodyTrack, degree, localStep));
       if (!cell) continue;
       cell.classList.add('is-playing');
@@ -1376,6 +1415,7 @@ function paintPlayhead(localStep, sectionId, sequenceIndex) {
   }
 
   keepPlayheadInView();
+  keepPianoNoteInView(localStep);
 
   for (const tab of el.partTabs.querySelectorAll('.bg-part-tab')) {
     tab.classList.toggle('is-playing', tab.dataset.part === sectionId);
@@ -1541,7 +1581,7 @@ el.scale.addEventListener('change', () => {
   markChanged();
   setMessage(
     result.moved
-      ? `${scaleName(result.scale)} scale. Some high notes moved down to fit.`
+      ? `${scaleName(result.scale)} scale. Notes it does not have moved to the closest ones.`
       : `${scaleName(result.scale)} scale is ready. The piano only shows notes that fit.`
   );
 });

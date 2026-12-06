@@ -325,9 +325,13 @@ src/games/deep-diver/
 A kid-sized DAW for making and keeping songs. Seven instrument rows (kick, snare,
 hats, bass, keys, bells and chords) sit on a 16-step grid; parts A–D hold different
 ideas and the Song order shelf stacks them into a whole song. The melody piano gives
-every step its own note, and a scale picker (pentatonic, major or minor) offers only
-notes that fit, so nothing sounds wrong. The chord shelf plays a whole three-note
-chord on any step, always in the song's key.
+every step its own note across three octaves of the scale — 15 rows in pentatonic,
+21 in major or minor — and a scale picker (pentatonic, major or minor) offers only
+notes that fit, so nothing sounds wrong. Changing scale keeps the tune: a note the
+new scale does not have moves to its closest note. Three octaves do not always fit
+on screen, so the piano opens on its lowest note and swipes up through the higher
+octaves (the step numbers stay pinned at the top); a tall screen fits all of them.
+The chord shelf plays a whole three-note chord on any step, always in the song's key.
 
 The phone layout is the whole app, at every size: a compact control bar switches
 between four full-screen editors (Beat, Piano, Songs and Setup) instead of
