@@ -329,9 +329,16 @@ every step its own note, and a scale picker (pentatonic, major or minor) offers 
 notes that fit, so nothing sounds wrong. The chord shelf plays a whole three-note
 chord on any step, always in the song's key.
 
-On phones the step pager lives in the control bar, and in landscape the chord
-shelf becomes a rail beside the pads, so all seven rows stay on screen with no
-stage scrolling — down to 568×320.
+On phones the step pager lives in the control bar: Prev and Next with a live
+`1/2` page readout between them, so it is always clear which steps are on screen
+(portrait adds the full part, scale and step-range line). In landscape the bar
+stays one row: a compact chip keeps the song name and its save state (`DRAFT`,
+`UNSAVED`, `SAVED`) and the chord shelf becomes a rail beside the pads, so all
+seven rows stay on screen with no stage or page scrolling — down to 568×320.
+Below about 640px wide in landscape, Piano gives up the song chip for the melody
+picker; on 480px-wide landscape the chip steps aside entirely, the grid pages
+four steps at a time and the melody picker hides (tap a melodic pad in Beat to
+switch tracks), so the bar never clips.
 
 Songs are saved in `localStorage`: **Save song** puts a named copy in My Songs
 (load and delete from there), and the current song autosaves so a refresh does

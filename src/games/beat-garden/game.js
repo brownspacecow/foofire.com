@@ -111,6 +111,7 @@ const el = {
   mobileMessage: document.querySelector('#mobile-message'),
   mobileSongName: document.querySelector('#mobile-song-name'),
   mobileSongState: document.querySelector('#mobile-song-state'),
+  mobileSongShort: document.querySelector('#mobile-song-short'),
   mobileModes: document.querySelectorAll('.bg-mobile-mode'),
   mobilePart: document.querySelector('#mobile-part'),
   mobileMelody: document.querySelector('#mobile-melody'),
@@ -121,6 +122,7 @@ const el = {
   mobilePagePrev: document.querySelector('#mobile-page-prev'),
   mobilePageNext: document.querySelector('#mobile-page-next'),
   mobilePageLabel: document.querySelector('#mobile-page-label'),
+  mobilePageCount: document.querySelector('#mobile-page-count'),
   mobileNewSong: document.querySelector('#mobile-new-song'),
   mobileClearPart: document.querySelector('#mobile-clear-part'),
   partTabs: document.querySelector('#part-tabs'),
@@ -221,8 +223,14 @@ const mobileLayout = window.matchMedia(
 
 const isMobileLayout = () => mobileLayout.matches;
 
+/* Four steps at a time on narrow phones, and on very narrow landscape too. */
+const stepPageSize = () =>
+  window.innerWidth < 480 || (window.innerHeight <= 540 && window.innerWidth < 520)
+    ? 4
+    : 8;
+
 let mobileStepPage = 0;
-let mobileStepPageSize = window.innerWidth < 480 ? 4 : 8;
+let mobileStepPageSize = stepPageSize();
 let mobileLibraryPage = 0;
 const MOBILE_LIBRARY_PAGE_SIZE = 2;
 
@@ -454,7 +462,10 @@ function renderGrid() {
         const chord = stepChord(state.song, state.section, step);
         const name = chord ? chordLabel(chord, state.song.keyIndex) : '';
         if (label) label.textContent = on && name ? name : '';
-        cell.setAttribute('aria-label', `${track.name}, step ${step + 1}${name ? `, ${name} chord` : ''}`);
+        cell.setAttribute(
+          'aria-label',
+          `${track.name}, step ${step + 1}${on && name ? `, ${name} chord` : ''}`
+        );
       }
     }
 
@@ -763,7 +774,7 @@ function renderPartTabs() {
 }
 
 function applyMobileStepPage() {
-  const nextSize = window.innerWidth < 480 ? 4 : 8;
+  const nextSize = stepPageSize();
   if (nextSize !== mobileStepPageSize) {
     const firstVisibleStep = mobileStepPage * mobileStepPageSize;
     mobileStepPageSize = nextSize;
@@ -792,6 +803,12 @@ function applyMobileStepPage() {
       ? `${track.name} · ${scaleLabel}`
       : `Part ${state.section} · ${scaleLabel}`;
   el.mobilePageLabel.textContent = `${subject} · ${start + 1}–${end} / ${STEPS_PER_PATTERN}`;
+  if (el.mobilePageCount) {
+    el.mobilePageCount.textContent = `${mobileStepPage + 1}/${pageCount}`;
+    el.mobilePageCount.title = `Page ${mobileStepPage + 1} of ${pageCount} · steps ${
+      start + 1
+    }–${end}`;
+  }
   el.mobilePagePrev.disabled = !shouldPage || mobileStepPage === 0;
   el.mobilePageNext.disabled = !shouldPage || mobileStepPage >= pageCount - 1;
 
@@ -1031,6 +1048,15 @@ function renderSaveState() {
   el.mobileSongName.title = state.song.name;
   el.mobileSongState.textContent = saveLabel;
   el.mobileSongState.dataset.state = saveKind;
+  if (el.mobileSongShort) {
+    // The compact chip on short landscape screens has room for one clear word.
+    el.mobileSongShort.textContent = state.dirty
+      ? 'Unsaved'
+      : state.song.id
+        ? 'Saved'
+        : 'Draft';
+    el.mobileSongShort.dataset.state = saveKind;
+  }
 }
 
 function warnLibraryFull() {
