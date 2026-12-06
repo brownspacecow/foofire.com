@@ -327,12 +327,17 @@ hats, bass, keys, bells and chords) sit on a 16-step grid; parts A–D hold diff
 ideas and the Song order shelf stacks them into a whole song. The melody piano gives
 every step its own note, and a scale picker (pentatonic, major or minor) offers only
 notes that fit, so nothing sounds wrong. The chord shelf plays a whole three-note
-chord on any step, always in the song's key. On a wide screen the piano spans the
-same columns as the step grid, so a note sits directly under its step.
+chord on any step, always in the song's key.
 
-On phones the step pager lives in the control bar: Prev and Next with a live
-`1/2` page readout between them, so it is always clear which steps are on screen
-(portrait adds the full part, scale and step-range line). In landscape the bar
+The phone layout is the whole app, at every size: a compact control bar switches
+between four full-screen editors (Beat, Piano, Songs and Setup) instead of
+scrolling one long page. On a wide screen the shell sits in a chunky console
+panel, so the pads and key names keep their size rather than stretching across
+the monitor.
+
+The step pager lives in the control bar: Prev and Next with a live `1/2` page
+readout between them, so it is always clear which steps are on screen (portrait
+adds the full part, scale and step-range line). In landscape the bar
 stays one row: a compact chip keeps the song name and its save state (`DRAFT`,
 `UNSAVED`, `SAVED`) and the chord shelf becomes a rail beside the pads, so all
 seven rows stay on screen with no stage or page scrolling — down to 568×320.

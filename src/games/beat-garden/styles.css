@@ -893,34 +893,6 @@
   filter: brightness(1.18);
 }
 
-/* Desktop: the piano spans the sequencer's columns so every step lines up. */
-@media (min-width: 721px) and (min-height: 541px), (min-width: 961px) {
-  .bg-melody {
-    padding-inline: 0;
-  }
-
-  /* Line the heading up with the key names, not the panel edge. */
-  .bg-melody-head,
-  .bg-melody-meta {
-    padding-inline: 0.35rem;
-  }
-
-  .bg-melody-scroll {
-    margin-inline: -3px;
-    padding-inline: 0.1rem;
-  }
-
-  .bg-melody-grid {
-    min-width: 730px;
-  }
-
-  .bg-melody-columns,
-  .bg-melody-row {
-    grid-template-columns: minmax(146px, 1.35fr) repeat(16, minmax(22px, 1fr));
-    gap: 5px;
-  }
-}
-
 /* ------------------------------------------------------------------ order */
 
 .bg-order {
@@ -1206,8 +1178,9 @@
 
 /* -------------------------------------------------------------- responsive */
 
-@media (max-width: 720px), (max-height: 540px) and (max-width: 960px) {
-  /* Phones: up to 720px wide, or landscape up to 960x540. Tablets and desktop keep the site frame. */
+/* The studio is the whole screen, so the site frame steps aside at every size. */
+@media all {
+  /* Narrow phones and short landscape still get smaller pads and type. */
   body {
     min-height: 100dvh;
     overflow: hidden;
@@ -1484,13 +1457,14 @@
   }
 }
 
-/* ------------------------------------------------------- mobile studio app */
+/* ---------------------------------------------------------- studio app */
 /*
- * Phones get a fixed studio shell instead of a long page. The compact control
- * bar switches between Beat, Piano, Songs and Setup, and the active editor
- * fills the rest of the viewport. The page itself never scrolls.
+ * Every screen gets the fixed studio shell instead of a long page: the same
+ * app phones have had all along is what a desktop browser shows too. The
+ * compact control bar switches between Beat, Piano, Songs and Setup, and the
+ * active editor fills the rest of the viewport. The page itself never scrolls.
  */
-@media (max-width: 720px), (max-height: 540px) and (max-width: 960px) {
+@media all {
   html,
   body {
     height: 100%;
@@ -2475,6 +2449,33 @@
   .bg-studio[data-mobile-view='beat'] .bg-track,
   .bg-studio[data-mobile-view='beat'] .bg-track-label {
     min-height: 36px;
+  }
+}
+
+/*
+ * Wide screens keep the shell, in a chunky console panel so the pads and the
+ * key column keep their size instead of stretching across a whole monitor.
+ */
+@media (min-width: 961px) {
+  main {
+    display: grid;
+    place-items: center;
+  }
+
+  .bg-studio {
+    width: min(1180px, calc(100% - 2rem));
+    height: min(820px, calc(100dvh - 2rem));
+    margin: 0;
+    border: 4px solid var(--ink);
+    box-shadow: 10px 10px 0 var(--ink);
+  }
+
+  .bg-mobile-song {
+    flex: 0 1 15rem;
+  }
+
+  .bg-mobile-transport {
+    margin-left: auto;
   }
 }
 

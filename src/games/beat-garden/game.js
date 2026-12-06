@@ -220,13 +220,12 @@ function setMessage(text) {
   }, 5200);
 }
 
-/* ------------------------------------------------------------ mobile views */
+/* ------------------------------------------------------------ studio views */
 
-const mobileLayout = window.matchMedia(
-  '(max-width: 720px), (max-height: 540px) and (max-width: 960px)'
-);
-
-const isMobileLayout = () => mobileLayout.matches;
+/*
+ * The phone studio shell is the only layout now, so every screen pages its
+ * steps and fills one viewport instead of scrolling a long page.
+ */
 
 /* Four steps at a time on narrow phones, and on very narrow landscape too. */
 const stepPageSize = () =>
@@ -514,10 +513,7 @@ function renderNoteSummary(track) {
 function selectMelodyTrack(track, { scroll = false } = {}) {
   state.melodyTrack = track.id;
   renderMelody();
-  if (scroll) {
-    if (isMobileLayout()) setMobileView('piano');
-    else el.melodyPanel.scrollIntoView({ block: 'start' });
-  }
+  if (scroll) setMobileView('piano');
   setMessage(`Melody piano: ${track.name}. Tap a note row and a step.`);
 }
 
@@ -790,13 +786,12 @@ function applyMobileStepPage() {
   mobileStepPage = Math.min(pageCount - 1, Math.max(0, mobileStepPage));
   const start = mobileStepPage * mobileStepPageSize;
   const end = Math.min(start + mobileStepPageSize, STEPS_PER_PATTERN);
-  const shouldPage = isMobileLayout();
 
   el.studio.dataset.stepPageSize = String(mobileStepPageSize);
   for (const root of [el.grid, el.melodyGrid]) {
     for (const cell of root.querySelectorAll('[data-step]')) {
       const step = Number(cell.dataset.step);
-      cell.classList.toggle('is-page-hidden', shouldPage && (step < start || step >= end));
+      cell.classList.toggle('is-page-hidden', step < start || step >= end);
     }
   }
 
@@ -817,11 +812,11 @@ function applyMobileStepPage() {
     }–${end}`;
   }
   syncToastTop();
-  el.mobilePagePrev.disabled = !shouldPage || mobileStepPage === 0;
-  el.mobilePageNext.disabled = !shouldPage || mobileStepPage >= pageCount - 1;
+  el.mobilePagePrev.disabled = mobileStepPage === 0;
+  el.mobilePageNext.disabled = mobileStepPage >= pageCount - 1;
 
-  const first = shouldPage ? start + 1 : 1;
-  const last = shouldPage ? end : STEPS_PER_PATTERN;
+  const first = start + 1;
+  const last = end;
   el.grid.setAttribute('aria-label', `Step grid for part ${state.section}, steps ${first} to ${last}`);
   el.melodyGrid.setAttribute(
     'aria-label',
@@ -955,14 +950,11 @@ function buildAddButtons() {
 /* --------------------------------------------------------------- library */
 
 function renderLibrary() {
-  const mobile = isMobileLayout();
   const pageCount = Math.max(1, Math.ceil(library.length / MOBILE_LIBRARY_PAGE_SIZE));
   mobileLibraryPage = Math.min(pageCount - 1, Math.max(0, mobileLibraryPage));
-  const pageStart = mobile ? mobileLibraryPage * MOBILE_LIBRARY_PAGE_SIZE : 0;
-  const pageEnd = mobile
-    ? Math.min(library.length, pageStart + MOBILE_LIBRARY_PAGE_SIZE)
-    : library.length;
-  const visibleSongs = mobile ? library.slice(pageStart, pageEnd) : library;
+  const pageStart = mobileLibraryPage * MOBILE_LIBRARY_PAGE_SIZE;
+  const pageEnd = Math.min(library.length, pageStart + MOBILE_LIBRARY_PAGE_SIZE);
+  const visibleSongs = library.slice(pageStart, pageEnd);
 
   el.libraryCount.textContent =
     library.length === 0
@@ -971,8 +963,8 @@ function renderLibrary() {
   el.libraryPageLabel.textContent = library.length
     ? `${pageStart + 1}–${pageEnd} / ${library.length}`
     : 'No songs';
-  el.libraryPagePrev.disabled = !mobile || mobileLibraryPage === 0;
-  el.libraryPageNext.disabled = !mobile || mobileLibraryPage >= pageCount - 1;
+  el.libraryPagePrev.disabled = mobileLibraryPage === 0;
+  el.libraryPageNext.disabled = mobileLibraryPage >= pageCount - 1;
 
   if (!library.length) {
     const empty = document.createElement('p');
@@ -1357,12 +1349,10 @@ function keepPlayheadInView() {
 }
 
 function paintPlayhead(localStep, sectionId, sequenceIndex) {
-  if (isMobileLayout()) {
-    const start = mobileStepPage * mobileStepPageSize;
-    if (localStep < start || localStep >= start + mobileStepPageSize) {
-      mobileStepPage = Math.floor(localStep / mobileStepPageSize);
-      applyMobileStepPage();
-    }
+  const start = mobileStepPage * mobileStepPageSize;
+  if (localStep < start || localStep >= start + mobileStepPageSize) {
+    mobileStepPage = Math.floor(localStep / mobileStepPageSize);
+    applyMobileStepPage();
   }
 
   for (const cell of state.playCells) cell.classList.remove('is-playing');
@@ -1649,12 +1639,3 @@ buildGrid();
 renderAll();
 setMobileView('beat');
 el.draftNotice.hidden = !restoredDraft;
-
-if (restoredDraft && !isMobileLayout()) {
-  // A reload can restore the editor scrolled down; bring the draft choices into view.
-  window.addEventListener(
-    'pageshow',
-    () => el.draftNotice.scrollIntoView({ block: 'nearest', inline: 'nearest' }),
-    { once: true }
-  );
-}
