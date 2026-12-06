@@ -1155,6 +1155,7 @@ function recordCollection() {
 }
 
 function updateMuteButton() {
+  if (!muteButton) return;
   const enabled = sound.isEnabled();
   muteButton.textContent = enabled ? '🔊' : '🔇';
   muteButton.setAttribute('aria-pressed', String(!enabled));
@@ -1633,7 +1634,7 @@ function setupInput() {
     sound.unlock();
     resetGame();
   });
-  muteButton.addEventListener('click', () => {
+  muteButton?.addEventListener('click', () => {
     sound.unlock();
     sound.setEnabled(!sound.isEnabled());
     if (sound.isEnabled()) sound.click();

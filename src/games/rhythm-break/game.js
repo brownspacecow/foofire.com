@@ -206,6 +206,7 @@ function setDifficulty(value) {
 }
 
 function updateMuteButton() {
+  if (!els.muteButton) return;
   els.muteButton.textContent = state.muted ? '🔇' : '🔊';
   els.muteButton.setAttribute('aria-pressed', String(state.muted));
   els.muteButton.setAttribute('aria-label', state.muted ? 'Unmute music' : 'Mute music');
@@ -782,7 +783,7 @@ for (const button of els.difficultyButtons) {
   button.addEventListener('click', () => setDifficulty(button.dataset.difficulty));
 }
 
-els.muteButton.addEventListener('click', () => {
+els.muteButton?.addEventListener('click', () => {
   state.muted = !state.muted;
   music.setMuted(state.muted);
   updateMuteButton();

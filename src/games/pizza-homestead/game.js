@@ -154,6 +154,7 @@ try {
 }
 
 const refreshMuteButton = () => {
+  if (!muteButton) return;
   const muted = audio.isMuted();
   muteButton.textContent = muted ? '🔇' : '🔊';
   muteButton.setAttribute('aria-pressed', String(muted));
@@ -161,7 +162,7 @@ const refreshMuteButton = () => {
 };
 refreshMuteButton();
 
-muteButton.addEventListener('click', () => {
+muteButton?.addEventListener('click', () => {
   audio.unlock();
   audio.setMuted(!audio.isMuted());
   refreshMuteButton();

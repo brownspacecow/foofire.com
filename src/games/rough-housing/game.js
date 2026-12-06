@@ -429,6 +429,7 @@ try {
 }
 
 function refreshMute() {
+  if (!ui.mute) return;
   const muted = audio.isMuted();
   ui.mute.textContent = muted ? '🔇' : '🔊';
   ui.mute.setAttribute('aria-pressed', String(muted));
@@ -437,7 +438,7 @@ function refreshMute() {
 refreshMute();
 refreshShakeButton();
 
-ui.mute.addEventListener('click', () => {
+ui.mute?.addEventListener('click', () => {
   audio.unlock();
   audio.setMuted(!audio.isMuted());
   refreshMute();
