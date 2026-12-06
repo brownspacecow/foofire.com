@@ -1575,6 +1575,10 @@
     display: none;
   }
 
+  .bg-mobile-state-dot {
+    display: none;
+  }
+
   .bg-mobile-modes {
     display: flex;
     flex: 0 0 auto;
@@ -1673,8 +1677,8 @@
     position: fixed;
     z-index: 25;
     left: 50%;
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-    /* It floats over the bottom pads, so it must never eat their taps. */
+    /* Parked under the bar (and shelf) so it never hides the Chords row. */
+    top: var(--bg-toast-top, calc(env(safe-area-inset-top, 0px) + 50px));
     pointer-events: none;
     width: max-content;
     max-width: calc(100% - 16px);
@@ -2439,7 +2443,18 @@
 
 /* 480px-wide landscape phones: keep the bar on one line without clipping. */
 @media (max-height: 540px) and (max-width: 520px) and (orientation: landscape) {
-  .bg-mobile-song,
+  /* The chip leaves the row but stays in the accessibility tree. */
+  .bg-mobile-song {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    border: 0;
+  }
+
   .bg-mobile-melody {
     display: none;
   }
@@ -2453,9 +2468,37 @@
     padding: 0;
   }
 
+  /* A word does not fit here, so a coloured dot names the save state. */
   .bg-mobile-page-count {
-    min-width: 30px;
+    gap: 3px;
+    min-width: 34px;
     padding: 0 1px;
     font-size: 0.5rem;
+  }
+
+  .bg-mobile-state-dot {
+    display: block;
+    flex: 0 0 7px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--muted);
+    box-shadow: 0 0 0 1px var(--ink);
+  }
+
+  .bg-mobile-state-dot[data-state='dirty'] {
+    background: var(--orange);
+  }
+
+  .bg-mobile-state-dot[data-state='saved'] {
+    background: var(--green);
+  }
+}
+
+/* Smaller toasts on short screens cover less of the stage. */
+@media (max-height: 540px) and (orientation: landscape) {
+  .bg-mobile-toast:not(:empty) {
+    padding: 5px 8px;
+    font-size: 0.56rem;
   }
 }

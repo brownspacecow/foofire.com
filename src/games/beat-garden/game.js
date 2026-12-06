@@ -123,6 +123,9 @@ const el = {
   mobilePageNext: document.querySelector('#mobile-page-next'),
   mobilePageLabel: document.querySelector('#mobile-page-label'),
   mobilePageCount: document.querySelector('#mobile-page-count'),
+  mobilePageCountText: document.querySelector('#mobile-page-count-text'),
+  mobileStateDot: document.querySelector('#mobile-state-dot'),
+  mobileBar: document.querySelector('.bg-mobile-bar'),
   mobileNewSong: document.querySelector('#mobile-new-song'),
   mobileClearPart: document.querySelector('#mobile-clear-part'),
   partTabs: document.querySelector('#part-tabs'),
@@ -803,12 +806,15 @@ function applyMobileStepPage() {
       ? `${track.name} · ${scaleLabel}`
       : `Part ${state.section} · ${scaleLabel}`;
   el.mobilePageLabel.textContent = `${subject} · ${start + 1}–${end} / ${STEPS_PER_PATTERN}`;
+  if (el.mobilePageCountText) {
+    el.mobilePageCountText.textContent = `${mobileStepPage + 1}/${pageCount}`;
+  }
   if (el.mobilePageCount) {
-    el.mobilePageCount.textContent = `${mobileStepPage + 1}/${pageCount}`;
     el.mobilePageCount.title = `Page ${mobileStepPage + 1} of ${pageCount} · steps ${
       start + 1
     }–${end}`;
   }
+  syncToastTop();
   el.mobilePagePrev.disabled = !shouldPage || mobileStepPage === 0;
   el.mobilePageNext.disabled = !shouldPage || mobileStepPage >= pageCount - 1;
 
@@ -819,6 +825,25 @@ function applyMobileStepPage() {
     'aria-label',
     `Melody piano for ${track.name}, part ${state.section}, ${scaleLabel}, steps ${first} to ${last}`
   );
+}
+
+/*
+ * Messages float over the stage. Park them just under the control bar (and the
+ * chord shelf when it stacks below it) so the Chords row and the bar stay
+ * readable; the toast is pointer-inert, so it can no longer hide a tap target.
+ */
+function syncToastTop() {
+  if (!el.mobileBar) return;
+  const bar = el.mobileBar.getBoundingClientRect();
+  let top = bar.bottom;
+  const shelf = el.chordShelf;
+  if (shelf && shelf.offsetParent) {
+    const shelfBox = shelf.getBoundingClientRect();
+    const stacked =
+      Math.abs(shelfBox.left - bar.left) < 8 && shelfBox.top >= bar.bottom - 2;
+    if (stacked) top = Math.max(top, shelfBox.bottom);
+  }
+  document.documentElement.style.setProperty('--bg-toast-top', `${Math.round(top + 6)}px`);
 }
 
 function changeMobileStepPage(delta) {
@@ -1048,6 +1073,11 @@ function renderSaveState() {
   el.mobileSongName.title = state.song.name;
   el.mobileSongState.textContent = saveLabel;
   el.mobileSongState.dataset.state = saveKind;
+  if (el.mobileStateDot) {
+    // At 480px landscape the page chip carries the state as a small dot.
+    el.mobileStateDot.dataset.state = saveKind;
+    el.mobileStateDot.title = saveLabel;
+  }
   if (el.mobileSongShort) {
     // The compact chip on short landscape screens has room for one clear word.
     el.mobileSongShort.textContent = state.dirty

@@ -336,9 +336,12 @@ stays one row: a compact chip keeps the song name and its save state (`DRAFT`,
 `UNSAVED`, `SAVED`) and the chord shelf becomes a rail beside the pads, so all
 seven rows stay on screen with no stage or page scrolling — down to 568×320.
 Below about 640px wide in landscape, Piano gives up the song chip for the melody
-picker; on 480px-wide landscape the chip steps aside entirely, the grid pages
-four steps at a time and the melody picker hides (tap a melodic pad in Beat to
-switch tracks), so the bar never clips.
+picker; on 480px-wide landscape the chip leaves the row (screen readers still get
+it) and a small colour-coded dot beside the page readout carries the save state,
+the grid pages four steps at a time and the melody picker hides (tap a melodic
+pad in Beat to switch tracks), so the bar never clips. Status messages float just
+under the bar and chord shelf rather than over the Chords row, and they ignore
+pointer events, so a message can never swallow a pad tap.
 
 Songs are saved in `localStorage`: **Save song** puts a named copy in My Songs
 (load and delete from there), and the current song autosaves so a refresh does
