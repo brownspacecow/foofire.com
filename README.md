@@ -327,7 +327,8 @@ hats, bass, keys, bells and chords) sit on a 16-step grid; parts A–D hold diff
 ideas and the Song order shelf stacks them into a whole song. The melody piano gives
 every step its own note, and a scale picker (pentatonic, major or minor) offers only
 notes that fit, so nothing sounds wrong. The chord shelf plays a whole three-note
-chord on any step, always in the song's key.
+chord on any step, always in the song's key. On a wide screen the piano spans the
+same columns as the step grid, so a note sits directly under its step.
 
 On phones the step pager lives in the control bar: Prev and Next with a live
 `1/2` page readout between them, so it is always clear which steps are on screen

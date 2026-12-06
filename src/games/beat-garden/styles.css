@@ -893,6 +893,34 @@
   filter: brightness(1.18);
 }
 
+/* Desktop: the piano spans the sequencer's columns so every step lines up. */
+@media (min-width: 721px) and (min-height: 541px), (min-width: 961px) {
+  .bg-melody {
+    padding-inline: 0;
+  }
+
+  /* Line the heading up with the key names, not the panel edge. */
+  .bg-melody-head,
+  .bg-melody-meta {
+    padding-inline: 0.35rem;
+  }
+
+  .bg-melody-scroll {
+    margin-inline: -3px;
+    padding-inline: 0.1rem;
+  }
+
+  .bg-melody-grid {
+    min-width: 730px;
+  }
+
+  .bg-melody-columns,
+  .bg-melody-row {
+    grid-template-columns: minmax(146px, 1.35fr) repeat(16, minmax(22px, 1fr));
+    gap: 5px;
+  }
+}
+
 /* ------------------------------------------------------------------ order */
 
 .bg-order {
