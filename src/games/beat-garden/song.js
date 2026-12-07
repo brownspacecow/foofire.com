@@ -7,7 +7,7 @@
  * and saved straight to localStorage.
  * ---------------------------------------------------------------------- */
 
-const VERSION = 4;
+const VERSION = 5;
 export const STEPS_PER_PATTERN = 16;
 export const SECTION_IDS = ['A', 'B', 'C', 'D'];
 export const MAX_CHAIN = 16;
@@ -109,6 +109,25 @@ export const TRACKS = [
 ];
 
 const trackById = (id) => TRACKS.find((track) => track.id === id) || null;
+
+/** The instrument a melody is written on. It is saved with the song. */
+export const DEFAULT_MELODY = 'keys';
+
+const isMelodyTrack = (id) =>
+  TRACKS.some((track) => track.kind === 'melodic' && track.id === id);
+
+/** The melody instrument of a song, defaulting to Keys for older saves. */
+export function songMelody(song) {
+  const melody = song && song.melody;
+  return isMelodyTrack(melody) ? melody : DEFAULT_MELODY;
+}
+
+/** Remember which instrument the melody is written on; null when invalid. */
+export function setSongMelody(song, trackId) {
+  if (!song || !isMelodyTrack(trackId)) return null;
+  song.melody = trackId;
+  return song.melody;
+}
 
 const clampInt = (value, min, max, fallback = min) => {
   const number = Math.round(Number(value));
@@ -240,6 +259,7 @@ export function createSong(name = 'New song') {
     tempo: DEFAULT_TEMPO,
     keyIndex: 0,
     scale: DEFAULT_SCALE,
+    melody: DEFAULT_MELODY,
     patterns: {},
     chain: ['A'],
     muted: muteMap(),
@@ -325,6 +345,7 @@ export function normalizeSong(raw, { fallbackName = 'Untitled song' } = {}) {
     tempo: clampTempo(raw.tempo),
     keyIndex: clampKey(raw.keyIndex),
     scale,
+    melody: songMelody(raw),
     patterns: {},
     chain: normalizeChain(raw.chain),
     muted: muteMap(raw.muted),

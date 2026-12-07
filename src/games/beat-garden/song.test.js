@@ -32,9 +32,11 @@ import {
   rootName,
   scaleDegreeCount,
   scaleName,
+  setSongMelody,
   setSongScale,
   setStepNote,
   songFromJSON,
+  songMelody,
   songToJSON,
   stepChord,
   stepNote,
@@ -538,6 +540,30 @@ test('the melody piano offers three octaves of the scale', () => {
     .patterns.A.notes.keys[0], 14);
   assert.equal(setSongScale(song, 'pentatonic').moved > 0, true);
   assert.equal(stepNote(song, 'A', 'keys', 0) <= scaleDegreeCount('pentatonic') - 1, true);
+});
+
+test('a song remembers the instrument its melody was written on', () => {
+  const song = createSong('Instrument');
+  assert.equal(songMelody(song), 'keys');
+
+  assert.equal(setSongMelody(song, 'bells'), 'bells');
+  assert.equal(song.melody, 'bells');
+  assert.equal(songMelody(song), 'bells');
+  assert.equal(setSongMelody(song, 'kick'), null);
+  assert.equal(setSongMelody(song, 'nope'), null);
+  assert.equal(songMelody(song), 'bells');
+
+  // The instrument travels with the saved song, so loading it reopens its rows.
+  const restored = songFromJSON(songToJSON(song));
+  assert.equal(restored.melody, 'bells');
+  assert.equal(songMelody(restored), 'bells');
+  assert.equal(songMelody(normalizeSongList([song])[0]), 'bells');
+
+  // Songs saved before the field existed fall back to a playable default.
+  assert.equal(songMelody(normalizeSong({ version: 3, name: 'Old', patterns: {} })), 'keys');
+  assert.equal(songMelody(normalizeSong({ name: 'Junk', melody: 'drums' })), 'keys');
+  assert.equal(songMelody(normalizeSong({ name: 'Junk', melody: 7 })), 'keys');
+  assert.equal(songMelody(null), 'keys');
 });
 
 test('note names on a pad keep their octave apart', () => {

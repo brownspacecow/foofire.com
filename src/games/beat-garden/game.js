@@ -31,9 +31,11 @@ import {
   rootName,
   scaleDegreeCount,
   scaleName,
+  setSongMelody,
   setSongScale,
   setStepNote,
   songFromJSON,
+  songMelody,
   songToJSON,
   stepChord,
   stepNote,
@@ -48,7 +50,6 @@ import { readMuted, writeMuted } from '../../utils/audio-prefs.js';
 const WORKING_KEY = 'beatGarden.working.v1';
 const LIBRARY_KEY = 'beatGarden.songs.v1';
 const VOLUME_KEY = 'beatGarden.volume.v1';
-const MELODY_KEY = 'beatGarden.melody.v1';
 const MUTE_KEY = 'beatGardenMuted';
 
 function readText(key) {
@@ -206,16 +207,8 @@ const pianoCellEls = new Map();
 const MELODY_TRACKS = TRACKS.filter((track) => track.kind === 'melodic');
 let pianoSignature = '';
 
-/*
- * The piano opens on the instrument the kid used last, so a saved melody is
- * waiting on its own rows instead of an empty Keys piano.
- */
-function readMelodyTrack() {
-  const stored = readText(MELODY_KEY);
-  return MELODY_TRACKS.some((track) => track.id === stored) ? stored : 'keys';
-}
-
-state.melodyTrack = readMelodyTrack();
+/* The piano opens on the instrument the song was written on. */
+state.melodyTrack = songMelody(state.song);
 
 const cellKey = (trackId, step) => `${trackId}:${step}`;
 const pianoKey = (trackId, degree, step) => `${trackId}:${degree}:${step}`;
@@ -530,7 +523,6 @@ function renderNoteSummary(track) {
 
 function selectMelodyTrack(track, { scroll = false } = {}) {
   state.melodyTrack = track.id;
-  writeText(MELODY_KEY, track.id);
   renderMelody();
   if (scroll) setMobileView('piano');
   setMessage(`Melody piano: ${track.name}. Tap a note row and a step.`);
@@ -561,7 +553,7 @@ function handleStepClick(track, step) {
 
   if (track.kind === 'melodic') {
     state.melodyTrack = track.id;
-    writeText(MELODY_KEY, track.id);
+    setSongMelody(state.song, track.id);
   }
   markChanged();
   renderGrid();
@@ -768,6 +760,8 @@ function handleMelodyClick(track, degree, step) {
     previewTrack(track, degree);
   }
 
+  // A note makes this instrument the one the song was written on.
+  setSongMelody(state.song, track.id);
   markChanged();
   renderGrid();
   renderMelody();
@@ -1058,6 +1052,7 @@ function loadSong(entry) {
   el.draftNotice.hidden = true;
   state.song = song;
   state.section = 'A';
+  state.melodyTrack = songMelody(song);
   mobileStepPage = 0;
   state.dirty = false;
   writeWorking();
@@ -1185,6 +1180,7 @@ function startFreshSong(message) {
   stopPlayback();
   state.song = createSong('New song');
   state.section = 'A';
+  setSongMelody(state.song, state.melodyTrack);
   mobileStepPage = 0;
   state.dirty = true;
   writeWorking();

@@ -331,9 +331,10 @@ notes that fit, so nothing sounds wrong. Changing scale keeps the tune: a note t
 new scale does not have moves to its closest note. Three octaves do not always fit
 on screen, so the piano opens on its lowest note and swipes up through the higher
 octaves (the step numbers stay pinned at the top); a tall screen fits all of them.
-Every pad prints its note with the octave (`D3`, `G5`, `A6`), and the piano reopens
-on the instrument used last, so a saved melody is waiting on its own rows. The chord
-shelf plays a whole three-note chord on any step, always in the song's key.
+Every pad prints its note with the octave (`D3`, `G5`, `A6`). The instrument a melody
+was written on is saved with the song, so reopening it — in this tab, another tab or
+after a refresh — puts the piano back on those rows. The chord shelf plays a whole
+three-note chord on any step, always in the song's key.
 
 The phone layout is the whole app, at every size: a compact control bar switches
 between four full-screen editors (Beat, Piano, Songs and Setup) instead of
@@ -361,8 +362,10 @@ because they have no step strip.
 Songs are saved in `localStorage`: **Save song** puts a named copy in My Songs
 (load and delete from there), and the current song autosaves so a refresh does
 not lose it. Coming back later — a reload, or a second tab — opens the song you
-were last working on, with every step, note, octave, tempo and instrument intact,
-while My Songs keeps every saved copy (newest first, two per page). The model in `song.js` normalises every save, so a broken or
+were last working on with every step, note, octave, tempo, mute and song-order
+slot intact, and My Songs keeps every saved copy (newest first, two per page).
+Loading a song always selects the instrument it was written on; a save from before
+that field existed opens on Keys instead of breaking. The model in `song.js` normalises every save, so a broken or
 hand-edited entry cannot break the studio.
 
 Plain HTML, CSS and ES modules with Web Audio synthesis — no build step and no
