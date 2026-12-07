@@ -378,13 +378,28 @@ of the stage — the one band with no controls — and ignore pointer events, so
 message never covers or swallows a tap; Songs and Setup show no floating message
 because they have no step strip.
 
-Songs are saved in `localStorage`: **Save song** puts a named copy in My Songs
-(load and delete from there), and the current song autosaves so a refresh does
-not lose it. Coming back later — a reload, or a second tab — opens the song you
-were last working on with every step, note, octave, tempo, mute and song-order
-slot intact, and My Songs keeps every saved copy (newest first, two per page).
-Loading a song always selects the instrument it was written on; a save from before
-that field existed opens on Keys instead of breaking. The model in `song.js` normalises every save, so a broken or
+Songs live in `localStorage` and **My Songs** is a real little library: **Save
+song** puts a named copy there, newest first, with the song you have open marked
+**Now open**. Tap another song to open it, **New song** starts a fresh one named
+`My song 1`, `My song 2` … (save it again under a new name to rename it), and the
+bin button deletes one. A phone shows two songs per page with Prev/Next; a wide
+screen shows six and the list wraps. The current song autosaves, so a reload — or
+a second tab — opens the song you were last working on with every step, note,
+octave, note length, tempo, mute and song-order slot intact, and every saved song
+keeps its own copy of all of that.
+
+Nothing is thrown away by surprise. Opening another song or starting a new one
+while the current song has changes you have not saved asks first, in a dialog that
+names both songs; cancelling — or pressing Escape — really cancels, and the edits
+stay exactly where they were. A just-planted note counts as a change. Deleting
+asks first too, and deleting the song you have open leaves its music on screen as
+an unsaved song until you save it again. The pure part of this — reading and
+writing the library, the next friendly name, and the guard that goes through an
+injected storage and question — lives in `library.js` and is covered by
+`library.test.js` against a fake `localStorage`, including a song with lengthened
+notes and lit tail cells. Loading a song always selects the instrument it was
+written on; a save from before that field existed opens on Keys instead of
+breaking. The model in `song.js` normalises every save, so a broken or
 hand-edited entry cannot break the studio.
 
 Plain HTML, CSS and ES modules with Web Audio synthesis — no build step and no

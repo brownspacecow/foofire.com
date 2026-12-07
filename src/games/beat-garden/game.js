@@ -1,6 +1,5 @@
 import {
   MAX_CHAIN,
-  MAX_LIBRARY,
   MAX_TEMPO,
   MELODY_OCTAVES,
   MIN_TEMPO,
@@ -16,14 +15,12 @@ import {
   cleanName,
   clearPattern,
   countSteps,
-  createSong,
   isPatternEmpty,
   isTrackMuted,
   keyName,
   libraryHasRoom,
   makeId,
   normalizeSong,
-  normalizeSongList,
   noteNameFor,
   noteToMidi,
   placeChord,
@@ -35,9 +32,7 @@ import {
   setSongScale,
   setStepLength,
   setStepNote,
-  songFromJSON,
   songMelody,
-  songToJSON,
   stepChord,
   stepHold,
   stepLength,
@@ -45,14 +40,25 @@ import {
   toggleStep,
   toggleTrackMute,
 } from './song.js';
+import {
+  askBefore,
+  deletePrompt,
+  discardPrompt,
+  freshSong,
+  isUnsaved,
+  readLibrary,
+  readWorking,
+  removeSong,
+  upsertSong,
+  writeLibrary as persistLibrary,
+  writeWorking as persistWorking,
+} from './library.js';
 import { GardenAudio } from './audio.js';
 import { stepSecondsFor, stepVoices } from './voices.js';
 import { readMuted, writeMuted } from '../../utils/audio-prefs.js';
 
 /* ---------------------------------------------------------------- storage */
 
-const WORKING_KEY = 'beatGarden.working.v1';
-const LIBRARY_KEY = 'beatGarden.songs.v1';
 const VOLUME_KEY = 'beatGarden.volume.v1';
 const MUTE_KEY = 'beatGardenMuted';
 
@@ -74,16 +80,6 @@ function writeText(key, value) {
   }
 }
 
-function readLibrary() {
-  const raw = readText(LIBRARY_KEY);
-  if (!raw) return [];
-  try {
-    return normalizeSongList(JSON.parse(raw));
-  } catch (error) {
-    return [];
-  }
-}
-
 function readVolume() {
   const stored = readText(VOLUME_KEY);
   if (stored === null || stored === '') return 0.8;
@@ -92,8 +88,9 @@ function readVolume() {
   return 0.8;
 }
 
-const workingSong = songFromJSON(readText(WORKING_KEY));
-const initialSong = workingSong || createSong('My first song');
+let library = readLibrary(window.localStorage);
+const workingSong = readWorking(window.localStorage);
+const initialSong = workingSong || freshSong(library);
 
 /* ---------------------------------------------------------------- elements */
 
@@ -159,6 +156,11 @@ const el = {
   saveDialog: document.querySelector('#save-dialog'),
   saveCancel: document.querySelector('#save-cancel'),
   nameInput: document.querySelector('#song-name-input'),
+  confirmDialog: document.querySelector('#confirm-dialog'),
+  confirmTitle: document.querySelector('#confirm-title'),
+  confirmBody: document.querySelector('#confirm-body'),
+  confirmYes: document.querySelector('#confirm-yes'),
+  confirmCancel: document.querySelector('#confirm-cancel'),
   draftNotice: document.querySelector('#draft-notice'),
   draftKeep: document.querySelector('#draft-keep'),
   draftSave: document.querySelector('#draft-save'),
@@ -167,21 +169,8 @@ const el = {
 
 const audio = new GardenAudio();
 
-let library = readLibrary();
-const savedInitial = initialSong.id
-  ? library.find((song) => song.id === initialSong.id)
-  : null;
-const restoredDraft = Boolean(
-  workingSong &&
-    !workingSong.id &&
-    songToJSON(workingSong) !== songToJSON(createSong(workingSong.name))
-);
-const initialDirty = Boolean(
-  workingSong &&
-    (restoredDraft ||
-      (workingSong.id &&
-        (!savedInitial || songToJSON(savedInitial) !== songToJSON(workingSong))))
-);
+const restoredDraft = Boolean(workingSong && !workingSong.id && isUnsaved(workingSong, library));
+const initialDirty = Boolean(workingSong && isUnsaved(workingSong, library));
 
 const state = {
   song: initialSong,
@@ -248,6 +237,11 @@ let mobileStepPage = 0;
 let mobileStepPageSize = stepPageSize();
 let mobileLibraryPage = 0;
 const MOBILE_LIBRARY_PAGE_SIZE = 2;
+const DESKTOP_LIBRARY_PAGE_SIZE = 6;
+const libraryPageSize = () =>
+  window.matchMedia('(min-width: 760px)').matches
+    ? DESKTOP_LIBRARY_PAGE_SIZE
+    : MOBILE_LIBRARY_PAGE_SIZE;
 
 function setMobileView(view) {
   if (!['beat', 'piano', 'songs', 'setup'].includes(view)) return;
@@ -354,7 +348,7 @@ function scheduleAutosave() {
 }
 
 function writeWorking() {
-  return writeText(WORKING_KEY, songToJSON(state.song));
+  return persistWorking(window.localStorage, state.song);
 }
 
 /* ------------------------------------------------------------------ grid */
@@ -1245,11 +1239,42 @@ function buildAddButtons() {
 
 /* --------------------------------------------------------------- library */
 
+/*
+ * One shared question dialog. The answers are big buttons with the song names
+ * on them, and closing it — including with Escape — always means "keep my
+ * work", never "throw it away".
+ */
+let confirmAnswer = null;
+
+function askKid(prompt) {
+  if (el.confirmDialog.open) el.confirmDialog.close('cancel');
+  el.confirmTitle.textContent = prompt.title;
+  el.confirmBody.textContent = prompt.body;
+  el.confirmYes.textContent = prompt.confirmLabel || 'Yes';
+  el.confirmCancel.textContent = prompt.cancelLabel || 'Keep editing';
+  el.confirmDialog.returnValue = 'cancel';
+  el.confirmDialog.showModal();
+  el.confirmCancel.focus();
+  return new Promise((resolve) => {
+    confirmAnswer = resolve;
+  });
+}
+
+el.confirmYes.addEventListener('click', () => el.confirmDialog.close('yes'));
+el.confirmCancel.addEventListener('click', () => el.confirmDialog.close('cancel'));
+el.confirmDialog.addEventListener('close', () => {
+  const answer = el.confirmDialog.returnValue === 'yes';
+  const resolve = confirmAnswer;
+  confirmAnswer = null;
+  if (resolve) resolve(answer);
+});
+
 function renderLibrary() {
-  const pageCount = Math.max(1, Math.ceil(library.length / MOBILE_LIBRARY_PAGE_SIZE));
+  const pageSize = libraryPageSize();
+  const pageCount = Math.max(1, Math.ceil(library.length / pageSize));
   mobileLibraryPage = Math.min(pageCount - 1, Math.max(0, mobileLibraryPage));
-  const pageStart = mobileLibraryPage * MOBILE_LIBRARY_PAGE_SIZE;
-  const pageEnd = Math.min(library.length, pageStart + MOBILE_LIBRARY_PAGE_SIZE);
+  const pageStart = mobileLibraryPage * pageSize;
+  const pageEnd = Math.min(library.length, pageStart + pageSize);
   const visibleSongs = library.slice(pageStart, pageEnd);
 
   el.libraryCount.textContent =
@@ -1266,24 +1291,33 @@ function renderLibrary() {
     const empty = document.createElement('p');
     empty.className = 'bg-library-empty';
     empty.textContent =
-      'Your songs will live here. Make something you like, press Save song, and it waits for you next time.';
+      'Your songs will live here. Make something you like, press Save song, and it waits for you next time. Press New song whenever you want a fresh start.';
     el.songList.replaceChildren(empty);
     return;
   }
 
   el.songList.replaceChildren(
     ...visibleSongs.map((song) => {
+      const current = Boolean(song.id) && song.id === state.song.id;
       const item = document.createElement('article');
-      item.className = 'bg-song';
+      item.className = current ? 'bg-song is-current' : 'bg-song';
 
       const load = document.createElement('button');
       load.type = 'button';
       load.className = 'bg-song-load';
-      load.setAttribute('aria-label', `Load ${song.name}`);
+      load.setAttribute('aria-label', current ? `${song.name}, open now` : `Load ${song.name}`);
+      if (current) load.setAttribute('aria-current', 'true');
 
       const name = document.createElement('span');
       name.className = 'bg-song-name';
       name.textContent = song.name;
+
+      if (current) {
+        const now = document.createElement('span');
+        now.className = 'bg-song-now';
+        now.textContent = 'Now open';
+        name.append(' ', now);
+      }
 
       const meta = document.createElement('span');
       meta.className = 'bg-song-meta';
@@ -1309,15 +1343,27 @@ function renderLibrary() {
   );
 }
 
-function loadSong(entry) {
+async function loadSong(entry) {
   const song = normalizeSong(entry);
   if (!song) return;
-  if (
-    state.dirty &&
-    !window.confirm(`Load “${song.name}”? Your unsaved changes here go away.`)
-  ) {
+
+  if (song.id && song.id === state.song.id) {
+    setMessage(`“${song.name}” is already open.`);
     return;
   }
+
+  // An untouched starter beat is dirty but not work a kid would miss, so only
+  // real edits get the question.
+  const kept = await askBefore({
+    shouldAsk: state.dirty && isUnsaved(state.song, library),
+    prompt: discardPrompt({ kind: 'open', currentName: state.song.name, targetName: song.name }),
+    ask: askKid,
+  });
+  if (!kept) {
+    setMessage(`Kept “${state.song.name}”. Nothing was thrown away.`);
+    return;
+  }
+
   stopPlayback();
   el.draftNotice.hidden = true;
   state.song = song;
@@ -1332,28 +1378,42 @@ function loadSong(entry) {
   setMessage(`Loaded “${song.name}”. Have fun with it.`);
 }
 
-function deleteSong(entry) {
-  if (!window.confirm(`Delete “${entry.name}” from My Songs?`)) return;
+async function deleteSong(entry) {
+  const wasOpen = entry.id === state.song.id;
+  const ok = await askBefore({
+    shouldAsk: true,
+    prompt: deletePrompt({ name: entry.name, isOpen: wasOpen }),
+    ask: askKid,
+  });
+  if (!ok) {
+    setMessage(`Kept “${entry.name}”.`);
+    return;
+  }
 
-  const nextLibrary = library.filter((song) => song.id !== entry.id);
+  const nextLibrary = removeSong(library, entry.id);
   if (!writeLibrary(nextLibrary)) {
     setMessage('Could not delete — this browser blocked storage. Try again.');
     return;
   }
   library = nextLibrary;
 
-  if (state.song.id === entry.id) {
+  if (wasOpen) {
+    // The music stays on screen as an unsaved song instead of vanishing.
     state.song.id = null;
     markChanged();
   }
 
   renderLibrary();
   renderSaveState();
-  setMessage(`Deleted “${entry.name}”.`);
+  setMessage(
+    wasOpen
+      ? `Deleted “${entry.name}”. It stays open here — press Save song to keep it.`
+      : `Deleted “${entry.name}”.`
+  );
 }
 
 function writeLibrary(songs = library) {
-  return writeText(LIBRARY_KEY, JSON.stringify(songs));
+  return persistLibrary(window.localStorage, songs);
 }
 
 /* ------------------------------------------------------------------ save */
@@ -1416,17 +1476,13 @@ function commitSave(rawName) {
     return;
   }
 
+  const previousName = state.song.name;
+  const wasSaved = Boolean(state.song.id);
   const name = cleanName(rawName, 'Untitled song');
   state.song.name = name;
   if (!state.song.id) state.song.id = makeId();
 
-  const snapshot = normalizeSong(state.song);
-  if (!snapshot) return;
-
-  const nextLibrary = [snapshot, ...library.filter((song) => song.id !== snapshot.id)].slice(
-    0,
-    MAX_LIBRARY
-  );
+  const nextLibrary = upsertSong(library, state.song);
   if (!writeLibrary(nextLibrary)) {
     state.dirty = true;
     renderSaveState();
@@ -1441,14 +1497,18 @@ function commitSave(rawName) {
   el.draftNotice.hidden = true;
   renderSaveState();
   renderLibrary();
-  setMessage(`Saved “${name}” to My Songs.`);
+  setMessage(
+    wasSaved && previousName !== name
+      ? `Renamed to “${name}”.`
+      : `Saved “${name}” to My Songs.`
+  );
 }
 
 /* ------------------------------------------------------------------- new */
 
-function startFreshSong(message) {
+function startFreshSong(prefix) {
   stopPlayback();
-  state.song = createSong('New song');
+  state.song = freshSong(library);
   state.section = 'A';
   setSongMelody(state.song, state.melodyTrack);
   mobileStepPage = 0;
@@ -1457,23 +1517,38 @@ function startFreshSong(message) {
   renderAll();
   setMobileView('beat');
   el.draftNotice.hidden = true;
-  setMessage(message);
+  setMessage(
+    `${prefix} “${state.song.name}” has a starter beat in part A — change anything you like.`
+  );
 }
 
-function startNewSong() {
-  if (
-    state.dirty &&
-    !window.confirm('Start a new song? Your saved songs stay in My Songs, but unsaved changes here go away.')
-  ) {
+async function startNewSong() {
+  const kept = await askBefore({
+    shouldAsk: state.dirty && isUnsaved(state.song, library),
+    prompt: discardPrompt({ kind: 'new', currentName: state.song.name }),
+    ask: askKid,
+  });
+  if (!kept) {
+    setMessage(`Kept “${state.song.name}”. Nothing was thrown away.`);
     return;
   }
 
-  startFreshSong('Fresh page! There is a starter beat in part A — change anything you like.');
+  startFreshSong('Fresh page!');
 }
 
-function discardDraft() {
-  if (!window.confirm('Discard this draft? It is not in My Songs.')) return;
-  startFreshSong('Draft discarded. Here is a fresh starter beat.');
+async function discardDraft() {
+  const ok = await askBefore({
+    shouldAsk: true,
+    prompt: {
+      title: 'Discard this draft?',
+      body: `“${state.song.name}” is not in My Songs yet, so throwing it away means it is gone for good.`,
+      confirmLabel: 'Discard it',
+      cancelLabel: 'Keep it',
+    },
+    ask: askKid,
+  });
+  if (!ok) return;
+  startFreshSong('Draft discarded.');
 }
 
 /* -------------------------------------------------------------- transport */

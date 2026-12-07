@@ -2117,7 +2117,11 @@
   }
 
   .bg-studio[data-mobile-view='songs'] .bg-library-note {
-    display: none;
+    display: block;
+    flex: 0 0 auto;
+    margin: 0 0 4px;
+    font-size: 0.52rem;
+    line-height: 1.25;
   }
 
   .bg-studio[data-mobile-view='songs'] .bg-mobile-library-pager {
@@ -2137,8 +2141,10 @@
     flex: 1 1 auto;
     min-height: 0;
     gap: 0.2rem;
-    overflow: hidden;
+    overflow-y: auto;
     grid-template-columns: 1fr;
+    align-content: start;
+    grid-auto-rows: minmax(56px, max-content);
     scrollbar-width: none;
   }
 
@@ -2662,4 +2668,36 @@
 .bg-cell.is-held .bg-cell-hold,
 .bg-melody-cell.is-held .bg-cell-hold {
   color: var(--track-color);
+}
+
+/* The saved song a kid has open right now. */
+.bg-song.is-current {
+  border-color: var(--green);
+  background: #233a2b;
+}
+
+.bg-song.is-current .bg-song-load:hover {
+  background: #2c4a36;
+}
+
+.bg-song-now {
+  display: inline-block;
+  margin-left: 0.15rem;
+  padding: 0 0.3rem;
+  font-family: var(--font-body);
+  font-size: 0.55rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #08170d;
+  background: var(--green);
+  border: 2px solid var(--ink);
+  vertical-align: middle;
+}
+
+/* A wide screen has room for two saved songs side by side. */
+@media (min-width: 760px) {
+  .bg-studio[data-mobile-view='songs'] .bg-song-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

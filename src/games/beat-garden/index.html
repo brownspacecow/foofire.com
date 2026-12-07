@@ -56,7 +56,7 @@
           <span class="bg-brand-mark" aria-hidden="true">🌱</span>
           <div class="bg-now-meta">
             <p class="bg-brand-kicker">Now growing</p>
-            <p class="bg-now-name" id="song-name">My first song</p>
+            <p class="bg-now-name" id="song-name">My song 1</p>
             <p class="bg-save-state" id="save-state" data-state="draft">Draft</p>
           </div>
           <div class="bg-song-actions">
@@ -99,7 +99,7 @@
 
         <header class="bg-mobile-bar" aria-label="Studio controls">
           <div class="bg-mobile-song">
-            <span class="bg-mobile-song-name" id="mobile-song-name">My first song</span>
+            <span class="bg-mobile-song-name" id="mobile-song-name">My song 1</span>
             <span class="bg-mobile-song-state" id="mobile-song-state" data-state="draft">
               Draft
             </span>
@@ -347,7 +347,8 @@
             </div>
           </div>
           <p class="bg-library-note">
-            Saved in this browser on this device — no accounts and nothing uploaded.
+            Tap a song to open it, <strong>New song</strong> to start fresh, or save a song again
+            to rename it. Everything stays on this device.
           </p>
           <div class="bg-song-list" id="song-list"></div>
         </section>
@@ -397,6 +398,14 @@
               Drag <strong>Tempo</strong> to speed it up or slow it down, then press
               <strong>Save song</strong> and give it a name. It stays under My Songs.
             </li>
+            <li>
+              Keep as many songs as you like. <strong>My Songs</strong> shows them newest first with
+              the one you have open marked <strong>Now open</strong>: tap another to open it,
+              <strong>New song</strong> starts a fresh one, and the bin button deletes one. If a song
+              has changes you have not saved, Beat Garden asks before it switches away, and
+              cancelling keeps everything as it was. Save the open song again with a new name to
+              rename it.
+            </li>
           </ol>
         </div>
       </section>
@@ -428,6 +437,17 @@
         <div class="bg-dialog-actions">
           <button class="bg-btn ghost" id="save-cancel" type="button">Cancel</button>
           <button class="bg-btn accent" type="submit" value="save">Save to My Songs</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="confirm-dialog" class="bg-dialog" aria-labelledby="confirm-title">
+      <form method="dialog">
+        <h2 id="confirm-title">Are you sure?</h2>
+        <p id="confirm-body"></p>
+        <div class="bg-dialog-actions">
+          <button class="bg-btn ghost" id="confirm-cancel" type="button">Keep editing</button>
+          <button class="bg-btn accent" id="confirm-yes" type="button">Yes</button>
         </div>
       </form>
     </dialog>
