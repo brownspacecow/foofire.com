@@ -332,6 +332,12 @@ offers only notes that fit, so nothing sounds wrong. Changing scale keeps the tu
 a note the new scale does not have moves to its closest note. Three octaves do not always fit
 on screen, so the piano opens on its lowest note and swipes up through the higher
 octaves (the step numbers stay pinned at the top); a tall screen fits all of them.
+A note can last longer than a step: drag a lit pad's right edge sideways and it holds
+across the next beats (the tail glows in the same colour, the drag tells you how many
+beats it now holds, and playback sustains it that long). Tapping one of those held
+beats takes the whole note away, and the length is saved with the song. Drum hits
+stay one step; notes and chords stretch.
+
 Every pad prints its note with the octave (`D3`, `G5`, `A6`). The instrument a melody
 was written on is saved with the song, so reopening it — in this tab, another tab or
 after a refresh — puts the piano back on those rows. The chord shelf plays a whole

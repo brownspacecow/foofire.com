@@ -7,7 +7,7 @@
  * and saved straight to localStorage.
  * ---------------------------------------------------------------------- */
 
-const VERSION = 5;
+const VERSION = 6;
 export const STEPS_PER_PATTERN = 16;
 export const SECTION_IDS = ['A', 'B', 'C', 'D'];
 export const MAX_CHAIN = 16;
@@ -213,16 +213,18 @@ function muteMap(raw) {
 export function createPattern() {
   const steps = {};
   const notes = {};
+  const lengths = {};
   const chords = Array(STEPS_PER_PATTERN).fill(null);
 
   for (const track of TRACKS) {
     steps[track.id] = Array(STEPS_PER_PATTERN).fill(false);
+    lengths[track.id] = Array(STEPS_PER_PATTERN).fill(1);
     if (track.kind === 'melodic') {
       notes[track.id] = Array(STEPS_PER_PATTERN).fill(track.defaultNote);
     }
   }
 
-  return { steps, notes, chords };
+  return { steps, notes, lengths, chords };
 }
 
 /** The little beat that waits in part A so the page makes music immediately. */
@@ -286,12 +288,21 @@ function normalizePattern(raw, scaleId = DEFAULT_SCALE) {
 
   const steps = raw.steps && typeof raw.steps === 'object' ? raw.steps : {};
   const notes = raw.notes && typeof raw.notes === 'object' ? raw.notes : {};
+  const lengths = raw.lengths && typeof raw.lengths === 'object' ? raw.lengths : {};
   const chords = Array.isArray(raw.chords) ? raw.chords : [];
 
   for (const track of TRACKS) {
     const source = Array.isArray(steps[track.id]) ? steps[track.id] : [];
+    const spellings = Array.isArray(lengths[track.id]) ? lengths[track.id] : [];
     for (let index = 0; index < STEPS_PER_PATTERN; index += 1) {
       pattern.steps[track.id][index] = source[index] === true;
+      // Saves from before notes could be held have no lengths: one step each.
+      pattern.lengths[track.id][index] = clampInt(
+        spellings[index] ?? 1,
+        1,
+        STEPS_PER_PATTERN - index,
+        1
+      );
     }
     if (track.kind === 'melodic') {
       const stored = notes[track.id];
@@ -416,6 +427,11 @@ export function toggleStep(song, section, trackId, index) {
   pattern.steps[track.id][position] = !pattern.steps[track.id][position];
   const on = pattern.steps[track.id][position];
 
+  // A note planted again starts as a single beat, not as its old length.
+  if (on && Array.isArray(pattern.lengths?.[track.id])) {
+    pattern.lengths[track.id][position] = 1;
+  }
+
   if (on && track.kind === 'chord' && Array.isArray(pattern.chords)) {
     // Planting straight on the grid still gets a real chord to play.
     if (!normalizeChord(pattern.chords[position])) {
@@ -458,6 +474,52 @@ export function stepNote(song, section, trackId, step) {
   if (!pattern || !track || track.kind !== 'melodic') return 0;
   const position = clampInt(step, 0, STEPS_PER_PATTERN - 1, 0);
   return clampDegree(pattern.notes[track.id]?.[position] ?? track.defaultNote, song.scale);
+}
+
+/** How many steps a note that starts on `step` is held for. */
+export function stepLength(song, section, trackId, step) {
+  const pattern = sectionPattern(song, section);
+  const track = trackById(trackId);
+  if (!pattern || !track) return 1;
+  const position = clampInt(step, 0, STEPS_PER_PATTERN - 1, 0);
+  const stored = pattern.lengths?.[track.id]?.[position];
+  return clampInt(stored ?? 1, 1, STEPS_PER_PATTERN - position, 1);
+}
+
+/**
+ * Hold a lit note for more beats. Returns the length it now keeps, or null when
+ * there is no step to stretch.
+ */
+export function setStepLength(song, section, trackId, step, length) {
+  const pattern = sectionPattern(song, section);
+  const track = trackById(trackId);
+  if (!pattern || !track) return null;
+  const position = clampInt(step, 0, STEPS_PER_PATTERN - 1, -1);
+  if (position < 0 || pattern.steps?.[track.id]?.[position] !== true) return null;
+  if (!Array.isArray(pattern.lengths?.[track.id])) return null;
+
+  const next = clampInt(length, 1, STEPS_PER_PATTERN - position, 1);
+  pattern.lengths[track.id][position] = next;
+  return next;
+}
+
+/**
+ * Which note covers a step: where it starts, how long it is, and whether this
+ * step is the note's own start or a later beat held by it.
+ */
+export function stepHold(song, section, trackId, step) {
+  const pattern = sectionPattern(song, section);
+  const track = trackById(trackId);
+  const position = clampInt(step, 0, STEPS_PER_PATTERN - 1, -1);
+  if (!pattern || !track || position < 0) return { onset: -1, length: 0, held: false };
+
+  for (let onset = 0; onset <= position; onset += 1) {
+    if (pattern.steps?.[track.id]?.[onset] !== true) continue;
+    const length = stepLength(song, section, track.id, onset);
+    if (onset + length > position) return { onset, length, held: onset !== position };
+  }
+
+  return { onset: -1, length: 0, held: false };
 }
 
 /**

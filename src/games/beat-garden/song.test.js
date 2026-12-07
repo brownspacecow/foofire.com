@@ -34,11 +34,14 @@ import {
   scaleName,
   setSongMelody,
   setSongScale,
+  setStepLength,
   setStepNote,
   songFromJSON,
   songMelody,
   songToJSON,
   stepChord,
+  stepHold,
+  stepLength,
   stepNote,
   toggleStep,
   toggleTrackMute,
@@ -644,6 +647,74 @@ test('every scale climbs in tune and brings chords that fit it', () => {
   assert.equal(songFromJSON(songToJSON(mode)).scale, 'major');
   assert.equal(normalizeSong({ name: 'Mood', scale: 'dorian' }).scale, 'dorian');
   assert.equal(normalizeSong({ name: 'Mood', scale: 'polka' }).scale, 'pentatonic');
+});
+
+test('a note can be dragged to hold for more beats', () => {
+  const song = createSong('Long notes');
+  clearPattern(song, 'A');
+  assert.equal(stepLength(song, 'A', 'keys', 0), 1);
+  assert.deepEqual(stepHold(song, 'A', 'keys', 0), { onset: -1, length: 0, held: false });
+
+  toggleStep(song, 'A', 'keys', 0);
+  assert.equal(stepLength(song, 'A', 'keys', 0), 1);
+  assert.equal(setStepLength(song, 'A', 'keys', 0, 3), 3);
+  assert.equal(stepLength(song, 'A', 'keys', 0), 3);
+
+  // Steps 1 and 2 are now held by the note that starts on step 0.
+  assert.deepEqual(stepHold(song, 'A', 'keys', 0), { onset: 0, length: 3, held: false });
+  assert.deepEqual(stepHold(song, 'A', 'keys', 2), { onset: 0, length: 3, held: true });
+  assert.deepEqual(stepHold(song, 'A', 'keys', 3), { onset: -1, length: 0, held: false });
+
+  // A note never runs past the end of the part, and only a lit step can hold.
+  assert.equal(setStepLength(song, 'A', 'keys', 0, 99), 16);
+  assert.equal(setStepLength(song, 'A', 'keys', 5, 4), null);
+  toggleStep(song, 'A', 'keys', 12);
+  assert.equal(setStepLength(song, 'A', 'keys', 12, 9), 4);
+
+  // Taking a note away clears its hold; planting it again starts at one beat.
+  toggleStep(song, 'A', 'keys', 0);
+  assert.deepEqual(stepHold(song, 'A', 'keys', 2), { onset: -1, length: 0, held: false });
+  toggleStep(song, 'A', 'keys', 0);
+  assert.equal(stepLength(song, 'A', 'keys', 0), 1);
+
+  // Chords hold too, and a held chord is removed from the step that starts it.
+  placeChord(song, 'A', 4, defaultChord(song.scale));
+  assert.equal(setStepLength(song, 'A', 'chords', 4, 2), 2);
+  assert.deepEqual(stepHold(song, 'A', 'chords', 5), { onset: 4, length: 2, held: true });
+
+  // Long holds are saved with the song.
+  const restored = songFromJSON(songToJSON(song));
+  assert.equal(stepLength(restored, 'A', 'keys', 12), 4);
+  assert.equal(stepLength(restored, 'A', 'chords', 4), 2);
+
+  // Saves from before notes could be held give every note one step.
+  const old = normalizeSong({
+    version: 4,
+    name: 'Old',
+    patterns: { A: { steps: { keys: [true, true] }, notes: { keys: [0, 2] } } },
+  });
+  assert.equal(stepLength(old, 'A', 'keys', 0), 1);
+  assert.deepEqual(stepHold(old, 'A', 'keys', 1), { onset: 1, length: 1, held: false });
+
+  // Junk lengths are repaired instead of breaking the part.
+  const junk = normalizeSong({
+    name: 'Junk',
+    patterns: {
+      A: { steps: { keys: [true, true] }, lengths: { keys: [0, 99, 'x'] } },
+    },
+  });
+  assert.equal(stepLength(junk, 'A', 'keys', 0), 1);
+  assert.equal(stepLength(junk, 'A', 'keys', 1), 15);
+  assert.equal(stepLength(junk, 'A', 'keys', 2), 1);
+
+  // Changing scale keeps the hold.
+  const tune = createSong('Scale');
+  tune.scale = 'major';
+  toggleStep(tune, 'A', 'keys', 0);
+  setStepLength(tune, 'A', 'keys', 0, 4);
+  setSongScale(tune, 'pentatonic');
+  assert.equal(stepLength(tune, 'A', 'keys', 0), 4);
+  assert.equal(stepHold(tune, 'A', 'keys', 3).held, true);
 });
 
 test('no chord a scale offers ever leaves that scale', () => {

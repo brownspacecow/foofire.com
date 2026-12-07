@@ -33,11 +33,14 @@ import {
   scaleName,
   setSongMelody,
   setSongScale,
+  setStepLength,
   setStepNote,
   songFromJSON,
   songMelody,
   songToJSON,
   stepChord,
+  stepHold,
+  stepLength,
   stepNote,
   toggleStep,
   toggleTrackMute,
@@ -436,6 +439,13 @@ function buildGrid() {
         note.setAttribute('aria-hidden', 'true');
         cell.append(note);
       }
+      if (track.kind !== 'drum') {
+        // Drum hits have nothing to hold, so only notes get the drag edge.
+        const grip = document.createElement('span');
+        grip.className = 'bg-cell-grip';
+        grip.setAttribute('aria-hidden', 'true');
+        cell.append(grip);
+      }
       cell.addEventListener('click', () => handleStepClick(track, step));
       row.append(cell);
       cellEls.set(cellKey(track.id, step), cell);
@@ -456,30 +466,48 @@ function renderGrid() {
       const cell = cellEls.get(cellKey(track.id, step));
       if (!cell) continue;
       const on = steps[step] === true;
+      const hold =
+        track.kind === 'drum'
+          ? { onset: -1, length: 0, held: false }
+          : stepHold(state.song, state.section, track.id, step);
+      const held = !on && hold.held;
+      const beats = on ? stepLength(state.song, state.section, track.id, step) : 0;
+      const heldText = beats > 1 ? `, holds ${beats} beats` : '';
       cell.classList.toggle('is-on', on);
+      cell.classList.toggle('is-held', held);
       cell.setAttribute('aria-pressed', String(on));
 
       if (track.kind === 'melodic') {
         const label = cell.querySelector('.bg-cell-note');
+        // A held cell belongs to the note that started it, so it names that
+        // note, not whatever was last planted on this step.
+        const noteStep = held ? hold.onset : step;
         // The octave stays on the pad: with three octaves, "C" is not enough.
         const note = noteNameFor(
           track.id,
-          stepNote(state.song, state.section, track.id, step),
+          stepNote(state.song, state.section, track.id, noteStep),
           state.song.keyIndex,
           state.song.scale
         );
         if (label) label.textContent = on ? note : '';
-        cell.setAttribute('aria-label', `${track.name}, step ${step + 1}, ${note}`);
+        cell.setAttribute(
+          'aria-label',
+          held
+            ? `${track.name}, step ${step + 1}, ${note} held from step ${hold.onset + 1}`
+            : `${track.name}, step ${step + 1}, ${note}${heldText}`
+        );
       }
 
       if (track.kind === 'chord') {
         const label = cell.querySelector('.bg-cell-note');
-        const chord = stepChord(state.song, state.section, step);
+        const chord = stepChord(state.song, state.section, held ? hold.onset : step);
         const name = chord ? chordLabel(chord, state.song.keyIndex) : '';
         if (label) label.textContent = on && name ? name : '';
         cell.setAttribute(
           'aria-label',
-          `${track.name}, step ${step + 1}${on && name ? `, ${name} chord` : ''}`
+          held
+            ? `${track.name}, step ${step + 1}${name ? `, ${name} chord` : ''} held from step ${hold.onset + 1}`
+            : `${track.name}, step ${step + 1}${on && name ? `, ${name} chord` : ''}${heldText}`
         );
       }
     }
@@ -529,6 +557,21 @@ function selectMelodyTrack(track, { scroll = false } = {}) {
 }
 
 function handleStepClick(track, step) {
+  if (performance.now() < suppressClickUntil) return;
+
+  // Tapping the held part of a note takes the whole note away, so a long note
+  // never hides a step the kid cannot get at.
+  const hold = stepHold(state.song, state.section, track.id, step);
+  if (hold.held) {
+    toggleStep(state.song, state.section, track.id, hold.onset);
+    markChanged();
+    renderGrid();
+    renderChords();
+    renderMelody();
+    setMessage(`${track.name}: note removed.`);
+    return;
+  }
+
   if (track.kind === 'chord') {
     const result = placeChord(state.song, state.section, step, currentChord());
     if (!result) return;
@@ -716,6 +759,10 @@ function buildMelodyGrid(track, scale) {
       cell.dataset.degree = String(degree);
       cell.dataset.step = String(step);
       cell.setAttribute('aria-pressed', 'false');
+      const grip = document.createElement('span');
+      grip.className = 'bg-cell-grip';
+      grip.setAttribute('aria-hidden', 'true');
+      cell.append(grip);
       cell.addEventListener('click', () => handleMelodyClick(track, degree, step));
       row.append(cell);
       pianoCellEls.set(pianoKey(track.id, degree, step), cell);
@@ -736,18 +783,44 @@ function paintMelody(track, scale) {
         stepNote(state.song, state.section, track.id, step) === degree;
       cell.classList.toggle('is-on', on);
       cell.setAttribute('aria-pressed', String(on));
+      const hold = stepHold(state.song, state.section, track.id, step);
+      const held =
+        !on &&
+        hold.held &&
+        stepNote(state.song, state.section, track.id, hold.onset) === degree;
+      cell.classList.toggle('is-held', held);
       const name = noteNameFor(track.id, degree, state.song.keyIndex, scale.id);
+      const beats = on ? stepLength(state.song, state.section, track.id, step) : 0;
       cell.setAttribute(
         'aria-label',
-        `${track.name}, step ${step + 1}, ${name}. ${on ? 'Tap to remove.' : 'Tap to plant.'}`
+        held
+          ? `${track.name}, step ${step + 1}, ${name} held from step ${hold.onset + 1}. Tap to remove.`
+          : `${track.name}, step ${step + 1}, ${name}. ${
+              on
+                ? beats > 1
+                  ? `Holds ${beats} beats. Tap to remove.`
+                  : 'Tap to remove.'
+                : 'Tap to plant.'
+            }`
       );
     }
   }
 }
 
 function handleMelodyClick(track, degree, step) {
+  if (performance.now() < suppressClickUntil) return;
   const pattern = state.song.patterns[state.section];
   if (!pattern) return;
+
+  const hold = stepHold(state.song, state.section, track.id, step);
+  if (hold.held && stepNote(state.song, state.section, track.id, hold.onset) === degree) {
+    toggleStep(state.song, state.section, track.id, hold.onset);
+    markChanged();
+    renderGrid();
+    renderMelody();
+    setMessage(`${track.name}: note removed.`);
+    return;
+  }
 
   const on = pattern.steps[track.id]?.[step] === true;
   const current = stepNote(state.song, state.section, track.id, step);
@@ -766,6 +839,113 @@ function handleMelodyClick(track, degree, step) {
   renderGrid();
   renderMelody();
 }
+
+/* ------------------------------------------------------------ note lengths */
+
+const resize = {
+  pointerId: null,
+  trackId: null,
+  onset: -1,
+  startX: 0,
+  stepWidth: 44,
+  startLength: 1,
+  lastLength: 1,
+  moved: false,
+  cell: null,
+};
+
+let suppressClickUntil = 0;
+
+/* Which note a pointer landed on, if it can be stretched. */
+function resizeTarget(event) {
+  const cell = event.target.closest?.('.bg-cell, .bg-melody-cell');
+  if (!cell) return null;
+  const track = TRACKS.find((entry) => entry.id === cell.dataset.track);
+  // A drum hit is a single hit; only notes and chords can hold.
+  if (!track || track.kind === 'drum') return null;
+
+  const hold = stepHold(state.song, state.section, track.id, Number(cell.dataset.step));
+  if (hold.onset < 0) return null;
+
+  if (track.kind === 'melodic') {
+    const degree = Number(cell.dataset.degree);
+    if (
+      Number.isFinite(degree) &&
+      stepNote(state.song, state.section, track.id, hold.onset) !== degree
+    ) {
+      return null;
+    }
+  }
+
+  return { cell, track, hold };
+}
+
+function startResize(event) {
+  if (event.pointerType === 'mouse' && event.button !== 0) return;
+  const target = resizeTarget(event);
+  if (!target) return;
+
+  resize.pointerId = event.pointerId;
+  resize.trackId = target.track.id;
+  resize.onset = target.hold.onset;
+  resize.startX = event.clientX;
+  resize.stepWidth = Math.max(8, target.cell.getBoundingClientRect().width);
+  resize.startLength = target.hold.length;
+  resize.lastLength = target.hold.length;
+  resize.moved = false;
+  resize.cell = target.cell;
+  target.cell.classList.add('is-resizing');
+
+  window.addEventListener('pointermove', moveResize);
+  window.addEventListener('pointerup', endResize);
+  window.addEventListener('pointercancel', endResize);
+}
+
+function moveResize(event) {
+  if (resize.onset < 0) return;
+  const steps = Math.round((event.clientX - resize.startX) / resize.stepWidth);
+  const next = setStepLength(
+    state.song,
+    state.section,
+    resize.trackId,
+    resize.onset,
+    resize.startLength + steps
+  );
+  if (next === null) return;
+  if (Math.abs(event.clientX - resize.startX) > 4) resize.moved = true;
+
+  if (next !== resize.lastLength) {
+    resize.lastLength = next;
+    markChanged();
+    renderGrid();
+    renderMelody();
+  }
+  if (event.cancelable) event.preventDefault();
+}
+
+function endResize(event) {
+  window.removeEventListener('pointermove', moveResize);
+  window.removeEventListener('pointerup', endResize);
+  window.removeEventListener('pointercancel', endResize);
+
+  if (resize.onset >= 0 && resize.moved) {
+    // The pointerup that ends a drag still fires a click on the pad; skip it so
+    // stretching a note never deletes it.
+    suppressClickUntil = performance.now() + 400;
+    const beats = stepLength(state.song, state.section, resize.trackId, resize.onset);
+    setMessage(beats === 1 ? 'Note holds 1 beat.' : `Note holds ${beats} beats.`);
+  }
+
+  resize.cell?.classList.remove('is-resizing');
+  resize.pointerId = null;
+  resize.onset = -1;
+  resize.moved = false;
+  resize.cell = null;
+  if (event?.cancelable) event.preventDefault();
+}
+
+el.grid.addEventListener('pointerdown', startResize);
+if (el.melodyGrid) el.melodyGrid.addEventListener('pointerdown', startResize);
 
 /* ------------------------------------------------------------- part tabs */
 
@@ -1226,19 +1406,19 @@ function triggerStep(sectionId, localStep, when) {
     if (track.kind === 'chord') {
       const chord = stepChord(state.song, sectionId, localStep);
       if (!chord) continue;
-      const length = stepDuration() * 2.2;
+      const beats = stepLength(state.song, sectionId, track.id, localStep);
+      const length = stepDuration() * Math.max(2.2, beats * 0.95);
       for (const midi of chordMidis(chord, state.song.keyIndex)) {
         audio.playNote(track.sound, midi, when, length, 0.5);
       }
       continue;
     }
 
-    const length =
-      track.sound === 'bells'
-        ? stepDuration() * 2.4
-        : track.sound === 'keys'
-          ? stepDuration() * 1.5
-          : stepDuration() * 1.1;
+    // A dragged-out note rings for as many beats as it is long, never less
+    // than the instrument's own natural tail.
+    const beats = stepLength(state.song, sectionId, track.id, localStep);
+    const natural = track.sound === 'bells' ? 2.4 : track.sound === 'keys' ? 1.5 : 1.1;
+    const length = stepDuration() * Math.max(natural, beats * 0.95);
     const midi = noteToMidi(
       track.id,
       stepNote(state.song, sectionId, track.id, localStep),

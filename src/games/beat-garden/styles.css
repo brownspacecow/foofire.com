@@ -2609,3 +2609,39 @@
     grid-column: span 2;
   }
 }
+
+/* A lit note can be dragged by its right edge to hold more beats. */
+.bg-cell,
+.bg-melody-cell {
+  touch-action: pan-y pinch-zoom;
+}
+
+.bg-cell.is-held,
+.bg-melody-cell.is-held {
+  background: color-mix(in srgb, var(--track-color) 30%, #1a0f38);
+  border-color: color-mix(in srgb, var(--track-color) 55%, #33246a);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--track-color) 28%, transparent);
+}
+
+.bg-cell-grip {
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  right: 3px;
+  display: none;
+  width: 8px;
+  border-radius: 4px;
+  background: rgba(10, 5, 24, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+  cursor: ew-resize;
+}
+
+.bg-cell.is-on .bg-cell-grip,
+.bg-melody-cell.is-on .bg-cell-grip {
+  display: block;
+}
+
+.bg-cell.is-resizing .bg-cell-grip,
+.bg-melody-cell.is-resizing .bg-cell-grip {
+  background: rgba(255, 255, 255, 0.75);
+}
