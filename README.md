@@ -383,9 +383,10 @@ stays one row: a compact chip keeps the song name and its save state (`DRAFT`,
 seven rows stay on screen with no stage or page scrolling — down to 568×320.
 Below about 640px wide in landscape, Piano gives up the song chip for the melody
 picker; on 480px-wide landscape the chip leaves the row (screen readers still get
-it) and a small colour-coded dot beside the page readout carries the save state,
-the grid pages four steps at a time and the melody picker hides (tap a melodic
-pad in Beat to switch tracks), so the bar never clips. Songs and Setup have no
+it) and a small colour-coded dot in the page readout's place carries the save
+state, the controls shrink to 32px, the grid pages four steps at a time and the
+melody picker hides (tap a melodic pad in Beat to switch tracks), so the bar
+never clips and no control is dropped. Songs and Setup have no
 pager, so there the dot gives way to a short state word (`DRAFT`, `UNSAVED`,
 `SAVED`) in the bar. Status messages ride in the 16px step-number strip at the top
 of the stage — the one band with no controls — and ignore pointer events, so a
@@ -399,10 +400,13 @@ the music is always in view. Turn it off and the view stays exactly where it was
 put — handy for planting pads on page one while the song loops — and the switch
 catches up on its own, mid-play, when it is turned back on. The choice is
 remembered in `localStorage` (`beatGarden.follow.v1`), so a kid who likes a still
-view keeps it. In landscape the switch takes the page readout's place in the bar
-(the song chip already spells the save state out in a word); on 480px-wide
-landscape, where the bar has no room for a sixth control, the readout and its dot
-keep their spots and Following is set in portrait.
+view keeps it. No layout hides it: in landscape the switch takes the page
+readout's place in the bar (the song chip already spells the save state out in a
+word), and on 480px-wide landscape every bar control gives a few pixels back —
+32px buttons, and the readout keeps only its save-state dot — so Follow still has
+its slot with nothing clipped. The switch is part of the step pager, so Songs and
+Setup, which have no steps, do not show it; turning it on or off and coming back
+to Beat or Piano finds it just as it was left.
 
 Songs live in `localStorage` and **My Songs** is a real little library: **Save
 song** puts a named copy there, newest first, with the song you have open marked

@@ -2581,15 +2581,35 @@
   }
 
   /*
-   * With the chip gone the readout's dot is the only save state, so at 480px
-   * wide the readout keeps its place and Following is set in portrait.
+   * Even this bar has to hold Follow, so every control gives a few pixels back:
+   * 32px buttons are still comfortably pressable, and the readout keeps only
+   * its save-state dot — the page number is still announced by the step label.
    */
-  #follow-toggle {
+  .bg-mobile-page-button,
+  .bg-follow {
+    flex: 0 0 32px;
+    width: 32px;
+  }
+
+  .bg-mobile-action {
+    flex: 0 0 32px;
+    width: 32px;
+    min-width: 32px;
+  }
+
+  .bg-mobile-mode {
+    min-width: 32px;
+  }
+
+  #mobile-page-count-text {
     display: none;
   }
 
   .bg-mobile-pager #mobile-page-count {
     display: inline-flex;
+    min-width: 0;
+    gap: 0;
+    padding: 0 3px;
   }
 
   .bg-mobile-state-dot {
