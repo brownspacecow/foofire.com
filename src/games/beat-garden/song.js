@@ -513,6 +513,12 @@ export function stepHold(song, section, trackId, step) {
   const position = clampInt(step, 0, STEPS_PER_PATTERN - 1, -1);
   if (!pattern || !track || position < 0) return { onset: -1, length: 0, held: false };
 
+  // A step with its own note owns itself, even when an earlier long note
+  // reaches over it, so tapping that pad takes away its own note.
+  if (pattern.steps?.[track.id]?.[position] === true) {
+    return { onset: position, length: stepLength(song, section, track.id, position), held: false };
+  }
+
   for (let onset = 0; onset <= position; onset += 1) {
     if (pattern.steps?.[track.id]?.[onset] !== true) continue;
     const length = stepLength(song, section, track.id, onset);

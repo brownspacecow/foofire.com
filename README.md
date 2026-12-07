@@ -333,10 +333,18 @@ a note the new scale does not have moves to its closest note. Three octaves do n
 on screen, so the piano opens on its lowest note and swipes up through the higher
 octaves (the step numbers stay pinned at the top); a tall screen fits all of them.
 A note can last longer than a step: drag a lit pad's right edge sideways and it holds
-across the next beats (the tail glows in the same colour, the drag tells you how many
-beats it now holds, and playback sustains it that long). Tapping one of those held
-beats takes the whole note away, and the length is saved with the song. Drum hits
-stay one step; notes and chords stretch.
+across the next beats (the tail glows in the same colour, a `×3` badge on the pad says
+how many beats it lasts, the drag tells you how many beats it now holds, and playback
+sustains it that long). The same works from the keyboard: focus a lit pad and press →
+to hold it one beat longer or ← to shorten it, clamped to one beat at the low end and
+to the end of the part at the high end, with the same message and pad name. Tapping
+one of those held beats takes the whole note away, and the length is saved with the
+song. Drum hits stay one step; notes and chords stretch.
+
+A held note is not just scheduled longer, it is played longer: the synth keeps a
+higher sustain while it is held and releases on time, a fresh press on the same
+instrument and pitch takes over from the voice still ringing, and pressing Stop
+releases every voice instead of leaving one hanging.
 
 Every pad prints its note with the octave (`D3`, `G5`, `A6`). The instrument a melody
 was written on is saved with the song, so reopening it — in this tab, another tab or

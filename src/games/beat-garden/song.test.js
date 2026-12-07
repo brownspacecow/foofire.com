@@ -682,6 +682,16 @@ test('a note can be dragged to hold for more beats', () => {
   assert.equal(setStepLength(song, 'A', 'chords', 4, 2), 2);
   assert.deepEqual(stepHold(song, 'A', 'chords', 5), { onset: 4, length: 2, held: true });
 
+  // A pad with its own note stays its own pad, even when an earlier long note
+  // reaches over it, so tapping it takes away that note and not the long one.
+  toggleStep(song, 'A', 'keys', 8);
+  assert.equal(setStepLength(song, 'A', 'keys', 8, 3), 3);
+  toggleStep(song, 'A', 'keys', 9);
+  assert.deepEqual(stepHold(song, 'A', 'keys', 9), { onset: 9, length: 1, held: false });
+  toggleStep(song, 'A', 'keys', 9);
+  assert.deepEqual(stepHold(song, 'A', 'keys', 9), { onset: 8, length: 3, held: true });
+  assert.equal(stepLength(song, 'A', 'keys', 8), 3);
+
   // Long holds are saved with the song.
   const restored = songFromJSON(songToJSON(song));
   assert.equal(stepLength(restored, 'A', 'keys', 12), 4);

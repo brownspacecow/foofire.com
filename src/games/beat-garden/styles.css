@@ -2645,3 +2645,21 @@
 .bg-melody-cell.is-resizing .bg-cell-grip {
   background: rgba(255, 255, 255, 0.75);
 }
+
+/* How many beats a held note lasts, written on its pad and its tail. */
+.bg-cell-hold {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  font-family: var(--font-body);
+  font-size: 0.5rem;
+  font-weight: 800;
+  line-height: 1;
+  color: rgba(10, 5, 24, 0.75);
+  pointer-events: none;
+}
+
+.bg-cell.is-held .bg-cell-hold,
+.bg-melody-cell.is-held .bg-cell-hold {
+  color: var(--track-color);
+}

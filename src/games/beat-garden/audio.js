@@ -18,6 +18,9 @@ export class GardenAudio {
     this.muted = false;
     this.tempo = 96;
     this.noiseBuffer = null;
+    // One ringing voice per instrument and pitch, so a repeated press takes
+    // over from the note still sounding there instead of stacking on it.
+    this.voices = new Map();
   }
 
   async start() {
@@ -26,11 +29,17 @@ export class GardenAudio {
     return this.ctx;
   }
 
-  build() {
-    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+  createContext() {
+    const AudioCtor =
+      typeof window !== 'undefined'
+        ? window.AudioContext || window.webkitAudioContext
+        : null;
     if (!AudioCtor) throw new Error('This browser does not support Web Audio.');
+    return new AudioCtor();
+  }
 
-    const ctx = new AudioCtor();
+  build(context) {
+    const ctx = context || this.createContext();
     this.ctx = ctx;
 
     const compressor = ctx.createDynamicsCompressor();
@@ -185,13 +194,16 @@ export class GardenAudio {
     this.cleanupAfter(cleanups, start + 0.6);
   }
 
-  playNote(sound, midi, when, duration = 0.25, level = 1) {
+  playNote(sound, midi, when, duration = 0.25, level = 1, beats = 1) {
     if (!this.ready) return;
     const ctx = this.ctx;
     const start = Math.max(Number(when) || ctx.currentTime, ctx.currentTime + 0.002);
     const frequency = mtof(Number(midi) || 60);
     const length = Math.max(0.06, Number(duration) || 0.25);
     const loudness = clamp(Number(level) || 0, 0, 1) || 1;
+
+    const voiceKey = `${sound}:${Math.round(Number(midi) || 60)}`;
+    this.releaseVoice(this.voices.get(voiceKey), start);
 
     const amp = ctx.createGain();
     amp.gain.value = 0.0001;
@@ -274,7 +286,15 @@ export class GardenAudio {
     // Chords play several voices at once, so they can ask to sit lower.
     send.gain.value *= loudness;
 
-    const held = Math.max(0.0002, peak * sustain * loudness);
+    // A short note keeps its natural decay, but a note dragged out to hold
+    // several beats has to stay audible while it is held, so its sustain floor
+    // is lifted above the tiny tail a one-shot note is allowed to leave.
+    const holdFloor = sound === 'bass' ? 0.62 : sound === 'bells' ? 0.28 : 0.42;
+    const sustaining = Number(beats) > 1;
+    const held = Math.max(
+      0.0002,
+      peak * loudness * (sustaining ? Math.max(sustain, holdFloor) : sustain)
+    );
     const peakLevel = peak * loudness;
     const decayAt = start + attack + decay;
     const holdAt = Math.max(start + length, decayAt + 0.02);
@@ -296,13 +316,59 @@ export class GardenAudio {
       osc.stop(stopAt + 0.03);
     }
 
-    this.cleanupAfter(nodes.concat(sources), stopAt + 0.2);
+    const voice = { sound, midi, gain: amp, sources, stopAt, dead: false };
+    this.voices.set(voiceKey, voice);
+    this.cleanupAfter(nodes.concat(sources), stopAt + 0.2, () => {
+      if (this.voices.get(voiceKey) === voice) this.voices.delete(voiceKey);
+    });
+    return voice;
   }
 
-  cleanupAfter(nodes, time) {
+  /** Fade a ringing voice out quickly and stop its oscillators. */
+  releaseVoice(voice, when) {
+    if (!voice || voice.dead || !this.ctx) return;
+    voice.dead = true;
+    const at = Math.max(Number(when) || this.ctx.currentTime, this.ctx.currentTime);
+    const fade = 0.05;
+
+    try {
+      if (typeof voice.gain.gain.cancelAndHoldAtTime === 'function') {
+        voice.gain.gain.cancelAndHoldAtTime(at);
+      } else {
+        voice.gain.gain.cancelScheduledValues(at);
+        voice.gain.gain.setValueAtTime(0.0001, at);
+      }
+      voice.gain.gain.exponentialRampToValueAtTime(0.0001, at + fade);
+    } catch (error) {
+      /* the gain is already gone */
+    }
+
+    for (const osc of voice.sources) {
+      try {
+        osc.stop(at + fade + 0.01);
+      } catch (error) {
+        /* this voice was already stopped */
+      }
+    }
+  }
+
+  /** Silence everything, used when playback stops or the song restarts. */
+  stopAll(when) {
+    if (!this.ctx) return;
+    for (const [key, voice] of this.voices) {
+      this.releaseVoice(voice, when);
+      this.voices.delete(key);
+    }
+  }
+
+  activeVoiceCount() {
+    return this.voices.size;
+  }
+
+  cleanupAfter(nodes, time, done) {
     if (!this.ctx) return;
     const delayMs = Math.max(0, (time - this.ctx.currentTime) * 1000) + 60;
-    window.setTimeout(() => {
+    globalThis.setTimeout(() => {
       for (const node of nodes) {
         try {
           node.disconnect();
@@ -310,6 +376,7 @@ export class GardenAudio {
           /* already disconnected */
         }
       }
+      if (done) done();
     }, delayMs);
   }
 }

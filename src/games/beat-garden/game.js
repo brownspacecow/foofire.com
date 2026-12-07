@@ -46,6 +46,7 @@ import {
   toggleTrackMute,
 } from './song.js';
 import { GardenAudio } from './audio.js';
+import { stepSecondsFor, stepVoices } from './voices.js';
 import { readMuted, writeMuted } from '../../utils/audio-prefs.js';
 
 /* ---------------------------------------------------------------- storage */
@@ -444,7 +445,10 @@ function buildGrid() {
         const grip = document.createElement('span');
         grip.className = 'bg-cell-grip';
         grip.setAttribute('aria-hidden', 'true');
-        cell.append(grip);
+        const hold = document.createElement('span');
+        hold.className = 'bg-cell-hold';
+        hold.setAttribute('aria-hidden', 'true');
+        cell.append(grip, hold);
       }
       cell.addEventListener('click', () => handleStepClick(track, step));
       row.append(cell);
@@ -471,11 +475,24 @@ function renderGrid() {
           ? { onset: -1, length: 0, held: false }
           : stepHold(state.song, state.section, track.id, step);
       const held = !on && hold.held;
-      const beats = on ? stepLength(state.song, state.section, track.id, step) : 0;
+      const beats = on
+        ? stepLength(state.song, state.section, track.id, step)
+        : held
+          ? hold.length
+          : 0;
       const heldText = beats > 1 ? `, holds ${beats} beats` : '';
       cell.classList.toggle('is-on', on);
       cell.classList.toggle('is-held', held);
       cell.setAttribute('aria-pressed', String(on));
+
+      if (track.kind !== 'drum') {
+        const badge = cell.querySelector('.bg-cell-hold');
+        if (badge) badge.textContent = beats > 1 && (on || held) ? `×${beats}` : '';
+        cell.title =
+          on || held
+            ? `${beats > 1 ? `Holds ${beats} beats. ` : ''}Drag the right edge, or press ← →, to change the hold.`
+            : '';
+      }
 
       if (track.kind === 'melodic') {
         const label = cell.querySelector('.bg-cell-note');
@@ -575,7 +592,10 @@ function handleStepClick(track, step) {
   if (track.kind === 'chord') {
     const result = placeChord(state.song, state.section, step, currentChord());
     if (!result) return;
-    if (result.on) previewChord(result.chord);
+    if (result.on) {
+      previewChord(result.chord);
+      setMessage('Chord planted. Drag its right edge to hold it longer.');
+    }
     markChanged();
     renderGrid();
     renderChords();
@@ -592,6 +612,7 @@ function handleStepClick(track, step) {
         ? stepNote(state.song, state.section, track.id, step)
         : null
     );
+    setMessage(`${track.name}: note planted. Drag its right edge to hold it longer.`);
   }
 
   if (track.kind === 'melodic') {
@@ -762,7 +783,10 @@ function buildMelodyGrid(track, scale) {
       const grip = document.createElement('span');
       grip.className = 'bg-cell-grip';
       grip.setAttribute('aria-hidden', 'true');
-      cell.append(grip);
+      const badge = document.createElement('span');
+      badge.className = 'bg-cell-hold';
+      badge.setAttribute('aria-hidden', 'true');
+      cell.append(grip, badge);
       cell.addEventListener('click', () => handleMelodyClick(track, degree, step));
       row.append(cell);
       pianoCellEls.set(pianoKey(track.id, degree, step), cell);
@@ -790,7 +814,17 @@ function paintMelody(track, scale) {
         stepNote(state.song, state.section, track.id, hold.onset) === degree;
       cell.classList.toggle('is-held', held);
       const name = noteNameFor(track.id, degree, state.song.keyIndex, scale.id);
-      const beats = on ? stepLength(state.song, state.section, track.id, step) : 0;
+      const beats = on
+        ? stepLength(state.song, state.section, track.id, step)
+        : held
+          ? hold.length
+          : 0;
+      const badge = cell.querySelector('.bg-cell-hold');
+      if (badge) badge.textContent = beats > 1 && (on || held) ? `×${beats}` : '';
+      cell.title =
+        on || held
+          ? `${beats > 1 ? `Holds ${beats} beats. ` : ''}Drag the right edge, or press ← →, to change the hold.`
+          : '';
       cell.setAttribute(
         'aria-label',
         held
@@ -946,6 +980,62 @@ function endResize(event) {
 
 el.grid.addEventListener('pointerdown', startResize);
 if (el.melodyGrid) el.melodyGrid.addEventListener('pointerdown', startResize);
+
+/* Lengthen and shorten a focused note with the arrow keys. */
+function resizeWithKey(event) {
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+
+  const cell = event.target.closest?.('.bg-cell, .bg-melody-cell');
+  if (!cell) return;
+  const track = TRACKS.find((entry) => entry.id === cell.dataset.track);
+  if (!track || track.kind === 'drum') return;
+
+  const hold = stepHold(state.song, state.section, track.id, Number(cell.dataset.step));
+  if (hold.onset < 0) return;
+
+  if (track.kind === 'melodic') {
+    const degree = Number(cell.dataset.degree);
+    if (
+      Number.isFinite(degree) &&
+      stepNote(state.song, state.section, track.id, hold.onset) !== degree
+    ) {
+      return;
+    }
+  }
+
+  // The arrows belong to the note while it has focus, not to the page.
+  event.preventDefault();
+  const direction = event.key === 'ArrowRight' ? 1 : -1;
+  const next = setStepLength(
+    state.song,
+    state.section,
+    track.id,
+    hold.onset,
+    hold.length + direction
+  );
+
+  if (next === null) {
+    setMessage('Tap a pad first, then use the arrows to hold its note longer.');
+    return;
+  }
+  if (next === hold.length) {
+    setMessage(
+      direction < 0
+        ? 'A note always holds at least 1 beat.'
+        : 'A note cannot hold past the end of the part.'
+    );
+    return;
+  }
+
+  markChanged();
+  renderGrid();
+  renderMelody();
+  setMessage(next === 1 ? 'Note holds 1 beat.' : `Note holds ${next} beats.`);
+}
+
+el.grid.addEventListener('keydown', resizeWithKey);
+if (el.melodyGrid) el.melodyGrid.addEventListener('keydown', resizeWithKey);
 
 /* ------------------------------------------------------------- part tabs */
 
@@ -1388,44 +1478,24 @@ function discardDraft() {
 
 /* -------------------------------------------------------------- transport */
 
-const stepDuration = () => 60 / state.song.tempo / 4;
+const stepDuration = () => stepSecondsFor(state.song.tempo);
 
 function triggerStep(sectionId, localStep, when) {
-  const pattern = state.song.patterns[sectionId];
-  if (!pattern) return;
+  if (!state.song.patterns[sectionId]) return;
 
-  for (const track of TRACKS) {
-    if (pattern.steps[track.id]?.[localStep] !== true) continue;
-    if (isTrackMuted(state.song, track.id)) continue;
-
-    if (track.kind === 'drum') {
-      audio.playDrum(track.sound, when);
-      continue;
+  for (const voice of stepVoices(state.song, sectionId, localStep)) {
+    if (voice.kind === 'drum') {
+      audio.playDrum(voice.sound, when);
+    } else {
+      audio.playNote(
+        voice.sound,
+        voice.midi,
+        when,
+        voice.duration,
+        voice.level ?? 1,
+        voice.beats ?? 1
+      );
     }
-
-    if (track.kind === 'chord') {
-      const chord = stepChord(state.song, sectionId, localStep);
-      if (!chord) continue;
-      const beats = stepLength(state.song, sectionId, track.id, localStep);
-      const length = stepDuration() * Math.max(2.2, beats * 0.95);
-      for (const midi of chordMidis(chord, state.song.keyIndex)) {
-        audio.playNote(track.sound, midi, when, length, 0.5);
-      }
-      continue;
-    }
-
-    // A dragged-out note rings for as many beats as it is long, never less
-    // than the instrument's own natural tail.
-    const beats = stepLength(state.song, sectionId, track.id, localStep);
-    const natural = track.sound === 'bells' ? 2.4 : track.sound === 'keys' ? 1.5 : 1.1;
-    const length = stepDuration() * Math.max(natural, beats * 0.95);
-    const midi = noteToMidi(
-      track.id,
-      stepNote(state.song, sectionId, track.id, localStep),
-      state.song.keyIndex,
-      state.song.scale
-    );
-    audio.playNote(track.sound, midi, when, length);
   }
 }
 
@@ -1505,6 +1575,9 @@ function stopPlayback({ quiet = false } = {}) {
   transport.stepIndex = 0;
   transport.scheduled = [];
   state.playKey = null;
+
+  // Long notes must not keep ringing after the kid presses stop.
+  if (audio.ready) audio.stopAll();
 
   clearPlayheadPaint();
   el.transportStatus.textContent = quiet ? el.transportStatus.textContent : 'Ready when you are';
