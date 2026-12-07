@@ -392,6 +392,18 @@ of the stage — the one band with no controls — and ignore pointer events, so
 message never covers or swallows a tap; Songs and Setup show no floating message
 because they have no step strip.
 
+**Follow** sits in the step pager beside Prev and Next, and it is on until a kid
+says otherwise: while the song plays, the steps turn their own page, the grid
+slides sideways to the playing step and the piano lifts to the playing note, so
+the music is always in view. Turn it off and the view stays exactly where it was
+put — handy for planting pads on page one while the song loops — and the switch
+catches up on its own, mid-play, when it is turned back on. The choice is
+remembered in `localStorage` (`beatGarden.follow.v1`), so a kid who likes a still
+view keeps it. In landscape the switch takes the page readout's place in the bar
+(the song chip already spells the save state out in a word); on 480px-wide
+landscape, where the bar has no room for a sixth control, the readout and its dot
+keep their spots and Following is set in portrait.
+
 Songs live in `localStorage` and **My Songs** is a real little library: **Save
 song** puts a named copy there, newest first, with the song you have open marked
 **Now open**. Tap another song to open it, **New song** starts a fresh one named

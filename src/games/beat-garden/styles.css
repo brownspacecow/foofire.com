@@ -1876,6 +1876,20 @@
     cursor: not-allowed;
   }
 
+  /*
+   * Follow is a switch, not a page step, so it wears the same lit colour as a
+   * chosen mode button and reads as clearly on as it reads off.
+   */
+  .bg-follow[aria-pressed='true'] {
+    color: var(--ink);
+    background: var(--accent-soft);
+    border-color: var(--ink);
+  }
+
+  .bg-follow[aria-pressed='false'] {
+    color: var(--muted);
+  }
+
   .bg-mobile-page-label {
     flex: 1 1 auto;
     min-width: 0;
@@ -2394,6 +2408,20 @@
     width: 36px;
   }
 
+  /*
+   * The bar has one line here, so Follow takes the page readout's room: the
+   * song chip already spells the save state out in a word.
+   */
+  .bg-follow {
+    flex: 0 0 36px;
+    width: 36px;
+    font-size: 0.38rem;
+  }
+
+  .bg-mobile-pager #mobile-page-count {
+    display: none;
+  }
+
   /* The page readout is still announced, it just does not claim bar space. */
   .bg-mobile-page-label {
     position: absolute;
@@ -2550,6 +2578,18 @@
     min-width: 34px;
     padding: 0 1px;
     font-size: 0.5rem;
+  }
+
+  /*
+   * With the chip gone the readout's dot is the only save state, so at 480px
+   * wide the readout keeps its place and Following is set in portrait.
+   */
+  #follow-toggle {
+    display: none;
+  }
+
+  .bg-mobile-pager #mobile-page-count {
+    display: inline-flex;
   }
 
   .bg-mobile-state-dot {

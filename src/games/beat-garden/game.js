@@ -64,6 +64,7 @@ import { readMuted, writeMuted } from '../../utils/audio-prefs.js';
 
 const VOLUME_KEY = 'beatGarden.volume.v1';
 const MUTE_KEY = 'beatGardenMuted';
+const FOLLOW_KEY = 'beatGarden.follow.v1';
 
 function readText(key) {
   try {
@@ -89,6 +90,13 @@ function readVolume() {
   const raw = Number(stored);
   if (Number.isFinite(raw) && raw >= 0 && raw <= 100) return raw / 100;
   return 0.8;
+}
+
+/* The view follows the playhead until a kid says otherwise. */
+function readFollow() {
+  const stored = readText(FOLLOW_KEY);
+  if (stored === null || stored === '') return true;
+  return stored === '1';
 }
 
 let library = readLibrary(window.localStorage);
@@ -131,6 +139,7 @@ const el = {
   mobilePageNext: document.querySelector('#mobile-page-next'),
   mobilePageLabel: document.querySelector('#mobile-page-label'),
   mobilePageCount: document.querySelector('#mobile-page-count'),
+  follow: document.querySelector('#follow-toggle'),
   mobilePageCountText: document.querySelector('#mobile-page-count-text'),
   mobileStateDot: document.querySelector('#mobile-state-dot'),
   mobileStateBadge: document.querySelector('#mobile-state-badge'),
@@ -184,6 +193,7 @@ const state = {
   dirty: initialDirty,
   volume: readVolume(),
   muted: readMuted(MUTE_KEY),
+  follow: readFollow(),
   playKey: null,
   playCells: [],
 };
@@ -1741,6 +1751,7 @@ function clearPlayheadPaint() {
 }
 
 function keepPlayheadInView() {
+  if (!state.follow) return;
   const cell = state.playCells[0];
   const scroller = el.gridScroll;
   if (!cell || !scroller || scroller.scrollWidth <= scroller.clientWidth) return;
@@ -1761,6 +1772,7 @@ function keepPlayheadInView() {
  * pulls its own row into view — the same help the step pager gives sideways.
  */
 function keepPianoNoteInView(localStep) {
+  if (!state.follow) return;
   if (el.studio.dataset.mobileView !== 'piano') return;
   const pattern = state.song.patterns[state.section];
   const scroller = el.melodyScroll;
@@ -1781,10 +1793,16 @@ function keepPianoNoteInView(localStep) {
 }
 
 function paintPlayhead(localStep, sectionId, sequenceIndex) {
-  const start = mobileStepPage * mobileStepPageSize;
-  if (localStep < start || localStep >= start + mobileStepPageSize) {
-    mobileStepPage = Math.floor(localStep / mobileStepPageSize);
-    applyMobileStepPage();
+  /*
+   * Turning the page is the kid's choice: with Follow off the steps stay on
+   * whichever page they chose and the music keeps playing on its own.
+   */
+  if (state.follow) {
+    const start = mobileStepPage * mobileStepPageSize;
+    if (localStep < start || localStep >= start + mobileStepPageSize) {
+      mobileStepPage = Math.floor(localStep / mobileStepPageSize);
+      applyMobileStepPage();
+    }
   }
 
   for (const cell of state.playCells) cell.classList.remove('is-playing');
@@ -1865,11 +1883,26 @@ function updateMuteButton() {
   el.mute.setAttribute('aria-label', state.muted ? 'Unmute sound' : 'Mute sound');
 }
 
+function renderFollow() {
+  if (!el.follow) return;
+  el.follow.setAttribute('aria-pressed', String(state.follow));
+  el.follow.setAttribute(
+    'aria-label',
+    state.follow
+      ? 'Follow the playhead: on. Turn off to keep the steps still.'
+      : 'Follow the playhead: off. Turn on to page the steps with the music.'
+  );
+  el.follow.title = state.follow
+    ? 'Following the playhead: the steps turn the page with the music'
+    : 'Not following: the steps stay where you put them';
+}
+
 function renderAll() {
   renderTempo();
   renderKey();
   renderVolume();
   updateMuteButton();
+  renderFollow();
   renderSaveState();
   renderPartTabs();
   renderChords();
@@ -1894,6 +1927,16 @@ el.mobileNewSong.addEventListener('click', startNewSong);
 el.randomSong.addEventListener('click', startRandomSong);
 el.mobilePagePrev.addEventListener('click', () => changeMobileStepPage(-1));
 el.mobilePageNext.addEventListener('click', () => changeMobileStepPage(1));
+el.follow.addEventListener('click', () => {
+  state.follow = !state.follow;
+  writeText(FOLLOW_KEY, state.follow ? '1' : '0');
+  renderFollow();
+  setMessage(
+    state.follow
+      ? 'Following the playhead again: the steps turn the page with the music.'
+      : 'Following is off: the steps stay where you put them while the song plays.'
+  );
+});
 el.libraryPagePrev.addEventListener('click', () => {
   mobileLibraryPage -= 1;
   renderLibrary();
