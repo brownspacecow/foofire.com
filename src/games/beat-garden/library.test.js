@@ -20,6 +20,7 @@ import {
   readLibrary,
   readWorking,
   removeSong,
+  saveBadge,
   upsertSong,
   writeLibrary,
   writeWorking,
@@ -27,10 +28,13 @@ import {
 import {
   clearPattern,
   createSong,
+  setSongMelody,
   setStepLength,
+  setStepNote,
   songToJSON,
   stepHold,
   stepLength,
+  stepNote,
   toggleStep,
   toggleTrackMute,
 } from './song.js';
@@ -313,6 +317,73 @@ test('a question with no way to ask is a no, never a silent discard', async () =
     ask: null,
   });
   assert.equal(proceed, false);
+});
+
+test('a new song reads as a draft until the kid changes something', () => {
+  const songs = upsertSong([], { ...createSong('Space tune'), id: 'song-a' });
+  const fresh = freshSong(songs);
+
+  // New song gives a starter beat: nothing a kid made, so nothing to lose.
+  assert.equal(isUnsaved(fresh, songs), false);
+  assert.deepEqual(saveBadge(fresh, false), {
+    label: 'Draft',
+    short: 'Draft',
+    kind: 'draft',
+  });
+
+  // One tapped pad turns it into work that would be missed.
+  toggleStep(fresh, 'A', 'kick', 1);
+  assert.equal(isUnsaved(fresh, songs), true);
+  assert.deepEqual(saveBadge(fresh, true), {
+    label: 'Unsaved changes',
+    short: 'Unsaved',
+    kind: 'dirty',
+  });
+
+  // Saving settles it (the studio gives the song an id on the way in);
+  // changing the saved copy marks it again.
+  fresh.id = 'song-b';
+  const [saved] = upsertSong(songs, fresh);
+  assert.deepEqual(saveBadge(saved, false), {
+    label: 'Saved',
+    short: 'Saved',
+    kind: 'saved',
+  });
+  assert.equal(saveBadge(saved, true).label, 'Unsaved changes');
+
+  // A song written on another instrument must not smuggle that instrument into
+  // the next starter, or New song would look edited the moment it is made.
+  const bells = { ...createSong('Bells tune'), id: 'song-c' };
+  setSongMelody(bells, 'bells');
+  const nextFresh = freshSong([bells, ...songs]);
+  assert.equal(isUnsaved(nextFresh, [bells, ...songs]), false);
+  assert.equal(saveBadge(nextFresh, false).kind, 'draft');
+});
+
+test('a hand-picked piano note and tempo come back after a reload', () => {
+  const storage = fakeStorage();
+  const song = createSong('Note test');
+  song.id = 'song-note';
+  song.tempo = 124;
+  clearPattern(song, 'A');
+  toggleStep(song, 'A', 'bells', 1);
+  setStepNote(song, 'A', 'bells', 1, 5);
+  writeLibrary(storage, upsertSong([], song));
+  writeWorking(storage, song);
+
+  // A reload reads the working song back with the same note and tempo.
+  const reopened = readWorking(storage);
+  assert.equal(reopened.tempo, 124);
+  assert.equal(reopened.patterns.A.steps.bells[1], true);
+  assert.equal(stepNote(reopened, 'A', 'bells', 1), 5, 'the same piano note comes back');
+  assert.equal(songToJSON(reopened), songToJSON(song), 'nothing changed on the way back');
+
+  // The copy in My Songs carries them too, ready to open from the list.
+  const saved = readLibrary(storage)[0];
+  assert.equal(saved.name, 'Note test');
+  assert.equal(saved.tempo, 124);
+  assert.equal(stepNote(saved, 'A', 'bells', 1), 5);
+  assert.equal(saveBadge(saved, false).kind, 'saved');
 });
 
 test('a blocked storage leaves the library alone instead of crashing', () => {

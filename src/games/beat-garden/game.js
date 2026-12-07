@@ -49,6 +49,7 @@ import {
   readLibrary,
   readWorking,
   removeSong,
+  saveBadge,
   upsertSong,
   writeLibrary as persistLibrary,
   writeWorking as persistWorking,
@@ -1419,37 +1420,28 @@ function writeLibrary(songs = library) {
 /* ------------------------------------------------------------------ save */
 
 function renderSaveState() {
+  const badge = saveBadge(state.song, state.dirty);
   el.songName.textContent = state.song.name;
-  const saveLabel = state.dirty ? 'Unsaved changes' : state.song.id ? 'Saved' : 'Draft';
-  const saveKind = state.dirty ? 'dirty' : state.song.id ? 'saved' : 'draft';
-  el.saveState.textContent = saveLabel;
-  el.saveState.dataset.state = saveKind;
+  el.saveState.textContent = badge.label;
+  el.saveState.dataset.state = badge.kind;
   el.mobileSongName.textContent = state.song.name;
   el.mobileSongName.title = state.song.name;
-  el.mobileSongState.textContent = saveLabel;
-  el.mobileSongState.dataset.state = saveKind;
+  el.mobileSongState.textContent = badge.label;
+  el.mobileSongState.dataset.state = badge.kind;
   if (el.mobileStateDot) {
     // At 480px landscape the page chip carries the state as a small dot.
-    el.mobileStateDot.dataset.state = saveKind;
-    el.mobileStateDot.title = saveLabel;
+    el.mobileStateDot.dataset.state = badge.kind;
+    el.mobileStateDot.title = badge.label;
   }
   if (el.mobileStateBadge) {
     // Views without a pager keep the state as a word in the bar instead.
-    el.mobileStateBadge.textContent = state.dirty
-      ? 'Unsaved'
-      : state.song.id
-        ? 'Saved'
-        : 'Draft';
-    el.mobileStateBadge.dataset.state = saveKind;
+    el.mobileStateBadge.textContent = badge.short;
+    el.mobileStateBadge.dataset.state = badge.kind;
   }
   if (el.mobileSongShort) {
     // The compact chip on short landscape screens has room for one clear word.
-    el.mobileSongShort.textContent = state.dirty
-      ? 'Unsaved'
-      : state.song.id
-        ? 'Saved'
-        : 'Draft';
-    el.mobileSongShort.dataset.state = saveKind;
+    el.mobileSongShort.textContent = badge.short;
+    el.mobileSongShort.dataset.state = badge.kind;
   }
 }
 
@@ -1510,9 +1502,17 @@ function startFreshSong(prefix) {
   stopPlayback();
   state.song = freshSong(library);
   state.section = 'A';
-  setSongMelody(state.song, state.melodyTrack);
+  /*
+   * The new song keeps the starter's own melody instrument instead of borrowing
+   * the last song's: an untouched starter has to stay identical to what
+   * `freshSong` made, or it counts as unsaved work the kid never did (and the
+   * draft banner would greet them after a reload).
+   */
+  state.melodyTrack = songMelody(state.song);
   mobileStepPage = 0;
-  state.dirty = true;
+  // A starter nobody has touched is a draft, not unsaved work: the chip says
+  // "Draft" until the kid actually changes something.
+  state.dirty = false;
   writeWorking();
   renderAll();
   setMobileView('beat');

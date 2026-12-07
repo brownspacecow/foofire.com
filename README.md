@@ -365,7 +365,15 @@ The type scales up on a desktop: above 960px the control bar, step numbers,
 instrument names, pad labels and every list grow to 9.5–12.8px, because the
 phone-sized 6–9px labels read as a smudge at arm's length. The tall stage
 absorbs the extra line height, the instrument column widens so the longer names
-still fit on one line, and every tap target stays at least 44px.
+still fit on one line, and every tap target stays at least 44px. The step pager
+becomes a filled segmented row up there — wide Prev and Next buttons with the
+step readout boxed between them — instead of two buttons marooned at the edges,
+and the saved-song pager sits in a cluster at the right of the My Songs heading.
+
+The save chip under the song name says `Draft` for a starter nobody has touched,
+`Unsaved changes` once there is work that is not in My Songs, and `Saved` when
+the song is stored. Starting a new song gives a real starter, so it reads
+`Draft` rather than looking like work in progress.
 
 The step pager lives in the control bar: Prev and Next with a live `1/2` page
 readout between them, so it is always clear which steps are on screen (portrait

@@ -127,6 +127,17 @@ export function isUnsaved(song, songs) {
   return !sameSong(song, createSong(song.name));
 }
 
+/**
+ * What the studio calls the song being edited. A starter nobody has touched is
+ * a "Draft", not "Unsaved changes": a kid who has only pressed New song has
+ * nothing to lose yet. `short` is the one-word version the compact bar shows.
+ */
+export function saveBadge(song, dirty = false) {
+  if (dirty) return { label: 'Unsaved changes', short: 'Unsaved', kind: 'dirty' };
+  if (song?.id) return { label: 'Saved', short: 'Saved', kind: 'saved' };
+  return { label: 'Draft', short: 'Draft', kind: 'draft' };
+}
+
 /* ----------------------------------------------------------------- asking */
 
 /** The question before opening another song or starting a fresh one. */
