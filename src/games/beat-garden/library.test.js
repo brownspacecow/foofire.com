@@ -16,6 +16,7 @@ import {
   findSong,
   freshSong,
   isUnsaved,
+  libraryPage,
   nextSongName,
   readLibrary,
   readWorking,
@@ -384,6 +385,59 @@ test('a hand-picked piano note and tempo come back after a reload', () => {
   assert.equal(saved.tempo, 124);
   assert.equal(stepNote(saved, 'A', 'bells', 1), 5);
   assert.equal(saveBadge(saved, false).kind, 'saved');
+});
+
+test('the songs pager only ever describes songs that are still there', () => {
+  const songs = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((name) => ({
+    ...createSong(name),
+    id: `song-${name}`,
+  }));
+
+  const first = libraryPage({ songs, page: 0, pageSize: 6 });
+  assert.equal(first.label, '1–6 / 8');
+  assert.equal(first.countLabel, '8 saved songs');
+  assert.deepEqual(first.songs.map((s) => s.name), ['a', 'b', 'c', 'd', 'e', 'f']);
+  assert.equal(first.canPrev, false);
+  assert.equal(first.canNext, true);
+
+  const second = libraryPage({ songs, page: 1, pageSize: 6 });
+  assert.equal(second.label, '7–8 / 8');
+  assert.deepEqual(second.songs.map((s) => s.name), ['g', 'h']);
+  assert.equal(second.canPrev, true);
+  assert.equal(second.canNext, false);
+
+  // Deleting from the page a kid is on rewrites the readout instead of
+  // leaving it pointing at a song that just went away.
+  const afterOne = libraryPage({ songs: songs.slice(0, 7), page: 1, pageSize: 6 });
+  assert.equal(afterOne.label, '7–7 / 7');
+  assert.deepEqual(afterOne.songs.map((s) => s.name), ['g']);
+  assert.equal(afterOne.canNext, false);
+
+  // Losing the whole page folds back to the first one, not an empty page 2.
+  const folded = libraryPage({ songs: songs.slice(0, 6), page: 1, pageSize: 6 });
+  assert.equal(folded.page, 0);
+  assert.equal(folded.label, '1–6 / 6');
+  assert.equal(folded.canPrev, false);
+  assert.equal(folded.canNext, false);
+  assert.deepEqual(folded.songs.map((s) => s.name), ['a', 'b', 'c', 'd', 'e', 'f']);
+
+  // One song, then none: the list keeps naming the truth.
+  const one = libraryPage({ songs: songs.slice(0, 1), page: 0, pageSize: 6 });
+  assert.equal(one.countLabel, '1 saved song');
+  assert.equal(one.label, '1–1 / 1');
+
+  const none = libraryPage({ songs: [], page: 5, pageSize: 6 });
+  assert.equal(none.page, 0);
+  assert.equal(none.countLabel, 'Nothing saved yet');
+  assert.equal(none.label, 'No songs');
+  assert.deepEqual(none.songs, []);
+  assert.equal(none.canPrev, false);
+  assert.equal(none.canNext, false);
+
+  // A silly page size still leaves a usable page instead of dividing by zero.
+  const guarded = libraryPage({ songs, page: 0, pageSize: 0 });
+  assert.equal(guarded.songs.length, 1);
+  assert.equal(guarded.label, '1–1 / 8');
 });
 
 test('a blocked storage leaves the library alone instead of crashing', () => {

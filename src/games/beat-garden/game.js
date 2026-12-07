@@ -46,6 +46,7 @@ import {
   discardPrompt,
   freshSong,
   isUnsaved,
+  libraryPage,
   readLibrary,
   readWorking,
   removeSong,
@@ -1271,34 +1272,47 @@ el.confirmDialog.addEventListener('close', () => {
 });
 
 function renderLibrary() {
-  const pageSize = libraryPageSize();
-  const pageCount = Math.max(1, Math.ceil(library.length / pageSize));
-  mobileLibraryPage = Math.min(pageCount - 1, Math.max(0, mobileLibraryPage));
-  const pageStart = mobileLibraryPage * pageSize;
-  const pageEnd = Math.min(library.length, pageStart + pageSize);
-  const visibleSongs = library.slice(pageStart, pageEnd);
+  const page = libraryPage({
+    songs: library,
+    page: mobileLibraryPage,
+    pageSize: libraryPageSize(),
+  });
+  // Deleting the last song on the page folds the list back to a real page.
+  mobileLibraryPage = page.page;
 
-  el.libraryCount.textContent =
-    library.length === 0
-      ? 'Nothing saved yet'
-      : `${library.length} saved song${library.length === 1 ? '' : 's'}`;
-  el.libraryPageLabel.textContent = library.length
-    ? `${pageStart + 1}–${pageEnd} / ${library.length}`
-    : 'No songs';
-  el.libraryPagePrev.disabled = mobileLibraryPage === 0;
-  el.libraryPageNext.disabled = mobileLibraryPage >= pageCount - 1;
+  el.libraryCount.textContent = page.countLabel;
+  el.libraryPageLabel.textContent = page.label;
+  el.libraryPagePrev.disabled = !page.canPrev;
+  el.libraryPageNext.disabled = !page.canNext;
+  el.songList.classList.toggle('is-empty', library.length === 0);
 
   if (!library.length) {
-    const empty = document.createElement('p');
+    const empty = document.createElement('div');
     empty.className = 'bg-library-empty';
-    empty.textContent =
+
+    const mark = document.createElement('span');
+    mark.className = 'bg-library-empty-mark';
+    mark.setAttribute('aria-hidden', 'true');
+    mark.textContent = '🌱';
+
+    const text = document.createElement('p');
+    text.className = 'bg-library-empty-text';
+    text.textContent =
       'Your songs will live here. Make something you like, press Save song, and it waits for you next time. Press New song whenever you want a fresh start.';
+
+    const start = document.createElement('button');
+    start.type = 'button';
+    start.className = 'bg-btn accent bg-library-empty-action';
+    start.textContent = 'Make a song';
+    start.addEventListener('click', () => startNewSong());
+
+    empty.append(mark, text, start);
     el.songList.replaceChildren(empty);
     return;
   }
 
   el.songList.replaceChildren(
-    ...visibleSongs.map((song) => {
+    ...page.songs.map((song) => {
       const current = Boolean(song.id) && song.id === state.song.id;
       const item = document.createElement('article');
       item.className = current ? 'bg-song is-current' : 'bg-song';
@@ -1637,8 +1651,13 @@ async function startPlayback(mode) {
 
   state.playKey = null;
   clearPlayheadPaint();
+  // Name the song while it plays, so a renamed song is recognisable here too.
+  const name = state.song.name;
   el.transportStatus.textContent =
-    mode === 'song' ? 'Playing your song' : `Looping part ${state.section}`;
+    mode === 'song' ? `Playing “${name}”` : `Looping part ${state.section} of “${name}”`;
+  setMessage(
+    mode === 'song' ? `Playing “${name}”.` : `Looping part ${state.section} of “${name}”.`
+  );
   updateTransportButtons();
 }
 
@@ -1771,8 +1790,8 @@ function paintPlayhead(localStep, sectionId, sequenceIndex) {
 
   el.transportStatus.textContent =
     transport.playing === 'song'
-      ? `Playing song · part ${sectionId} · ${sequenceIndex + 1}/${transport.sequence.length}`
-      : `Looping part ${sectionId}`;
+      ? `Playing “${state.song.name}” · part ${sectionId} · ${sequenceIndex + 1}/${transport.sequence.length}`
+      : `Looping part ${sectionId} of “${state.song.name}”`;
 }
 
 function paintPlayheadFromClock() {

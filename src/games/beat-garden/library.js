@@ -113,6 +113,37 @@ export function removeSong(songs, id) {
   return (Array.isArray(songs) ? songs : []).filter((song) => song.id !== id);
 }
 
+/**
+ * One page of My Songs, with the labels the list shows. Deleting songs can
+ * leave the page a kid was looking at past the end, so the page is clamped
+ * here: the readout and the paging buttons always describe the songs that are
+ * still stored, never a range that reaches a deleted one.
+ */
+export function libraryPage({ songs, page = 0, pageSize = 6 } = {}) {
+  const list = Array.isArray(songs) ? songs : [];
+  const size = Math.max(1, Math.floor(Number(pageSize) || 1));
+  const pageCount = Math.max(1, Math.ceil(list.length / size));
+  const wanted = Math.floor(Number(page) || 0);
+  const current = Math.min(pageCount - 1, Math.max(0, wanted));
+  const start = current * size;
+  const end = Math.min(list.length, start + size);
+
+  return {
+    page: current,
+    pageCount,
+    start,
+    end,
+    songs: list.slice(start, end),
+    countLabel:
+      list.length === 0
+        ? 'Nothing saved yet'
+        : `${list.length} saved song${list.length === 1 ? '' : 's'}`,
+    label: list.length ? `${start + 1}–${end} / ${list.length}` : 'No songs',
+    canPrev: current > 0,
+    canNext: current < pageCount - 1,
+  };
+}
+
 /** The saved copy of the song being edited, when it has been saved at all. */
 export function savedCopy(songs, song) {
   return song?.id ? findSong(songs, song.id) : null;

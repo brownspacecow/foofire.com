@@ -396,8 +396,17 @@ Songs live in `localStorage` and **My Songs** is a real little library: **Save
 song** puts a named copy there, newest first, with the song you have open marked
 **Now open**. Tap another song to open it, **New song** starts a fresh one named
 `My song 1`, `My song 2` … (save it again under a new name to rename it), and the
-bin button deletes one. A phone shows two songs per page with Prev/Next; a wide
-screen shows six and the list wraps. The current song autosaves, so a reload — or
+bin button deletes one, after a dialog that names it and can be cancelled. A
+phone shows two songs per page with Prev/Next; a wide screen shows six and the
+list wraps, with a `1–6 / 8` readout and paging buttons rewritten as songs go
+away — deleting the last song on a page folds back to the first page, so the
+pager never points at a song that is gone. Renaming a saved song (save it again
+under a new name) updates its card, the song chip and the playing song, and
+pressing Play names the song in the step-strip message. With nothing saved, a
+desktop My Songs fills the whole list with an invitation — a sprout, a line of
+help and a **Make a song** button — instead of a short note over a dead panel;
+the phone keeps its compact note. The current song autosaves, so a reload —
+or
 a second tab — opens the song you were last working on with every step, note,
 octave, note length, tempo, mute and song-order slot intact, and every saved song
 keeps its own copy of all of that.
