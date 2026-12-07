@@ -25,9 +25,24 @@ const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 
  * scale is the key note one octave up.
  */
 export const SCALES = [
-  { id: 'pentatonic', name: 'Pentatonic', intervals: [0, 2, 4, 7, 9] },
-  { id: 'major', name: 'Major', intervals: [0, 2, 4, 5, 7, 9, 11] },
-  { id: 'minor', name: 'Minor', intervals: [0, 2, 3, 5, 7, 8, 10] },
+  { id: 'pentatonic', name: 'Pentatonic', intervals: [0, 2, 4, 7, 9], chords: 'major' },
+  { id: 'major', name: 'Major', intervals: [0, 2, 4, 5, 7, 9, 11], chords: 'major' },
+  { id: 'minor', name: 'Minor', intervals: [0, 2, 3, 5, 7, 8, 10], chords: 'minor' },
+  {
+    id: 'minor-pentatonic',
+    name: 'Minor pentatonic',
+    intervals: [0, 3, 5, 7, 10],
+    chords: 'minor-pentatonic',
+  },
+  { id: 'blues', name: 'Blues', intervals: [0, 3, 5, 6, 7, 10], chords: 'minor-pentatonic' },
+  { id: 'dorian', name: 'Dorian', intervals: [0, 2, 3, 5, 7, 9, 10], chords: 'dorian' },
+  {
+    id: 'mixolydian',
+    name: 'Mixolydian',
+    intervals: [0, 2, 4, 5, 7, 9, 10],
+    chords: 'mixolydian',
+  },
+  { id: 'lydian', name: 'Lydian', intervals: [0, 2, 4, 6, 7, 9, 11], chords: 'lydian' },
 ];
 export const DEFAULT_SCALE = 'pentatonic';
 
@@ -477,9 +492,13 @@ export function setSongScale(song, scaleId) {
       for (let index = 0; index < degrees.length; index += 1) {
         const pitch = degreePitch(previous, clampDegree(degrees[index], previous.id));
         const next = degreeForPitch(scale, pitch);
-        if (next !== degrees[index]) {
+        // A note counts as moved when its pitch changes (modes can keep the same
+        // row number and still lift a note) or when it has to leave its row.
+        if (degreePitch(scale, next) !== pitch || next !== degrees[index]) {
           degrees[index] = next;
           moved += 1;
+        } else {
+          degrees[index] = next;
         }
       }
     }
@@ -562,13 +581,63 @@ const MINOR_CHORDS = [
   { root: 10, quality: 'major' },
 ];
 
+// The five-note scales only have five chords worth having: home, the bright
+// third, the two rock fifths and the flat seventh.
+const MINOR_PENTA_CHORDS = [
+  { root: 0, quality: 'minor' },
+  { root: 3, quality: 'major' },
+  { root: 5, quality: 'minor' },
+  { root: 7, quality: 'minor' },
+  { root: 10, quality: 'major' },
+];
+
+// Dorian swaps the minor scale's flat sixth for its major fourth.
+const DORIAN_CHORDS = [
+  { root: 0, quality: 'minor' },
+  { root: 3, quality: 'major' },
+  { root: 5, quality: 'major' },
+  { root: 7, quality: 'minor' },
+  { root: 9, quality: 'minor' },
+  { root: 10, quality: 'major' },
+];
+
+// Mixolydian keeps major's bright home but lands on a major flat seventh.
+const MIXOLYDIAN_CHORDS = [
+  { root: 0, quality: 'major' },
+  { root: 2, quality: 'minor' },
+  { root: 4, quality: 'minor' },
+  { root: 5, quality: 'major' },
+  { root: 7, quality: 'minor' },
+  { root: 10, quality: 'major' },
+];
+
+// Lydian lifts the fourth to a sharp one and keeps the major home.
+const LYDIAN_CHORDS = [
+  { root: 0, quality: 'major' },
+  { root: 2, quality: 'minor' },
+  { root: 4, quality: 'minor' },
+  { root: 7, quality: 'major' },
+  { root: 9, quality: 'minor' },
+  { root: 11, quality: 'minor' },
+];
+
+const CHORD_SETS = {
+  major: MAJOR_CHORDS,
+  minor: MINOR_CHORDS,
+  'minor-pentatonic': MINOR_PENTA_CHORDS,
+  dorian: DORIAN_CHORDS,
+  mixolydian: MIXOLYDIAN_CHORDS,
+  lydian: LYDIAN_CHORDS,
+};
+
 function chordQuality(qualityId) {
   return CHORD_QUALITIES.find((entry) => entry.id === qualityId) || CHORD_QUALITIES[0];
 }
 
 /** The chord buttons a kid sees, chosen by the song's scale. */
 export function chordPalette(scaleId = DEFAULT_SCALE) {
-  return (scaleId === 'minor' ? MINOR_CHORDS : MAJOR_CHORDS).map((chord) => ({ ...chord }));
+  const set = CHORD_SETS[scaleById(scaleId).chords] || MAJOR_CHORDS;
+  return set.map((chord) => ({ ...chord }));
 }
 
 /** The first chord of the palette: home. */

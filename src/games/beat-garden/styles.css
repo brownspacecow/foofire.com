@@ -2585,3 +2585,27 @@
 }
 
 
+
+/* The longest scale name ("Minor pentatonic") gets a whole row of its own on
+   the narrowest phones instead of being clipped by the select. */
+@media all and (max-width: 360px) {
+  .bg-studio[data-mobile-view='setup'] .bg-field-scale {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Landscape phones are short, so the setup controls stay on two rows: the four
+   columns give the scale a double-width cell instead of a taller layout. */
+@media all and (max-width: 560px) and (orientation: landscape) {
+  .bg-studio[data-mobile-view='setup'] .bg-dial-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .bg-studio[data-mobile-view='setup'] .bg-dial-row > .bg-field-scale {
+    grid-column: span 2;
+  }
+
+  .bg-studio[data-mobile-view='setup'] .bg-dial-row > .bg-icon-button {
+    grid-column: span 2;
+  }
+}

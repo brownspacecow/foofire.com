@@ -325,16 +325,19 @@ src/games/deep-diver/
 A kid-sized DAW for making and keeping songs. Seven instrument rows (kick, snare,
 hats, bass, keys, bells and chords) sit on a 16-step grid; parts A–D hold different
 ideas and the Song order shelf stacks them into a whole song. The melody piano gives
-every step its own note across three octaves of the scale — 15 rows in pentatonic,
-21 in major or minor — and a scale picker (pentatonic, major or minor) offers only
-notes that fit, so nothing sounds wrong. Changing scale keeps the tune: a note the
-new scale does not have moves to its closest note. Three octaves do not always fit
+every step its own note across three octaves of the scale — 15 rows in either
+pentatonic, 18 in blues, 21 in the seven-note scales — and a scale picker
+(pentatonic, major, minor, minor pentatonic, blues, dorian, mixolydian, lydian)
+offers only notes that fit, so nothing sounds wrong. Changing scale keeps the tune:
+a note the new scale does not have moves to its closest note. Three octaves do not always fit
 on screen, so the piano opens on its lowest note and swipes up through the higher
 octaves (the step numbers stay pinned at the top); a tall screen fits all of them.
 Every pad prints its note with the octave (`D3`, `G5`, `A6`). The instrument a melody
 was written on is saved with the song, so reopening it — in this tab, another tab or
 after a refresh — puts the piano back on those rows. The chord shelf plays a whole
-three-note chord on any step, always in the song's key.
+three-note chord on any step, always in the song's key, and its buttons change with
+the scale — six chords in major, minor, pentatonic and the modes, five in minor
+pentatonic and blues — so every chord belongs.
 
 The phone layout is the whole app, at every size: a compact control bar switches
 between four full-screen editors (Beat, Piano, Songs and Setup) instead of

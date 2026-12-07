@@ -467,7 +467,16 @@ test('notes follow the key, octave and selected scale', () => {
   assert.equal(scaleName('minor'), 'Minor');
   assert.equal(keyName(0), 'C pentatonic');
   assert.equal(keyName(7, 'major'), 'G major');
-  assert.deepEqual(SCALES.map((scale) => scale.id), ['pentatonic', 'major', 'minor']);
+  assert.deepEqual(SCALES.map((scale) => scale.id), [
+    'pentatonic',
+    'major',
+    'minor',
+    'minor-pentatonic',
+    'blues',
+    'dorian',
+    'mixolydian',
+    'lydian',
+  ]);
 });
 
 test('each step can carry a different scale note', () => {
@@ -540,6 +549,87 @@ test('the melody piano offers three octaves of the scale', () => {
     .patterns.A.notes.keys[0], 14);
   assert.equal(setSongScale(song, 'pentatonic').moved > 0, true);
   assert.equal(stepNote(song, 'A', 'keys', 0) <= scaleDegreeCount('pentatonic') - 1, true);
+});
+
+test('every scale climbs in tune and brings chords that fit it', () => {
+  for (const scale of SCALES) {
+    // A scale starts on the key note, climbs inside one octave, and repeats
+    // nothing, so the piano rows never jump backwards.
+    assert.equal(scale.intervals[0], 0, scale.id);
+    assert.equal(scale.intervals.length >= 5 && scale.intervals.length <= 7, true, scale.id);
+    for (let index = 1; index < scale.intervals.length; index += 1) {
+      assert.equal(scale.intervals[index] > scale.intervals[index - 1], true, scale.id);
+      assert.equal(scale.intervals[index] < 12, true, scale.id);
+    }
+
+    // Three octaves of rows, each one higher than the row below it, with the
+    // key note again every time the scale wraps.
+    const rows = scaleDegreeCount(scale.id);
+    assert.equal(rows, scale.intervals.length * 3, scale.id);
+    assert.equal(noteNameFor('keys', 0, 0, scale.id), 'C3', scale.id);
+    assert.equal(noteToMidi('keys', scale.intervals.length, 0, scale.id), 60, scale.id);
+    for (let degree = 1; degree < rows; degree += 1) {
+      assert.equal(
+        noteToMidi('keys', degree, 0, scale.id) > noteToMidi('keys', degree - 1, 0, scale.id),
+        true,
+        `${scale.id} row ${degree}`
+      );
+    }
+
+    // Every chord shelf starts at home and only uses notes the scale has. The
+    // pentatonic is the one exception: it keeps its brighter major shelf.
+    const palette = chordPalette(scale.id);
+    assert.equal(palette.length >= 5, true, scale.id);
+    assert.equal(palette[0].root, 0, scale.id);
+    if (scale.id !== 'pentatonic') {
+      for (const chord of palette) {
+        assert.equal(
+          scale.intervals.includes(chord.root),
+          true,
+          `${scale.id} chord on root ${chord.root}`
+        );
+      }
+    }
+  }
+
+  assert.equal(scaleName('minor-pentatonic'), 'Minor pentatonic');
+  assert.equal(scaleName('mixolydian'), 'Mixolydian');
+  assert.equal(keyName(7, 'dorian'), 'G dorian');
+  assert.equal(keyName(2, 'lydian'), 'D lydian');
+  assert.equal(scaleDegreeCount('minor-pentatonic'), 15);
+  assert.equal(scaleDegreeCount('blues'), 18);
+  assert.equal(scaleDegreeCount('mixolydian'), 21);
+  assert.equal(chordPalette('blues').length, 5);
+  assert.equal(chordPalette('dorian').length, 6);
+  assert.deepEqual(chordPalette('nope'), chordPalette('pentatonic'));
+  assert.deepEqual(defaultChord('lydian'), { root: 0, quality: 'major' });
+
+  // The blues scale has its minor third and its blue note, and the mode's flat
+  // seventh can be played and saved like any other note.
+  assert.equal(noteNameFor('keys', 1, 0, 'blues'), 'D#3');
+  assert.equal(noteNameFor('keys', 3, 0, 'blues'), 'F#3');
+  assert.equal(noteNameFor('keys', 6, 0, 'mixolydian'), 'A#3');
+  const mode = createSong('Mode');
+  mode.scale = 'lydian';
+  clearPattern(mode, 'A');
+  setStepNote(mode, 'A', 'keys', 0, 3);
+  toggleStep(mode, 'A', 'keys', 0);
+  const sharpFourth = noteToMidi('keys', 3, 0, 'lydian');
+  assert.equal(midiName(sharpFourth), 'F#3');
+  const moved = setSongScale(mode, 'major');
+  assert.equal(moved.scale, 'major');
+  // The sharp fourth keeps its row number but drops a semitone to plain F, and
+  // the app says so instead of claiming nothing moved.
+  assert.equal(moved.moved, 1);
+  assert.equal(stepNote(mode, 'A', 'keys', 0), 3);
+  assert.equal(noteNameFor('keys', 3, 0, 'major'), 'F3');
+  assert.equal(
+    Math.abs(noteToMidi('keys', stepNote(mode, 'A', 'keys', 0), 0, 'major') - sharpFourth),
+    1
+  );
+  assert.equal(songFromJSON(songToJSON(mode)).scale, 'major');
+  assert.equal(normalizeSong({ name: 'Mood', scale: 'dorian' }).scale, 'dorian');
+  assert.equal(normalizeSong({ name: 'Mood', scale: 'polka' }).scale, 'pentatonic');
 });
 
 test('a song remembers the instrument its melody was written on', () => {
