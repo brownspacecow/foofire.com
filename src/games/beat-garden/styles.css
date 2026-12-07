@@ -2394,7 +2394,7 @@
   /* Beat: pads take the full height, chords sit in a rail on the right. */
   .bg-studio[data-mobile-view='beat'] .bg-composer {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 46px;
+    grid-template-columns: minmax(0, 1fr) 58px;
     grid-template-rows: minmax(0, 1fr);
     min-height: 0;
     overflow: hidden;

@@ -168,7 +168,24 @@ test('chords are planted, swapped and lifted from a step', () => {
 test('chord choices follow the key and the scale', () => {
   const major = chordPalette('major');
   const minor = chordPalette('minor');
-  assert.deepEqual(chordPalette('pentatonic'), major);
+  assert.deepEqual(major.map((chord) => chord.root), [0, 2, 4, 5, 7, 9]);
+  assert.deepEqual(major.map((chord) => chord.quality), [
+    'major',
+    'minor',
+    'minor',
+    'major',
+    'major',
+    'minor',
+  ]);
+  assert.deepEqual(minor.map((chord) => chord.root), [0, 3, 5, 7, 8, 10]);
+  assert.deepEqual(minor.map((chord) => chord.quality), [
+    'minor',
+    'major',
+    'minor',
+    'minor',
+    'major',
+    'major',
+  ]);
   assert.equal(major.length, 6);
   assert.equal(minor.length, 6);
   assert.equal(major[0].quality, 'major');
@@ -576,19 +593,16 @@ test('every scale climbs in tune and brings chords that fit it', () => {
       );
     }
 
-    // Every chord shelf starts at home and only uses notes the scale has. The
-    // pentatonic is the one exception: it keeps its brighter major shelf.
+    // Every chord shelf starts at home and only sits on notes of the scale.
     const palette = chordPalette(scale.id);
     assert.equal(palette.length >= 5, true, scale.id);
     assert.equal(palette[0].root, 0, scale.id);
-    if (scale.id !== 'pentatonic') {
-      for (const chord of palette) {
-        assert.equal(
-          scale.intervals.includes(chord.root),
-          true,
-          `${scale.id} chord on root ${chord.root}`
-        );
-      }
+    for (const chord of palette) {
+      assert.equal(
+        scale.intervals.includes(chord.root),
+        true,
+        `${scale.id} chord on root ${chord.root}`
+      );
     }
   }
 
@@ -630,6 +644,63 @@ test('every scale climbs in tune and brings chords that fit it', () => {
   assert.equal(songFromJSON(songToJSON(mode)).scale, 'major');
   assert.equal(normalizeSong({ name: 'Mood', scale: 'dorian' }).scale, 'dorian');
   assert.equal(normalizeSong({ name: 'Mood', scale: 'polka' }).scale, 'pentatonic');
+});
+
+test('no chord a scale offers ever leaves that scale', () => {
+  for (const scale of SCALES) {
+    const palette = chordPalette(scale.id);
+    assert.equal(palette.length >= 5 && palette.length <= 6, true, `${scale.id} shelf size`);
+    assert.equal(palette[0].root, 0, scale.id);
+
+    const belonging = new Set(scale.intervals);
+    const labels = new Set();
+    for (const chord of palette) {
+      const label = chordLabel(chord, 0);
+      assert.equal(belonging.has(chord.root), true, `${scale.id}: ${label} rests on the scale`);
+      assert.equal(labels.has(label), false, `${scale.id}: ${label} appears once`);
+      labels.add(label);
+
+      // The three notes the pads really play, in every key, stay in the scale.
+      for (let key = 0; key < 12; key += 1) {
+        const midis = chordMidis(chord, key);
+        assert.equal(midis.length, 3, `${label} plays three notes`);
+        for (const midi of midis) {
+          assert.equal(
+            belonging.has((((midi - key) % 12) + 12) % 12),
+            true,
+            `${scale.id}: ${chordLabel(chord, key)} plays ${midiName(midi)}, which is not in the scale`
+          );
+        }
+      }
+    }
+    assert.equal(labels.size, palette.length, `${scale.id} shelf labels are unique`);
+  }
+
+  const shelf = (scaleId) => chordPalette(scaleId).map((chord) => chordLabel(chord, 0));
+
+  // The majors and minors keep the shelves they always had.
+  assert.deepEqual(shelf('major'), ['C', 'Dm', 'Em', 'F', 'G', 'Am']);
+  assert.deepEqual(shelf('minor'), ['Cm', 'D#', 'Fm', 'Gm', 'G#', 'A#']);
+
+  // Lydian's second chord is D major: F natural is not in lydian, F# is. Bm is
+  // in lydian, so it stays.
+  assert.deepEqual(shelf('lydian'), ['C', 'D', 'Em', 'G', 'Am', 'Bm']);
+  assert.equal(shelf('lydian').includes('Dm'), false);
+  assert.deepEqual(shelf('mixolydian'), ['C', 'Dm', 'F', 'Gm', 'Am', 'A#']);
+  assert.deepEqual(shelf('dorian'), ['Cm', 'Dm', 'D#', 'F', 'Gm', 'A#']);
+
+  // Five-note scales have no triads of their own, so they offer the sus and
+  // six shapes that fit them instead of chords borrowing foreign notes.
+  assert.deepEqual(shelf('pentatonic'), ['C', 'Csus2', 'Dsus2', 'Gsus2', 'Am']);
+  assert.deepEqual(shelf('minor-pentatonic'), ['Cm', 'Csus4', 'D#', 'Fsus2', 'A#sus2']);
+  assert.deepEqual(shelf('blues'), ['Cm', 'D#', 'Fsus2', 'F#6', 'A#sus2']);
+
+  // Labels stay short enough for a button on the narrowest phone.
+  for (const scale of SCALES) {
+    for (const label of shelf(scale.id)) {
+      assert.equal(label.length <= 6, true, `${label} is short`);
+    }
+  }
 });
 
 test('a song remembers the instrument its melody was written on', () => {

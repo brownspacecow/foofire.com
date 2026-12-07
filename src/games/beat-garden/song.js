@@ -25,24 +25,14 @@ const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 
  * scale is the key note one octave up.
  */
 export const SCALES = [
-  { id: 'pentatonic', name: 'Pentatonic', intervals: [0, 2, 4, 7, 9], chords: 'major' },
-  { id: 'major', name: 'Major', intervals: [0, 2, 4, 5, 7, 9, 11], chords: 'major' },
-  { id: 'minor', name: 'Minor', intervals: [0, 2, 3, 5, 7, 8, 10], chords: 'minor' },
-  {
-    id: 'minor-pentatonic',
-    name: 'Minor pentatonic',
-    intervals: [0, 3, 5, 7, 10],
-    chords: 'minor-pentatonic',
-  },
-  { id: 'blues', name: 'Blues', intervals: [0, 3, 5, 6, 7, 10], chords: 'minor-pentatonic' },
-  { id: 'dorian', name: 'Dorian', intervals: [0, 2, 3, 5, 7, 9, 10], chords: 'dorian' },
-  {
-    id: 'mixolydian',
-    name: 'Mixolydian',
-    intervals: [0, 2, 4, 5, 7, 9, 10],
-    chords: 'mixolydian',
-  },
-  { id: 'lydian', name: 'Lydian', intervals: [0, 2, 4, 6, 7, 9, 11], chords: 'lydian' },
+  { id: 'pentatonic', name: 'Pentatonic', intervals: [0, 2, 4, 7, 9] },
+  { id: 'major', name: 'Major', intervals: [0, 2, 4, 5, 7, 9, 11] },
+  { id: 'minor', name: 'Minor', intervals: [0, 2, 3, 5, 7, 8, 10] },
+  { id: 'minor-pentatonic', name: 'Minor pentatonic', intervals: [0, 3, 5, 7, 10] },
+  { id: 'blues', name: 'Blues', intervals: [0, 3, 5, 6, 7, 10] },
+  { id: 'dorian', name: 'Dorian', intervals: [0, 2, 3, 5, 7, 9, 10] },
+  { id: 'mixolydian', name: 'Mixolydian', intervals: [0, 2, 4, 5, 7, 9, 10] },
+  { id: 'lydian', name: 'Lydian', intervals: [0, 2, 4, 6, 7, 9, 11] },
 ];
 export const DEFAULT_SCALE = 'pentatonic';
 
@@ -555,89 +545,95 @@ export function removeChainSection(song, index) {
 
 /**
  * Chords are always in the key, so a kid cannot pick a sour one. Each chord is
- * a root (semitones above the song key) and a happy/sad quality.
+ * a root (semitones above the song key) and a quality whose three notes are
+ * spelled out here, which is what the pads play.
  */
 export const CHORD_QUALITIES = [
   { id: 'major', name: 'Major', intervals: [0, 4, 7], suffix: '' },
   { id: 'minor', name: 'Minor', intervals: [0, 3, 7], suffix: 'm' },
+  { id: 'sus2', name: 'Sus2', intervals: [0, 2, 7], suffix: 'sus2' },
+  { id: 'sus4', name: 'Sus4', intervals: [0, 5, 7], suffix: 'sus4' },
+  { id: 'six', name: 'Six', intervals: [0, 4, 9], suffix: '6' },
+  { id: 'dim', name: 'Dim', intervals: [0, 3, 6], suffix: 'dim' },
 ];
 
-// Home, up a step, up a step, up a fourth, up a fifth, then the sad one.
-const MAJOR_CHORDS = [
-  { root: 0, quality: 'major' },
-  { root: 2, quality: 'minor' },
-  { root: 4, quality: 'minor' },
-  { root: 5, quality: 'major' },
-  { root: 7, quality: 'major' },
-  { root: 9, quality: 'minor' },
-];
+const QUALITY_BY_INTERVALS = new Map(
+  CHORD_QUALITIES.map((quality) => [quality.intervals.join(','), quality])
+);
 
-const MINOR_CHORDS = [
-  { root: 0, quality: 'minor' },
-  { root: 3, quality: 'major' },
-  { root: 5, quality: 'minor' },
-  { root: 7, quality: 'minor' },
-  { root: 8, quality: 'major' },
-  { root: 10, quality: 'major' },
-];
+const FIFTHS = [0, 2, 4];
 
-// The five-note scales only have five chords worth having: home, the bright
-// third, the two rock fifths and the flat seventh.
-const MINOR_PENTA_CHORDS = [
-  { root: 0, quality: 'minor' },
-  { root: 3, quality: 'major' },
-  { root: 5, quality: 'minor' },
-  { root: 7, quality: 'minor' },
-  { root: 10, quality: 'major' },
-];
+/**
+ * The chords a scale can offer: every one of them uses only notes the scale
+ * has, so nothing a kid picks sounds outside the tune.
+ *
+ * Seven-note scales get their own triads, stacked from scale notes, which is
+ * why lydian offers D major (F natural is not in lydian) and Bm (which is).
+ * Five- and six-note scales have no such triads, so they take the first shape
+ * that fits, in order of how familiar it sounds, and fill up to five chords.
+ */
+function chordsForScale(scale) {
+  const tones = scale.intervals;
+  const belonging = new Set(tones);
+  const chords = [];
+  const taken = new Set();
 
-// Dorian swaps the minor scale's flat sixth for its major fourth.
-const DORIAN_CHORDS = [
-  { root: 0, quality: 'minor' },
-  { root: 3, quality: 'major' },
-  { root: 5, quality: 'major' },
-  { root: 7, quality: 'minor' },
-  { root: 9, quality: 'minor' },
-  { root: 10, quality: 'major' },
-];
+  const add = (root, quality) => {
+    const key = `${root}:${quality.id}`;
+    if (chords.length >= 6 || taken.has(key)) return false;
+    taken.add(key);
+    chords.push({ root, quality: quality.id });
+    return true;
+  };
 
-// Mixolydian keeps major's bright home but lands on a major flat seventh.
-const MIXOLYDIAN_CHORDS = [
-  { root: 0, quality: 'major' },
-  { root: 2, quality: 'minor' },
-  { root: 4, quality: 'minor' },
-  { root: 5, quality: 'major' },
-  { root: 7, quality: 'minor' },
-  { root: 10, quality: 'major' },
-];
+  if (tones.length >= 7) {
+    for (let index = 0; index < tones.length; index += 1) {
+      const root = tones[index];
+      const notes = FIFTHS.map((step) => {
+        const position = index + step;
+        return tones[position % tones.length] + 12 * Math.floor(position / tones.length);
+      });
+      const quality = QUALITY_BY_INTERVALS.get(notes.map((note) => note - root).join(','));
+      // Skip the one odd-sounding triad each scale has (the diminished one).
+      if (quality && quality.id !== 'dim') add(root, quality);
+    }
+  } else {
+    const fits = (root, quality) =>
+      quality.intervals.every((interval) => belonging.has((root + interval) % 12));
 
-// Lydian lifts the fourth to a sharp one and keeps the major home.
-const LYDIAN_CHORDS = [
-  { root: 0, quality: 'major' },
-  { root: 2, quality: 'minor' },
-  { root: 4, quality: 'minor' },
-  { root: 7, quality: 'major' },
-  { root: 9, quality: 'minor' },
-  { root: 11, quality: 'minor' },
-];
+    for (const root of tones) {
+      const quality = CHORD_QUALITIES.find((entry) => fits(root, entry));
+      if (quality) add(root, quality);
+    }
 
-const CHORD_SETS = {
-  major: MAJOR_CHORDS,
-  minor: MINOR_CHORDS,
-  'minor-pentatonic': MINOR_PENTA_CHORDS,
-  dorian: DORIAN_CHORDS,
-  mixolydian: MIXOLYDIAN_CHORDS,
-  lydian: LYDIAN_CHORDS,
-};
+    // A five-note scale can leave a root without any chord; add a second shape
+    // on a root that already works so there are still five to choose from.
+    for (const chord of [...chords]) {
+      if (chords.length >= 5) break;
+      for (const quality of CHORD_QUALITIES) {
+        if (chords.length >= 5) break;
+        if (fits(chord.root, quality)) add(chord.root, quality);
+      }
+    }
+  }
+
+  // Home first, then up the scale, so the shelf reads like a ladder.
+  const order = new Map(CHORD_QUALITIES.map((quality, index) => [quality.id, index]));
+  chords.sort((a, b) => a.root - b.root || order.get(a.quality) - order.get(b.quality));
+  return chords;
+}
+
+const paletteCache = new Map();
 
 function chordQuality(qualityId) {
   return CHORD_QUALITIES.find((entry) => entry.id === qualityId) || CHORD_QUALITIES[0];
 }
 
-/** The chord buttons a kid sees, chosen by the song's scale. */
+/** The chord buttons a kid sees, built from the song's scale. */
 export function chordPalette(scaleId = DEFAULT_SCALE) {
-  const set = CHORD_SETS[scaleById(scaleId).chords] || MAJOR_CHORDS;
-  return set.map((chord) => ({ ...chord }));
+  const scale = scaleById(scaleId);
+  if (!paletteCache.has(scale.id)) paletteCache.set(scale.id, chordsForScale(scale));
+  return paletteCache.get(scale.id).map((chord) => ({ ...chord }));
 }
 
 /** The first chord of the palette: home. */

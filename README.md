@@ -335,9 +335,11 @@ octaves (the step numbers stay pinned at the top); a tall screen fits all of the
 Every pad prints its note with the octave (`D3`, `G5`, `A6`). The instrument a melody
 was written on is saved with the song, so reopening it — in this tab, another tab or
 after a refresh — puts the piano back on those rows. The chord shelf plays a whole
-three-note chord on any step, always in the song's key, and its buttons change with
-the scale — six chords in major, minor, pentatonic and the modes, five in minor
-pentatonic and blues — so every chord belongs.
+three-note chord on any step, always in the song's key, and every chord it offers is
+built from the scale itself: five or six chords per scale, each one using only notes
+that scale has. Major, minor and the modes show their own triads (lydian's second
+chord is D major, because F natural is not in lydian), while the pentatonics and
+blues fill in with sus and six chords instead of borrowing a note from outside.
 
 The phone layout is the whole app, at every size: a compact control bar switches
 between four full-screen editors (Beat, Piano, Songs and Setup) instead of
