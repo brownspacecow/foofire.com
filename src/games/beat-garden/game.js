@@ -55,6 +55,7 @@ import {
   writeLibrary as persistLibrary,
   writeWorking as persistWorking,
 } from './library.js';
+import { randomSong } from './random.js';
 import { GardenAudio } from './audio.js';
 import { stepSecondsFor, stepVoices } from './voices.js';
 import { readMuted, writeMuted } from '../../utils/audio-prefs.js';
@@ -135,6 +136,7 @@ const el = {
   mobileStateBadge: document.querySelector('#mobile-state-badge'),
   mobileBar: document.querySelector('.bg-mobile-bar'),
   mobileNewSong: document.querySelector('#mobile-new-song'),
+  randomSong: document.querySelector('#random-song'),
   mobileClearPart: document.querySelector('#mobile-clear-part'),
   partTabs: document.querySelector('#part-tabs'),
   clearPart: document.querySelector('#clear-part'),
@@ -1550,6 +1552,37 @@ async function startNewSong() {
   startFreshSong('Fresh page!');
 }
 
+/* -------------------------------------------------------------- surprise */
+
+async function startRandomSong() {
+  // A surprise is work too: never throw one away without asking first.
+  const kept = await askBefore({
+    shouldAsk: state.dirty && isUnsaved(state.song, library),
+    prompt: discardPrompt({ kind: 'new', currentName: state.song.name }),
+    ask: askKid,
+  });
+  if (!kept) {
+    setMessage(`Kept “${state.song.name}”. Nothing was thrown away.`);
+    return;
+  }
+
+  const surprise = randomSong({ songs: library });
+  stopPlayback();
+  state.song = surprise.song;
+  state.section = 'A';
+  state.melodyTrack = songMelody(state.song);
+  mobileStepPage = 0;
+  // The tune is already music the kid would miss, so it counts as unsaved.
+  state.dirty = true;
+  writeWorking();
+  renderAll();
+  setMobileView('beat');
+  el.draftNotice.hidden = true;
+  setMessage(
+    `${surprise.genre.emoji} ${surprise.genre.name}! A random tune appeared — press Play, or change anything you like.`
+  );
+}
+
 async function discardDraft() {
   const ok = await askBefore({
     shouldAsk: true,
@@ -1858,6 +1891,7 @@ el.mobilePlayPart.addEventListener('click', () => startPlayback('part'));
 el.mobileStop.addEventListener('click', () => stopPlayback());
 el.mobileSave.addEventListener('click', openSaveDialog);
 el.mobileNewSong.addEventListener('click', startNewSong);
+el.randomSong.addEventListener('click', startRandomSong);
 el.mobilePagePrev.addEventListener('click', () => changeMobileStepPage(-1));
 el.mobilePageNext.addEventListener('click', () => changeMobileStepPage(1));
 el.libraryPagePrev.addEventListener('click', () => {

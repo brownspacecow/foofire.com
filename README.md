@@ -396,7 +396,13 @@ Songs live in `localStorage` and **My Songs** is a real little library: **Save
 song** puts a named copy there, newest first, with the song you have open marked
 **Now open**. Tap another song to open it, **New song** starts a fresh one named
 `My song 1`, `My song 2` … (save it again under a new name to rename it), and the
-bin button deletes one, after a dialog that names it and can be cancelled. A
+bin button deletes one, after a dialog that names it and can be cancelled.
+**Random song** deals a surprise tune from one of seven genres — disco, hip hop,
+rock, dance, lullaby, reggae or arcade — with its own tempo, key, scale, chords,
+bass line and melody, sometimes with a second part, and it asks before it
+replaces unsaved work. The dice live in `random.js`, take their randomness as an
+argument so `random.test.js` can pin a seed, and every genre stays inside the
+song's own scale and chord shelf. A
 phone shows two songs per page with Prev/Next; a wide screen shows six and the
 list wraps, with a `1–6 / 8` readout and paging buttons rewritten as songs go
 away — deleting the last song on a page folds back to the first page, so the

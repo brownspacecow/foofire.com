@@ -78,6 +78,23 @@ export function nextSongName(songs) {
   return `My song ${taken.size + 1}`;
 }
 
+/**
+ * An unused name based on a word: "Disco tune", then "Disco tune 2" and so on,
+ * so two surprise songs never land in My Songs with the same name.
+ */
+export function uniqueSongName(songs, base) {
+  const taken = new Set(
+    (Array.isArray(songs) ? songs : []).map((song) => String(song?.name || '').trim().toLowerCase())
+  );
+  const root = String(base || 'My song').trim() || 'My song';
+  if (!taken.has(root.toLowerCase())) return root;
+  for (let number = 2; number <= MAX_LIBRARY + 2; number += 1) {
+    const name = `${root} ${number}`;
+    if (!taken.has(name.toLowerCase())) return name;
+  }
+  return `${root} ${taken.size + 1}`;
+}
+
 /** A fresh starter song with the next free name. */
 export function freshSong(songs) {
   return createSong(nextSongName(songs));
