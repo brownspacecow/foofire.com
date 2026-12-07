@@ -361,6 +361,12 @@ scrolling one long page. On a wide screen the shell sits in a chunky console
 panel, so the pads and key names keep their size rather than stretching across
 the monitor.
 
+The type scales up on a desktop: above 960px the control bar, step numbers,
+instrument names, pad labels and every list grow to 9.5–12.8px, because the
+phone-sized 6–9px labels read as a smudge at arm's length. The tall stage
+absorbs the extra line height, the instrument column widens so the longer names
+still fit on one line, and every tap target stays at least 44px.
+
 The step pager lives in the control bar: Prev and Next with a live `1/2` page
 readout between them, so it is always clear which steps are on screen (portrait
 adds the full part, scale and step-range line). In landscape the bar

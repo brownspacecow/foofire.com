@@ -2701,3 +2701,230 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* ------------------------------------------------------------ desktop type */
+/*
+ * A monitor sits further away than a phone does, and the wide console has room
+ * to spare, so the phone-sized labels (6–9px) read as a smudge there. These
+ * overrides grow the type above 960px only: every control keeps its 44px tap
+ * target, and the key column widens with the names so nothing is squeezed.
+ */
+@media (min-width: 961px) {
+  /* Control bar: song chip, section buttons, pickers and transport. */
+  .bg-mobile-song-name {
+    font-size: 0.8rem;
+    line-height: 1.35;
+  }
+
+  .bg-mobile-song-state {
+    font-size: 0.64rem;
+    line-height: 1.25;
+  }
+
+  .bg-mobile-mode {
+    font-size: 0.7rem;
+    line-height: 1.15;
+  }
+
+  .bg-mobile-select {
+    font-size: 0.72rem;
+  }
+
+  .bg-mobile-action {
+    font-size: 0.62rem;
+  }
+
+  .bg-mobile-action span:first-child {
+    font-size: 0.8rem;
+  }
+
+  .bg-mobile-page-button {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 44px;
+    padding: 0 8px;
+    font-size: 0.62rem;
+  }
+
+  .bg-mobile-page-button > span[aria-hidden='true'] {
+    font-size: 0.85rem;
+  }
+
+  .bg-mobile-page-label {
+    font-size: 0.72rem;
+  }
+
+  .bg-mobile-toast:not(:empty) {
+    font-size: 0.66rem;
+  }
+
+  /* Step numbers get a taller strip so they stay on one line. */
+  .bg-studio[data-mobile-view='beat'] .bg-grid-head {
+    flex: 0 0 20px;
+  }
+
+  .bg-studio[data-mobile-view='piano'] .bg-melody-columns {
+    flex: 0 0 20px;
+  }
+
+  .bg-step-number,
+  .bg-head-label {
+    font-size: 0.68rem;
+    line-height: 1.15;
+  }
+
+  .bg-melody-corner {
+    min-height: 20px;
+    font-size: 0.64rem;
+  }
+
+  /* The instrument column carries the wider names. */
+  .bg-studio[data-mobile-view='beat'][data-step-page-size='8'] .bg-grid-head,
+  .bg-studio[data-mobile-view='beat'][data-step-page-size='8'] .bg-track {
+    grid-template-columns: 150px repeat(8, minmax(44px, 1fr));
+  }
+
+  .bg-studio[data-mobile-view='beat'] .bg-track-label {
+    grid-template-columns: minmax(0, 1fr) 40px;
+    padding: 0.15rem 0.4rem;
+  }
+
+  .bg-studio[data-mobile-view='beat'] .bg-track-name {
+    font-size: 0.66rem;
+    line-height: 1.3;
+  }
+
+  .bg-studio[data-mobile-view='beat'] .bg-mute {
+    width: 40px;
+    height: 40px;
+  }
+
+  .bg-mute::before {
+    font-size: 0.86rem;
+  }
+
+  .bg-mute::after {
+    font-size: 1.2rem;
+  }
+
+  .bg-studio[data-mobile-view='beat'] .bg-chord-choice {
+    font-size: 0.7rem;
+  }
+
+  /* Names written on the pads themselves. */
+  .bg-cell-note {
+    font-size: 0.6rem;
+  }
+
+  .bg-cell-hold {
+    font-size: 0.62rem;
+  }
+
+  /* Piano: wider note column, readable key names and root tag. */
+  .bg-studio[data-mobile-view='piano'][data-step-page-size='8'] .bg-melody-columns,
+  .bg-studio[data-mobile-view='piano'][data-step-page-size='8'] .bg-melody-row {
+    grid-template-columns: 78px repeat(8, minmax(44px, 1fr));
+  }
+
+  .bg-studio[data-mobile-view='piano'] .bg-melody-key {
+    padding: 0 0.3rem;
+  }
+
+  .bg-melody-key-name {
+    font-size: 0.64rem;
+  }
+
+  .bg-melody-key-tag {
+    font-size: 0.6rem;
+  }
+
+  /* Songs and Setup text. */
+  .bg-library-head h2 {
+    font-size: 0.8rem;
+  }
+
+  .bg-studio[data-mobile-view='songs'] .bg-library-note {
+    font-size: 0.72rem;
+    line-height: 1.35;
+  }
+
+  .bg-studio[data-mobile-view='songs'] .bg-mobile-library-pager .bg-mobile-page-label {
+    font-size: 0.68rem;
+  }
+
+  .bg-studio[data-mobile-view='songs'] .bg-song-name {
+    font-size: 0.7rem;
+    line-height: 1.4;
+  }
+
+  .bg-studio[data-mobile-view='songs'] .bg-song-meta {
+    font-size: 0.68rem;
+  }
+
+  .bg-song-now {
+    font-size: 0.64rem;
+  }
+
+  .bg-order h2 {
+    font-size: 0.8rem;
+  }
+
+  .bg-order-head p {
+    font-size: 0.68rem;
+  }
+
+  .bg-chain-block .bg-chain-letter {
+    font-size: 0.72rem;
+  }
+
+  .bg-chain-block .bg-chain-cross {
+    font-size: 0.9rem;
+  }
+
+  .bg-add-row {
+    font-size: 0.68rem;
+  }
+
+  .bg-studio .bg-btn.small {
+    font-size: 0.68rem;
+  }
+
+  .bg-dial {
+    font-size: 0.66rem;
+  }
+
+  .bg-dial output {
+    font-size: 0.66rem;
+  }
+
+  .bg-field {
+    font-size: 0.66rem;
+  }
+
+  .bg-studio[data-mobile-view='setup'] .bg-mobile-setup-help p {
+    font-size: 0.76rem;
+    line-height: 1.45;
+  }
+
+  /* Dialogs and the restored-draft notice. */
+  .bg-dialog h2 {
+    font-size: 0.8rem;
+  }
+
+  .bg-dialog p {
+    font-size: 0.86rem;
+    line-height: 1.55;
+  }
+
+  .bg-dialog label {
+    font-size: 0.66rem;
+  }
+
+  .bg-draft-title {
+    font-size: 0.72rem;
+  }
+
+  .bg-draft-text {
+    font-size: 0.82rem;
+  }
+}
