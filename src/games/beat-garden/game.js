@@ -60,7 +60,8 @@ import {
 } from './library.js';
 import { randomSong } from './random.js';
 import { GardenAudio } from './audio.js';
-import { stepSecondsFor, stepVoices } from './voices.js';
+import { LOOKAHEAD_SECONDS, RESYNC_LAG_SECONDS, planSteps } from './schedule.js';
+import { stepVoices } from './voices.js';
 import { readMuted, writeMuted } from '../../utils/audio-prefs.js';
 
 /* ---------------------------------------------------------------- storage */
@@ -479,8 +480,17 @@ function buildGrid() {
 
 function renderGrid() {
   const pattern = state.song.patterns[state.section];
-
   const length = partSteps();
+
+  /*
+   * The pads are built once per part length. Opening a song with another
+   * length has to build its own pads: repainting alone would leave the old
+   * song's cells past the new end, or miss the pads past the old one.
+   */
+  if (cellEls.size !== TRACKS.length * length) {
+    buildGrid();
+    return;
+  }
   for (const track of TRACKS) {
     const steps = pattern.steps[track.id] || [];
     for (let step = 0; step < length; step += 1) {
@@ -1203,6 +1213,18 @@ function restartPartLoop(section) {
   el.transportStatus.textContent = `Looping part ${section}`;
 }
 
+/*
+ * A new part length starts the loop again, so the steps already booked at the
+ * old length are dropped instead of sounding against the new pads.
+ */
+function restartLoopAtStart() {
+  if (!transport.playing || !audio.ctx) return;
+  transport.stepIndex = 0;
+  transport.scheduled = [];
+  transport.nextStepTime = audio.ctx.currentTime + 0.06;
+  state.playKey = null;
+}
+
 /* ----------------------------------------------------------------- order */
 
 function renderChain() {
@@ -1623,12 +1645,12 @@ async function discardDraft() {
 
 /* -------------------------------------------------------------- transport */
 
-const stepDuration = () => stepSecondsFor(state.song.tempo);
-
+/* Start every voice planted on one step, and hand back what sounded. */
 function triggerStep(sectionId, localStep, when) {
-  if (!state.song.patterns[sectionId]) return;
+  if (!state.song.patterns[sectionId]) return [];
 
-  for (const voice of stepVoices(state.song, sectionId, localStep)) {
+  const voices = stepVoices(state.song, sectionId, localStep);
+  for (const voice of voices) {
     if (voice.kind === 'drum') {
       audio.playDrum(voice.sound, when);
     } else {
@@ -1642,35 +1664,67 @@ function triggerStep(sectionId, localStep, when) {
       );
     }
   }
+  return voices;
+}
+
+/*
+ * The loop's own log. A page can set `window.__beatGardenTrace = []` before it
+ * presses play, and every step the scheduler hands to the audio engine lands
+ * here with its part, step and exact time — the evidence a test reads instead
+ * of guessing from labels. Nothing records when no one asks.
+ */
+function traceStep(event, voices) {
+  if (typeof window === 'undefined') return;
+  const trace = window.__beatGardenTrace;
+  if (!Array.isArray(trace)) return;
+  trace.push({
+    stepIndex: event.stepIndex,
+    sectionId: event.sectionId,
+    localStep: event.localStep,
+    when: event.when,
+    bars: songBars(state.song),
+    stepsPerPart: event.stepsPerPart,
+    voices: voices.map((voice) => ({
+      trackId: voice.trackId,
+      kind: voice.kind,
+      sound: voice.sound,
+      midi: voice.midi ?? null,
+      beats: voice.beats ?? null,
+    })),
+  });
 }
 
 function schedule() {
   if (!transport.playing || !audio.ctx) return;
 
   const now = audio.ctx.currentTime;
-  if (transport.nextStepTime < now - 0.3) {
+  // A tab that was asleep catches up now instead of firing a burst of late notes.
+  if (transport.nextStepTime < now - RESYNC_LAG_SECONDS) {
     transport.nextStepTime = now + 0.03;
   }
 
-  const horizon = now + 0.15;
-  let guard = 0;
+  const plan = planSteps({
+    sequence: transport.sequence,
+    bars: songBars(state.song),
+    tempo: state.song.tempo,
+    startIndex: transport.stepIndex,
+    startTime: transport.nextStepTime,
+    until: now + LOOKAHEAD_SECONDS,
+  });
 
-  while (transport.nextStepTime < horizon && guard < 40) {
-    const steps = partSteps();
-    const sequenceIndex = Math.floor(transport.stepIndex / steps) % transport.sequence.length;
-    const sectionId = transport.sequence[sequenceIndex];
-    const localStep = transport.stepIndex % steps;
-    const when = transport.nextStepTime;
-
-    triggerStep(sectionId, localStep, when);
-    transport.scheduled.push({ time: when, stepIndex: transport.stepIndex, sectionId });
-    if (transport.scheduled.length > 96) transport.scheduled.shift();
-
-    transport.stepIndex += 1;
-    transport.nextStepTime += stepDuration();
-    guard += 1;
+  for (const event of plan.events) {
+    const voices = triggerStep(event.sectionId, event.localStep, event.when);
+    traceStep(event, voices);
+    transport.scheduled.push({
+      time: event.when,
+      stepIndex: event.stepIndex,
+      sectionId: event.sectionId,
+    });
   }
+  while (transport.scheduled.length > 96) transport.scheduled.shift();
 
+  transport.stepIndex = plan.nextStepIndex;
+  transport.nextStepTime = plan.nextStepTime;
   paintPlayheadFromClock();
 }
 
@@ -2055,6 +2109,7 @@ function changePartLength(rawBars) {
 
   const applied = setSongBars(state.song, next);
   if (applied === null) return;
+  restartLoopAtStart();
   drawPartOfLength();
   markChanged();
   const appliedSteps = applied * STEPS_PER_BAR;

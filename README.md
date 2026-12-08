@@ -348,7 +348,9 @@ both one pick away. Growing a part adds silent steps at its end; shrinking cuts 
 steps past the new last bar and asks first when sounds would be lost, shortening any
 note that used to hold to the old ending. The step pager, the piano columns, note
 holds and the playhead all follow the chosen length, and it is saved with the song,
-so an older save opens at four bars.
+so an older save opens at four bars. Playback books steps through `schedule.js`,
+which is tested for one-, four- and eight-bar songs: each books exactly its own
+steps in order and wraps, with nothing left over from a sixteen-step part.
 
 A held note is not just scheduled longer, it is played longer: the synth keeps a
 higher sustain while it is held and releases on time, a fresh press on the same
