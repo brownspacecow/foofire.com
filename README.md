@@ -369,8 +369,10 @@ blues fill in with sus and six chords instead of borrowing a note from outside.
 The phone layout is the whole app, at every size: a compact control bar switches
 between four full-screen editors (Beat, Piano, Songs and Setup) instead of
 scrolling one long page. On a wide screen the shell sits in a chunky console
-panel, so the pads and key names keep their size rather than stretching across
-the monitor.
+panel with room for a whole four-bar part, so sixteen steps fit on screen at
+once; a tablet shows eight and a narrow phone four, keeping every pad at least
+40px wide, and a shorter part spreads its pads over its own steps instead of
+trailing empty columns.
 
 The type scales up on a desktop: above 960px the control bar, step numbers,
 instrument names, pad labels and every list grow to 9.5–12.8px, because the
@@ -388,7 +390,9 @@ the song is stored. Starting a new song gives a real starter, so it reads
 
 The step pager lives in the control bar: Prev and Next with a live `1/2` page
 readout between them, so it is always clear which steps are on screen (portrait
-adds the full part, scale and step-range line). In landscape the bar
+adds the full part, scale and step-range line). The page size follows the
+screen: sixteen steps on a wide screen, eight on a tablet or landscape phone,
+four on the narrowest ones. In landscape the bar
 stays one row: a compact chip keeps the song name and its save state (`DRAFT`,
 `UNSAVED`, `SAVED`) and the chord shelf becomes a rail beside the pads, so all
 seven rows stay on screen with no stage or page scrolling — down to 568×320.

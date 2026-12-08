@@ -249,11 +249,22 @@ function setMessage(text) {
  * steps and fills one viewport instead of scrolling a long page.
  */
 
-/* Four steps at a time on narrow phones, and on very narrow landscape too. */
-const stepPageSize = () =>
-  window.innerWidth < 480 || (window.innerHeight <= 540 && window.innerWidth < 520)
-    ? 4
-    : 8;
+/*
+ * How many steps sit on screen at once. A wide screen has room for a whole
+ * four-bar part — sixteen steps — while narrower screens keep fewer, bigger
+ * pads so every tap still lands. Each pad keeps at least 40px of width.
+ */
+const STEP_PAGE_SIZES = [16, 8, 4];
+const STEP_LABEL_WIDTH = 104;
+const MIN_PAD_WIDTH = 40;
+
+const stepPageSize = () => {
+  const room = window.innerWidth - 8 - STEP_LABEL_WIDTH;
+  for (const size of STEP_PAGE_SIZES) {
+    if ((room - (size - 1)) / size >= MIN_PAD_WIDTH) return size;
+  }
+  return 4;
+};
 
 let mobileStepPage = 0;
 let mobileStepPageSize = stepPageSize();
@@ -1114,7 +1125,9 @@ function applyMobileStepPage() {
   const start = mobileStepPage * mobileStepPageSize;
   const end = Math.min(start + mobileStepPageSize, steps);
 
-  el.studio.dataset.stepPageSize = String(mobileStepPageSize);
+  // Pads only spread over the steps this part really has: a one-bar part must
+  // not leave empty columns trailing after its four pads.
+  el.studio.dataset.stepCols = String(Math.min(mobileStepPageSize, steps));
   for (const root of [el.grid, el.melodyGrid]) {
     for (const cell of root.querySelectorAll('[data-step]')) {
       const step = Number(cell.dataset.step);

@@ -1969,14 +1969,20 @@
     height: 36px;
   }
 
-  .bg-studio[data-mobile-view='beat'][data-step-page-size='4'] .bg-grid-head,
-  .bg-studio[data-mobile-view='beat'][data-step-page-size='4'] .bg-track {
+  .bg-studio[data-mobile-view='beat'][data-step-cols='4'] .bg-grid-head,
+  .bg-studio[data-mobile-view='beat'][data-step-cols='4'] .bg-track {
     grid-template-columns: 104px repeat(4, minmax(44px, 1fr));
   }
 
-  .bg-studio[data-mobile-view='beat'][data-step-page-size='8'] .bg-grid-head,
-  .bg-studio[data-mobile-view='beat'][data-step-page-size='8'] .bg-track {
+  .bg-studio[data-mobile-view='beat'][data-step-cols='8'] .bg-grid-head,
+  .bg-studio[data-mobile-view='beat'][data-step-cols='8'] .bg-track {
     grid-template-columns: 104px repeat(8, minmax(44px, 1fr));
+  }
+
+  /* Sixteen steps only appear when the width gives each pad 40px. */
+  .bg-studio[data-mobile-view='beat'][data-step-cols='16'] .bg-grid-head,
+  .bg-studio[data-mobile-view='beat'][data-step-cols='16'] .bg-track {
+    grid-template-columns: 104px repeat(16, minmax(40px, 1fr));
   }
 
   /* Piano: all seven notes, no page scroll. Taller phones stretch the rows. */
@@ -2053,14 +2059,19 @@
     gap: 0 1px;
   }
 
-  .bg-studio[data-mobile-view='piano'][data-step-page-size='4'] .bg-melody-columns,
-  .bg-studio[data-mobile-view='piano'][data-step-page-size='4'] .bg-melody-row {
+  .bg-studio[data-mobile-view='piano'][data-step-cols='4'] .bg-melody-columns,
+  .bg-studio[data-mobile-view='piano'][data-step-cols='4'] .bg-melody-row {
     grid-template-columns: 56px repeat(4, minmax(44px, 1fr));
   }
 
-  .bg-studio[data-mobile-view='piano'][data-step-page-size='8'] .bg-melody-columns,
-  .bg-studio[data-mobile-view='piano'][data-step-page-size='8'] .bg-melody-row {
+  .bg-studio[data-mobile-view='piano'][data-step-cols='8'] .bg-melody-columns,
+  .bg-studio[data-mobile-view='piano'][data-step-cols='8'] .bg-melody-row {
     grid-template-columns: 56px repeat(8, minmax(44px, 1fr));
+  }
+
+  .bg-studio[data-mobile-view='piano'][data-step-cols='16'] .bg-melody-columns,
+  .bg-studio[data-mobile-view='piano'][data-step-cols='16'] .bg-melody-row {
+    grid-template-columns: 56px repeat(16, minmax(40px, 1fr));
   }
 
   .bg-studio[data-mobile-view='piano'] .bg-melody-corner {
@@ -2907,9 +2918,19 @@
   }
 
   /* The instrument column carries the wider names. */
-  .bg-studio[data-mobile-view='beat'][data-step-page-size='8'] .bg-grid-head,
-  .bg-studio[data-mobile-view='beat'][data-step-page-size='8'] .bg-track {
+  .bg-studio[data-mobile-view='beat'][data-step-cols='4'] .bg-grid-head,
+  .bg-studio[data-mobile-view='beat'][data-step-cols='4'] .bg-track {
+    grid-template-columns: 150px repeat(4, minmax(44px, 1fr));
+  }
+
+  .bg-studio[data-mobile-view='beat'][data-step-cols='8'] .bg-grid-head,
+  .bg-studio[data-mobile-view='beat'][data-step-cols='8'] .bg-track {
     grid-template-columns: 150px repeat(8, minmax(44px, 1fr));
+  }
+
+  .bg-studio[data-mobile-view='beat'][data-step-cols='16'] .bg-grid-head,
+  .bg-studio[data-mobile-view='beat'][data-step-cols='16'] .bg-track {
+    grid-template-columns: 150px repeat(16, minmax(44px, 1fr));
   }
 
   .bg-studio[data-mobile-view='beat'] .bg-track-label {
@@ -2949,9 +2970,19 @@
   }
 
   /* Piano: wider note column, readable key names and root tag. */
-  .bg-studio[data-mobile-view='piano'][data-step-page-size='8'] .bg-melody-columns,
-  .bg-studio[data-mobile-view='piano'][data-step-page-size='8'] .bg-melody-row {
+  .bg-studio[data-mobile-view='piano'][data-step-cols='4'] .bg-melody-columns,
+  .bg-studio[data-mobile-view='piano'][data-step-cols='4'] .bg-melody-row {
+    grid-template-columns: 78px repeat(4, minmax(44px, 1fr));
+  }
+
+  .bg-studio[data-mobile-view='piano'][data-step-cols='8'] .bg-melody-columns,
+  .bg-studio[data-mobile-view='piano'][data-step-cols='8'] .bg-melody-row {
     grid-template-columns: 78px repeat(8, minmax(44px, 1fr));
+  }
+
+  .bg-studio[data-mobile-view='piano'][data-step-cols='16'] .bg-melody-columns,
+  .bg-studio[data-mobile-view='piano'][data-step-cols='16'] .bg-melody-row {
+    grid-template-columns: 78px repeat(16, minmax(44px, 1fr));
   }
 
   .bg-studio[data-mobile-view='piano'] .bg-melody-key {
