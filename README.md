@@ -417,9 +417,10 @@ catches up on its own, mid-play, when it is turned back on. The choice is
 remembered in `localStorage` (`beatGarden.follow.v1`), so a kid who likes a still
 view keeps it. While Follow is off and the music has moved on to another page,
 the step readout turns orange and leads with the steps that are really sounding
-(`▶ 17–32 · Part A · C pentatonic · 1–16 / 32`), so a still page never plays
-steps off-screen without saying so; pressing Next or turning Follow back on
-clears the warning. No layout hides it: in landscape the switch takes the page
+(`▶ Tap 17–32 · Part A · C pentatonic · 1–16 / 32`), so a still page never plays
+steps off-screen without saying so. That orange warning is a button — tapping it
+(Enter or Space when focused) jumps straight to the page the music is on — and
+pressing Next or turning Follow back on clears it the same way. No layout hides it: in landscape the switch takes the page
 readout's place in the bar (the song chip already spells the save state out in a
 word), and on 480px-wide landscape every bar control gives a few pixels back —
 32px buttons, and the readout keeps only its save-state dot — so Follow still has

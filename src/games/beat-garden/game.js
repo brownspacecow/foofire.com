@@ -1182,7 +1182,7 @@ function renderPageReadout() {
 
   const away = offscreenPlayhead(start, steps);
   const readout = `${subject} · ${start + 1}–${end} / ${steps}`;
-  const text = away ? `▶ ${away.from}–${away.to} · ${readout}` : readout;
+  const text = away ? `▶ Tap ${away.from}–${away.to} · ${readout}` : readout;
 
   /* The loop paints every step, so only touch the DOM when the readout changes. */
   if (text === el.mobilePageLabel.textContent) return;
@@ -1190,13 +1190,43 @@ function renderPageReadout() {
   el.mobilePageLabel.textContent = text;
   el.mobilePageLabel.dataset.offscreen = String(Boolean(away));
   el.mobilePageLabel.title = away
-    ? `The music is playing steps ${away.from}–${away.to}. Turn Follow on, or press Next, to watch them.`
+    ? `The music is playing steps ${away.from}–${away.to}. Tap here to jump to them, or turn Follow on to keep up.`
     : `Steps ${start + 1}–${end} of ${steps}`;
+
+  /* The warning is also the door: while it shows, the readout is a jump button. */
+  if (away) {
+    el.mobilePageLabel.setAttribute('role', 'button');
+    el.mobilePageLabel.tabIndex = 0;
+    el.mobilePageLabel.setAttribute(
+      'aria-label',
+      `The music is playing steps ${away.from}–${away.to}. Jump to those steps.`
+    );
+  } else {
+    el.mobilePageLabel.removeAttribute('role');
+    el.mobilePageLabel.removeAttribute('tabindex');
+    el.mobilePageLabel.removeAttribute('aria-label');
+  }
 
   renderFollow();
   if (away) {
     el.follow.title = `The music is on steps ${away.from}–${away.to} — turn Follow on to watch`;
   }
+}
+
+/* Stand the view on the page the playhead is really on. */
+function jumpToPlayingPage() {
+  if (!transport.playing || state.playStep === null) return;
+
+  const steps = partSteps();
+  const pageCount = Math.max(1, Math.ceil(steps / mobileStepPageSize));
+  mobileStepPage = Math.min(pageCount - 1, Math.floor(state.playStep / mobileStepPageSize));
+  applyMobileStepPage();
+
+  const first = mobileStepPage * mobileStepPageSize + 1;
+  const last = Math.min(first + mobileStepPageSize - 1, steps);
+  setMessage(
+    `Showing steps ${first}–${last} — turn Follow on to keep up with the music.`
+  );
 }
 
 /* Which page the playhead is on, when the kid asked the view to stay put. */
@@ -2063,6 +2093,17 @@ el.mobileNewSong.addEventListener('click', startNewSong);
 el.randomSong.addEventListener('click', startRandomSong);
 el.mobilePagePrev.addEventListener('click', () => changeMobileStepPage(-1));
 el.mobilePageNext.addEventListener('click', () => changeMobileStepPage(1));
+
+/* While the warning shows, its readout is a button that jumps to the music. */
+el.mobilePageLabel.addEventListener('click', () => {
+  if (el.mobilePageLabel.dataset.offscreen === 'true') jumpToPlayingPage();
+});
+el.mobilePageLabel.addEventListener('keydown', (event) => {
+  if (el.mobilePageLabel.dataset.offscreen !== 'true') return;
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  event.preventDefault();
+  jumpToPlayingPage();
+});
 el.follow.addEventListener('click', () => {
   state.follow = !state.follow;
   writeText(FOLLOW_KEY, state.follow ? '1' : '0');

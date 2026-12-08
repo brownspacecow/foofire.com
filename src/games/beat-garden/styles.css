@@ -1907,10 +1907,27 @@
     white-space: nowrap;
   }
 
-  /* With Follow off the music can be on another page: say so, in warning orange. */
+  /*
+   * With Follow off the music can be on another page: say so, in warning
+   * orange, and make the readout a full-size tap target that jumps there.
+   */
   .bg-mobile-page-label[data-offscreen='true'] {
+    min-height: 44px;
     color: var(--orange);
     background: rgba(255, 138, 61, 0.16);
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .bg-mobile-page-label[data-offscreen='true']:active {
+    background: rgba(255, 138, 61, 0.3);
+  }
+
+  .bg-mobile-page-label[data-offscreen='true']:focus-visible {
+    outline: 2px solid var(--orange);
+    outline-offset: -3px;
   }
 
   .bg-studio[data-mobile-view='beat'] .bg-grid-scroll {
