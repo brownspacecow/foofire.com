@@ -1907,6 +1907,12 @@
     white-space: nowrap;
   }
 
+  /* With Follow off the music can be on another page: say so, in warning orange. */
+  .bg-mobile-page-label[data-offscreen='true'] {
+    color: var(--orange);
+    background: rgba(255, 138, 61, 0.16);
+  }
+
   .bg-studio[data-mobile-view='beat'] .bg-grid-scroll {
     display: flex;
     flex: 1 1 auto;

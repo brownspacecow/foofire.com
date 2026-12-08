@@ -200,6 +200,7 @@ const state = {
   muted: readMuted(MUTE_KEY),
   follow: readFollow(),
   playKey: null,
+  playStep: null,
   playCells: [],
 };
 
@@ -1135,14 +1136,7 @@ function applyMobileStepPage() {
     }
   }
 
-  const scale = SCALES.find((entry) => entry.id === state.song.scale) || SCALES[0];
-  const track = MELODY_TRACKS.find((entry) => entry.id === state.melodyTrack) || MELODY_TRACKS[0];
-  const scaleLabel = keyName(state.song.keyIndex, scale.id);
-  const subject =
-    el.studio.dataset.mobileView === 'piano'
-      ? `${track.name} · ${scaleLabel}`
-      : `Part ${state.section} · ${scaleLabel}`;
-  el.mobilePageLabel.textContent = `${subject} · ${start + 1}–${end} / ${steps}`;
+  renderPageReadout();
   if (el.mobilePageCountText) {
     el.mobilePageCountText.textContent = `${mobileStepPage + 1}/${pageCount}`;
   }
@@ -1157,11 +1151,60 @@ function applyMobileStepPage() {
 
   const first = start + 1;
   const last = end;
+  const scale = SCALES.find((entry) => entry.id === state.song.scale) || SCALES[0];
+  const track = MELODY_TRACKS.find((entry) => entry.id === state.melodyTrack) || MELODY_TRACKS[0];
+  const scaleLabel = keyName(state.song.keyIndex, scale.id);
   el.grid.setAttribute('aria-label', `Step grid for part ${state.section}, steps ${first} to ${last}`);
   el.melodyGrid.setAttribute(
     'aria-label',
     `Melody piano for ${track.name}, part ${state.section}, ${scaleLabel}, ${MELODY_OCTAVES} octaves, steps ${first} to ${last}`
   );
+}
+
+/*
+ * The step readout names the visible steps. When Follow is off the music can
+ * move to another page by itself, so the readout also names the steps that are
+ * really sounding — nothing plays off-screen without saying so.
+ */
+function renderPageReadout() {
+  if (!el.mobilePageLabel) return;
+
+  const steps = partSteps();
+  const start = mobileStepPage * mobileStepPageSize;
+  const end = Math.min(start + mobileStepPageSize, steps);
+  const scale = SCALES.find((entry) => entry.id === state.song.scale) || SCALES[0];
+  const track = MELODY_TRACKS.find((entry) => entry.id === state.melodyTrack) || MELODY_TRACKS[0];
+  const scaleLabel = keyName(state.song.keyIndex, scale.id);
+  const subject =
+    el.studio.dataset.mobileView === 'piano'
+      ? `${track.name} · ${scaleLabel}`
+      : `Part ${state.section} · ${scaleLabel}`;
+
+  const away = offscreenPlayhead(start, steps);
+  const readout = `${subject} · ${start + 1}–${end} / ${steps}`;
+  const text = away ? `▶ ${away.from}–${away.to} · ${readout}` : readout;
+
+  /* The loop paints every step, so only touch the DOM when the readout changes. */
+  if (text === el.mobilePageLabel.textContent) return;
+
+  el.mobilePageLabel.textContent = text;
+  el.mobilePageLabel.dataset.offscreen = String(Boolean(away));
+  el.mobilePageLabel.title = away
+    ? `The music is playing steps ${away.from}–${away.to}. Turn Follow on, or press Next, to watch them.`
+    : `Steps ${start + 1}–${end} of ${steps}`;
+
+  renderFollow();
+  if (away) {
+    el.follow.title = `The music is on steps ${away.from}–${away.to} — turn Follow on to watch`;
+  }
+}
+
+/* Which page the playhead is on, when the kid asked the view to stay put. */
+function offscreenPlayhead(start, steps) {
+  if (state.follow || !transport.playing || state.playStep === null) return null;
+  if (state.playStep >= start && state.playStep < start + mobileStepPageSize) return null;
+  const from = Math.floor(state.playStep / mobileStepPageSize) * mobileStepPageSize + 1;
+  return { from, to: Math.min(from + mobileStepPageSize - 1, steps) };
 }
 
 /*
@@ -1769,12 +1812,13 @@ async function startPlayback(mode) {
   transport.scheduled = [];
   transport.nextStepTime = audio.ctx.currentTime + 0.08;
 
+  // Clear the old paint before the first tick, or it wipes the step that tick paints.
+  state.playKey = null;
+  clearPlayheadPaint();
+
   window.clearInterval(transport.timer);
   transport.timer = window.setInterval(schedule, 25);
   schedule();
-
-  state.playKey = null;
-  clearPlayheadPaint();
   // Name the song while it plays, so a renamed song is recognisable here too.
   const name = state.song.name;
   el.transportStatus.textContent =
@@ -1822,6 +1866,8 @@ function updateTransportButtons() {
 function clearPlayheadPaint() {
   for (const cell of state.playCells) cell.classList.remove('is-playing');
   state.playCells = [];
+  state.playStep = null;
+  renderPageReadout();
 
   for (const tab of el.partTabs.querySelectorAll('.bg-part-tab')) {
     tab.classList.remove('is-playing');
@@ -1885,6 +1931,9 @@ function paintPlayhead(localStep, sectionId, sequenceIndex) {
       applyMobileStepPage();
     }
   }
+
+  state.playStep = localStep;
+  renderPageReadout();
 
   for (const cell of state.playCells) cell.classList.remove('is-playing');
   state.playCells = [];
@@ -2018,6 +2067,7 @@ el.follow.addEventListener('click', () => {
   state.follow = !state.follow;
   writeText(FOLLOW_KEY, state.follow ? '1' : '0');
   renderFollow();
+  renderPageReadout();
   setMessage(
     state.follow
       ? 'Following the playhead again: the steps turn the page with the music.'
