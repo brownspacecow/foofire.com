@@ -323,8 +323,9 @@ src/games/deep-diver/
 ### Beat Garden
 
 A kid-sized DAW for making and keeping songs. Seven instrument rows (kick, snare,
-hats, bass, keys, bells and chords) sit on a 16-step grid; parts A–D hold different
-ideas and the Song order shelf stacks them into a whole song. The melody piano gives
+hats, bass, keys, bells and chords) sit on a grid of one to eight bars (4–32 steps);
+parts A–D hold different ideas and the Song order shelf stacks them into a whole
+song. The melody piano gives
 every step its own note across three octaves of the scale — 15 rows in either
 pentatonic, 18 in blues, 21 in the seven-note scales — and a scale picker
 (pentatonic, major, minor, minor pentatonic, blues, dorian, mixolydian, lydian)
@@ -340,6 +341,14 @@ to hold it one beat longer or ← to shorten it, clamped to one beat at the low 
 to the end of the part at the high end, with the same message and pad name. Tapping
 one of those held beats takes the whole note away, and the length is saved with the
 song. Drum hits stay one step; notes and chords stretch.
+
+**Length** in Setup sets how many bars every part has — one, two, four (the
+starting length) or eight — so a quick four-step loop and a long eight-bar tune are
+both one pick away. Growing a part adds silent steps at its end; shrinking cuts the
+steps past the new last bar and asks first when sounds would be lost, shortening any
+note that used to hold to the old ending. The step pager, the piano columns, note
+holds and the playhead all follow the chosen length, and it is saved with the song,
+so an older save opens at four bars.
 
 A held note is not just scheduled longer, it is played longer: the synth keeps a
 higher sustain while it is held and releases on time, a fresh press on the same

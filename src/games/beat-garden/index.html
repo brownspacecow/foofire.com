@@ -223,6 +223,11 @@
             <select id="scale-select"></select>
           </label>
 
+          <label class="bg-field" for="bars-select">
+            Length
+            <select id="bars-select"></select>
+          </label>
+
           <label class="bg-dial" for="volume-range">
             Volume
             <output id="volume-value" for="volume-range">80%</output>
@@ -269,7 +274,7 @@
           </div>
 
           <div class="bg-grid-frame">
-            <p class="bg-swipe-hint" aria-hidden="true">Swipe the grid to see all 16 steps →</p>
+            <p class="bg-swipe-hint" aria-hidden="true">Swipe the grid to see every step →</p>
             <div class="bg-grid-scroll" id="grid-scroll">
               <div
                 class="bg-grid"
@@ -296,7 +301,7 @@
             <div class="bg-melody-meta">
               <p class="bg-melody-readout" id="melody-readout">Keys · C pentatonic</p>
               <p class="bg-swipe-hint" aria-hidden="true">
-                Swipe the piano to see all 16 steps →
+                Swipe the piano to see every step →
               </p>
             </div>
             <div class="bg-melody-scroll" id="melody-scroll">
@@ -407,6 +412,11 @@
               Make a note last longer by dragging the right edge of a lit pad, or focus the pad
               and press <strong>→</strong> (and <strong>←</strong> to shorten it). A held note
               shows how many beats it lasts.
+            </li>
+            <li>
+              In <strong>Setup</strong>, change <strong>Length</strong> to make every part
+              shorter (1 bar) or longer (up to 8 bars); shortening asks before it removes
+              sounds past the new ending.
             </li>
             <li>
               Switch to <strong>Part B</strong> and make something different, then add it to
