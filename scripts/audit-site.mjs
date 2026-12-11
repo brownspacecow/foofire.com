@@ -161,6 +161,38 @@ for (const page of ROOT_PAGES) {
 
 /* ---------------------------------------------------- game page meta tags */
 
+/**
+ * The local scripts a game page loads, with the modules they import, joined
+ * into one string. Games that draw their own header are built this way.
+ */
+const scriptText = async (page, html) => {
+  const sources = [...html.matchAll(/<script\b[^>]*src="([^"]+)"/g)]
+    .map(([, src]) => src)
+    .filter((src) => !/^(?:https?:)?\/\//.test(src));
+
+  const seen = new Set();
+  const parts = [];
+
+  const walk = async (fromDir, src) => {
+    const file = path.resolve(fromDir, src.split('#')[0].split('?')[0]);
+    if (seen.has(file) || !(await exists(file))) return;
+    seen.add(file);
+
+    const code = await readFile(file, 'utf8');
+    parts.push(code);
+
+    for (const [, spec] of code.matchAll(/from\s+['"](\.{1,2}\/[^'"]+)['"]/g)) {
+      await walk(path.dirname(file), spec);
+    }
+    for (const [, spec] of code.matchAll(/import\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g)) {
+      await walk(path.dirname(file), spec);
+    }
+  };
+
+  for (const src of sources) await walk(path.dirname(path.join(root, page)), src);
+  return parts.join('\n');
+};
+
 for (const game of games) {
   const page = game.path.replace(/^\.\//, '');
   if (!(await exists(path.join(root, page)))) continue;
@@ -179,6 +211,22 @@ for (const game of games) {
     fail(page, `no og:image meta tag (try ${game.image})`);
   }
   if (!/<link rel="icon"/.test(html)) fail(page, `no favicon link (${label})`);
+
+  /* A game that cannot lead back to the list traps a kid on the page. */
+  if (!/games\.html/.test(html)) {
+    const code = await scriptText(page, html);
+    if (!/games\.html/.test(code)) {
+      fail(page, 'no link back to the games list (games.html)');
+    }
+  }
+
+  /* One clear page heading, in the page or in the scripts that draw it. */
+  const h1Count = (html.match(/<h1[\s>]/g) || []).length;
+  if (h1Count > 1) {
+    fail(page, `expected one <h1>, found ${h1Count}`);
+  } else if (h1Count === 0 && !/<h1[\s>]/.test(await scriptText(page, html))) {
+    fail(page, 'no <h1> on the page or in its scripts');
+  }
 }
 
 /* ------------------------------------------------------ local links + files */

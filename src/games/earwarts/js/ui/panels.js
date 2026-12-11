@@ -238,6 +238,11 @@ function settingsMarkup(save) {
        <p class="settings-hint" id="import-message" role="status" hidden></p>
        <p class="settings-hint small">Apprentice since ${new Date(save.createdAt).toLocaleDateString()} · ${save.streakDays} day${save.streakDays === 1 ? '' : 's'} of visiting · ${save.achievements.length} achievements</p>
      </div>
+     <div class="settings-block">
+       <h3>Leaving the castle</h3>
+       <p class="settings-hint">The save stays in this browser, so you can walk back in later.</p>
+       <a class="small-button" href="../../../games.html">Back to the game list</a>
+     </div>
      <div class="panel-note"><span aria-hidden="true">♡</span> Made for listening, wandering, and taking your time.</div>`
   );
 }

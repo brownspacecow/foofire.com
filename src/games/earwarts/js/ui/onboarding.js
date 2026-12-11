@@ -78,6 +78,7 @@ function formMarkup(selected) {
         <p class="onboarding-hint" role="alert" hidden></p>
         <button class="primary-button onboarding-begin" type="button">Enter the castle</button>
         <p class="onboarding-foot">Sound begins when you press this button. Your adventure saves quietly in this browser — no account, no downloads.</p>
+        <a class="onboarding-leave" href="../../../games.html">&larr; Back to the game list</a>
       </div>
     </div>`;
 }

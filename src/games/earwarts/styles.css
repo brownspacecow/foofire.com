@@ -228,6 +228,12 @@ kbd {
   transform: translateY(-1px);
 }
 
+/* The same button look, for links that leave the castle. */
+a.small-button {
+  text-decoration: none;
+  font-family: inherit;
+}
+
 .small-button.worn {
   background: var(--ink);
   color: #ffe8b5;
@@ -536,6 +542,24 @@ kbd {
   color: rgba(247, 239, 223, 0.48);
   font-size: 0.76rem;
   line-height: 1.55;
+}
+
+/* A way out of the castle for anyone who came to look and not to stay. */
+.onboarding-leave {
+  display: block;
+  margin-top: 10px;
+  text-align: center;
+  color: rgba(242, 206, 123, 0.86);
+  font-size: 0.82rem;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  padding-bottom: 2px;
+}
+
+.onboarding-leave:hover,
+.onboarding-leave:focus-visible {
+  color: var(--gold-bright);
+  border-bottom-color: currentColor;
 }
 
 /* ---------------------------------------------------------------------- HUD */
