@@ -34,8 +34,8 @@ jobs:
 
       # A stale stamp would ship new HTML with cached old CSS/JS. Fail the
       # deploy instead of publishing a mixed build.
-      - name: Check asset stamps and tests
-        run: node scripts/stamp-assets.mjs --check && npm test
+      - name: Check asset stamps, tests and site audit
+        run: node scripts/stamp-assets.mjs --check && npm test && node scripts/audit-site.mjs
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5

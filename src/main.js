@@ -62,7 +62,10 @@ const renderGameList = (container, list) => {
 
       const link = document.createElement('a');
       link.href = game.path;
-      link.textContent = best > 0 ? 'Play again' : 'Play';
+      const linkLabel = best > 0 ? 'Play again' : 'Play';
+      link.textContent = linkLabel;
+      // Every card says "Play", so the name needs the game to tell them apart.
+      link.setAttribute('aria-label', `${linkLabel}: ${game.title}`);
       link.className = 'primary-button';
       card.append(link);
 

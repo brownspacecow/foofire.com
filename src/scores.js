@@ -81,7 +81,10 @@ const renderBoard = (game) => {
   const play = document.createElement('a');
   play.className = 'scoreboard-play';
   play.href = game.path;
-  play.textContent = hasProgress ? 'Play again' : 'Play';
+  const playLabel = hasProgress ? 'Play again' : 'Play';
+  play.textContent = playLabel;
+  // A scores page repeats "Play" once per game, so name the game too.
+  play.setAttribute('aria-label', `${playLabel}: ${game.title}`);
   head.append(play);
 
   section.append(head);
