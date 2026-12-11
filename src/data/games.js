@@ -265,13 +265,4 @@ export const games = [
     image: './public/screenshots/tiny-trigger.svg',
     path: './src/games/tiny-trigger/index.html',
   },
-  {
-    id: 'lickety-split',
-    category: 'arcade',
-    title: 'Lickety Split',
-    description:
-      'Pip is a tiny chameleon with a very long tongue and a jungle full of fireflies. Hold to lick a vine, release to fly, and chain gobbled fireflies for a combo while the mist waits below. Pink bloom vines fling you further, thorny vines refuse the tongue, and every run turns from gold to moonlit dusk.',
-    image: './public/screenshots/lickety-split.svg',
-    path: './src/games/lickety-split/index.html',
-  },
 ];
