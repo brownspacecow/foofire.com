@@ -547,7 +547,7 @@ function castBots(origin, dir, maxDistance) {
   for (const bot of bots) {
     if (!bot.alive) continue;
     const body = raySphere(origin, dir, bot.x, bot.y + 0.94, bot.z, 0.46);
-    const head = raySphere(origin, dir, bot.x, bot.y + 1.38, bot.z, 0.28);
+    const head = raySphere(origin, dir, bot.x, bot.y + 1.4, bot.z, 0.4);
     if (head !== null && head < best) {
       best = head;
       result = { bot, head: true, distance: head };
@@ -761,19 +761,19 @@ function createBot(index) {
   const armR = part(suit, 0.35, 0.92, -0.16, 0.14, 0.42, 0.14);
   armR.rotation.x = -1.0;
 
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.23, 14, 10), skin);
-  head.position.set(0, 1.36, 0);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 10), skin);
+  head.position.set(0, 1.4, 0);
   head.castShadow = true;
   group.add(head);
 
-  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 10), dark);
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.4, 14, 10), dark);
   helmet.scale.set(1.06, 0.72, 1.06);
-  helmet.position.set(0, 1.45, 0);
+  helmet.position.set(0, 1.48, 0);
   helmet.castShadow = true;
   group.add(helmet);
 
-  part(visorMaterial, 0, 1.35, -0.19, 0.34, 0.13, 0.08);
-  part(metal, 0, 1.51, 0.02, 0.06, 0.16, 0.06);
+  part(visorMaterial, 0, 1.39, -0.3, 0.46, 0.15, 0.08);
+  part(metal, 0, 1.63, 0.02, 0.06, 0.2, 0.06);
 
   const rifle = new THREE.Group();
   rifle.position.set(0.2, 0.93, -0.12);
@@ -966,9 +966,9 @@ function beginAim(bot, distance) {
   const length = Math.hypot(dx, dz) || 1;
   const sideX = -dz / length;
   const sideZ = dx / length;
-  const spread = 0.35 + distance * 0.05;
+  const spread = 0.6 + distance * 0.075;
   const angle = Math.random() * Math.PI * 2;
-  const magnitude = 0.08 + Math.random() * spread;
+  const magnitude = 0.15 + Math.random() * spread;
   const offsetX = Math.cos(angle) * magnitude;
   const offsetY = Math.sin(angle) * magnitude * 0.55;
   bot.aimPoint.set(targetX + sideX * offsetX, targetY + offsetY, targetZ + sideZ * offsetX);
@@ -996,7 +996,7 @@ function botFire(bot) {
   spawnPuff(from, 0xffd0a0, 0.2);
   audio.botShot(distance);
 
-  if (bot.aimOffset < 0.55 && state.hp > 0 && state.phase === 'playing') {
+  if (bot.aimOffset < 0.4 && state.hp > 0 && state.phase === 'playing') {
     hurtPlayer(7 + Math.random() * 6);
   }
 }
