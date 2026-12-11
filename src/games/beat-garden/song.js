@@ -1,14 +1,23 @@
 /* -------------------------------------------------------------------------
  * Beat Garden — the song model.
  *
- * A song is four parts (A–D), each a 16-step grid across six instruments,
- * plus a song order (the chain) that plays those parts in any sequence.
+ * A song is four parts (A–D), each a grid of one to eight bars across seven
+ * instruments, plus a song order (the chain) that plays those parts in any
+ * sequence. Every part is the same length until the kid picks another one.
  * Everything here is plain data and pure helpers so it can be tested in Node
  * and saved straight to localStorage.
  * ---------------------------------------------------------------------- */
 
-const VERSION = 6;
-export const STEPS_PER_PATTERN = 16;
+const VERSION = 7;
+/** One bar is four steps: a step is a sixteenth note in four-four time. */
+export const STEPS_PER_BAR = 4;
+export const DEFAULT_BARS = 4;
+export const MIN_BARS = 1;
+export const MAX_BARS = 8;
+/** The part lengths the Length picker offers, in bars. */
+export const BARS_CHOICES = [1, 2, 4, 8];
+/** Steps in a part at the default four bars. */
+export const STEPS_PER_PATTERN = DEFAULT_BARS * STEPS_PER_BAR;
 export const SECTION_IDS = ['A', 'B', 'C', 'D'];
 export const MAX_CHAIN = 16;
 export const MAX_LIBRARY = 40;
@@ -140,6 +149,35 @@ const clampInt = (value, min, max, fallback = min) => {
   return Math.min(max, Math.max(min, number));
 };
 
+/** How many bars a part can be: a whole number from one to eight. */
+export function clampBars(value) {
+  // A missing length (an older save) means the default, not zero bars.
+  if (value === null || value === undefined || value === '') return DEFAULT_BARS;
+  return clampInt(value, MIN_BARS, MAX_BARS, DEFAULT_BARS);
+}
+
+/** The length of every part in a song, in bars. */
+export function songBars(song) {
+  return clampBars(song && song.bars);
+}
+
+/** How many steps a part of this many bars has. */
+export function stepsForBars(bars) {
+  return clampBars(bars) * STEPS_PER_BAR;
+}
+
+/**
+ * How many steps a pattern really has. The arrays are the source of truth, so
+ * a save from before parts could change length (sixteen steps) still works.
+ */
+export function patternLength(pattern) {
+  const steps = pattern?.steps?.kick;
+  if (Array.isArray(steps) && steps.length > 0) return steps.length;
+  const chords = pattern?.chords;
+  if (Array.isArray(chords) && chords.length > 0) return chords.length;
+  return STEPS_PER_PATTERN;
+}
+
 /** Trim, squeeze spaces and cap the length of a song name. */
 export function cleanName(value, fallback = 'Untitled song') {
   const text =
@@ -209,18 +247,19 @@ function muteMap(raw) {
   return Object.fromEntries(TRACKS.map((track) => [track.id, source[track.id] === true]));
 }
 
-/** One empty part: sixteen silent steps and a starting note on each step. */
-export function createPattern() {
+/** One empty part of `bars` bars, with a starting note on each step. */
+export function createPattern(bars = DEFAULT_BARS) {
+  const length = stepsForBars(bars);
   const steps = {};
   const notes = {};
   const lengths = {};
-  const chords = Array(STEPS_PER_PATTERN).fill(null);
+  const chords = Array(length).fill(null);
 
   for (const track of TRACKS) {
-    steps[track.id] = Array(STEPS_PER_PATTERN).fill(false);
-    lengths[track.id] = Array(STEPS_PER_PATTERN).fill(1);
+    steps[track.id] = Array(length).fill(false);
+    lengths[track.id] = Array(length).fill(1);
     if (track.kind === 'melodic') {
-      notes[track.id] = Array(STEPS_PER_PATTERN).fill(track.defaultNote);
+      notes[track.id] = Array(length).fill(track.defaultNote);
     }
   }
 
@@ -233,7 +272,8 @@ function seedStarterGroove(pattern) {
 
   const put = (trackId, positions) => {
     for (const position of positions) {
-      if (pattern.steps[trackId] && position < STEPS_PER_PATTERN) {
+      // A one-bar part only keeps the hits that fit; the rest are silent.
+      if (pattern.steps[trackId] && position < pattern.steps[trackId].length) {
         pattern.steps[trackId][position] = true;
       }
     }
@@ -267,13 +307,14 @@ export function createSong(name = 'New song') {
     keyIndex: 0,
     scale: DEFAULT_SCALE,
     melody: DEFAULT_MELODY,
+    bars: DEFAULT_BARS,
     patterns: {},
     chain: ['A'],
     muted: muteMap(),
   };
 
   for (const section of SECTION_IDS) {
-    song.patterns[section] = createPattern();
+    song.patterns[section] = createPattern(song.bars);
   }
 
   seedStarterGroove(song.patterns.A);
@@ -282,9 +323,10 @@ export function createSong(name = 'New song') {
 
 /* ------------------------------------------------------------- normalising */
 
-function normalizePattern(raw, scaleId = DEFAULT_SCALE) {
-  const pattern = createPattern();
+function normalizePattern(raw, scaleId = DEFAULT_SCALE, bars = DEFAULT_BARS) {
+  const pattern = createPattern(bars);
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return pattern;
+  const length = patternLength(pattern);
 
   const steps = raw.steps && typeof raw.steps === 'object' ? raw.steps : {};
   const notes = raw.notes && typeof raw.notes === 'object' ? raw.notes : {};
@@ -294,20 +336,20 @@ function normalizePattern(raw, scaleId = DEFAULT_SCALE) {
   for (const track of TRACKS) {
     const source = Array.isArray(steps[track.id]) ? steps[track.id] : [];
     const spellings = Array.isArray(lengths[track.id]) ? lengths[track.id] : [];
-    for (let index = 0; index < STEPS_PER_PATTERN; index += 1) {
+    for (let index = 0; index < length; index += 1) {
       pattern.steps[track.id][index] = source[index] === true;
       // Saves from before notes could be held have no lengths: one step each.
       pattern.lengths[track.id][index] = clampInt(
         spellings[index] ?? 1,
         1,
-        STEPS_PER_PATTERN - index,
+        length - index,
         1
       );
     }
     if (track.kind === 'melodic') {
       const stored = notes[track.id];
       if (Array.isArray(stored)) {
-        for (let index = 0; index < STEPS_PER_PATTERN; index += 1) {
+        for (let index = 0; index < length; index += 1) {
           pattern.notes[track.id][index] = clampDegree(
             stored[index] ?? track.defaultNote,
             scaleId
@@ -323,7 +365,7 @@ function normalizePattern(raw, scaleId = DEFAULT_SCALE) {
     }
   }
 
-  for (let index = 0; index < STEPS_PER_PATTERN; index += 1) {
+  for (let index = 0; index < length; index += 1) {
     pattern.chords[index] = normalizeChord(chords[index]);
     // A lit chord step always sounds, even if its chord went missing.
     if (pattern.steps.chords[index] === true && !pattern.chords[index]) {
@@ -362,16 +404,75 @@ export function normalizeSong(raw, { fallbackName = 'Untitled song' } = {}) {
     keyIndex: clampKey(raw.keyIndex),
     scale,
     melody: songMelody(raw),
+    bars: clampBars(raw.bars),
     patterns: {},
     chain: normalizeChain(raw.chain),
     muted: muteMap(raw.muted),
   };
 
   for (const section of SECTION_IDS) {
-    song.patterns[section] = normalizePattern(patterns[section], scale);
+    song.patterns[section] = normalizePattern(patterns[section], scale, song.bars);
   }
 
   return song;
+}
+
+/** A copy of a pattern at another length, keeping everything that fits. */
+function resizePattern(pattern, bars, scaleId = DEFAULT_SCALE) {
+  const resized = createPattern(bars);
+  const length = patternLength(resized);
+
+  const copy = (target, source) => {
+    if (!Array.isArray(source)) return;
+    for (let index = 0; index < target.length; index += 1) {
+      if (source[index] !== undefined) target[index] = source[index];
+    }
+  };
+
+  for (const track of TRACKS) {
+    copy(resized.steps[track.id], pattern?.steps?.[track.id]);
+    copy(resized.lengths[track.id], pattern?.lengths?.[track.id]);
+    if (track.kind === 'melodic') {
+      copy(resized.notes[track.id], pattern?.notes?.[track.id]);
+    }
+    // A held note can no longer reach past the last step of a shorter part.
+    for (let index = 0; index < length; index += 1) {
+      resized.lengths[track.id][index] = clampInt(
+        resized.lengths[track.id][index],
+        1,
+        length - index,
+        1
+      );
+    }
+  }
+  copy(resized.chords, pattern?.chords);
+
+  // Steps that appear when a part grows keep a real chord if they were lit.
+  for (let index = 0; index < length; index += 1) {
+    if (resized.steps.chords[index] === true && !normalizeChord(resized.chords[index])) {
+      resized.chords[index] = defaultChord(scaleId);
+    }
+  }
+
+  return resized;
+}
+
+/**
+ * Make every part the same new length. Growing adds empty steps at the end;
+ * shrinking drops the steps past the new last bar. Returns the new bar count,
+ * or null when there is no song to change.
+ */
+export function setSongBars(song, bars) {
+  if (!song || !song.patterns) return null;
+  const next = clampBars(bars);
+
+  for (const section of SECTION_IDS) {
+    const pattern = song.patterns[section];
+    if (!pattern) continue;
+    song.patterns[section] = resizePattern(pattern, next, song.scale);
+  }
+  song.bars = next;
+  return next;
 }
 
 export function songToJSON(song) {
@@ -421,7 +522,7 @@ export function toggleStep(song, section, trackId, index) {
   const pattern = sectionPattern(song, section);
   const track = trackById(trackId);
   if (!pattern || !track) return null;
-  const position = clampInt(index, 0, STEPS_PER_PATTERN - 1, -1);
+  const position = clampInt(index, 0, patternLength(pattern) - 1, -1);
   if (position < 0 || !Array.isArray(pattern.steps[track.id])) return null;
 
   pattern.steps[track.id][position] = !pattern.steps[track.id][position];
@@ -459,7 +560,7 @@ export function setStepNote(song, section, trackId, step, noteIndex) {
   const pattern = sectionPattern(song, section);
   const track = trackById(trackId);
   if (!pattern || !track || track.kind !== 'melodic') return null;
-  const position = clampInt(step, 0, STEPS_PER_PATTERN - 1, -1);
+  const position = clampInt(step, 0, patternLength(pattern) - 1, -1);
   if (position < 0 || !Array.isArray(pattern.notes[track.id])) return null;
 
   const degree = clampDegree(noteIndex, song.scale);
@@ -472,7 +573,7 @@ export function stepNote(song, section, trackId, step) {
   const pattern = sectionPattern(song, section);
   const track = trackById(trackId);
   if (!pattern || !track || track.kind !== 'melodic') return 0;
-  const position = clampInt(step, 0, STEPS_PER_PATTERN - 1, 0);
+  const position = clampInt(step, 0, patternLength(pattern) - 1, 0);
   return clampDegree(pattern.notes[track.id]?.[position] ?? track.defaultNote, song.scale);
 }
 
@@ -481,9 +582,10 @@ export function stepLength(song, section, trackId, step) {
   const pattern = sectionPattern(song, section);
   const track = trackById(trackId);
   if (!pattern || !track) return 1;
-  const position = clampInt(step, 0, STEPS_PER_PATTERN - 1, 0);
+  const length = patternLength(pattern);
+  const position = clampInt(step, 0, length - 1, 0);
   const stored = pattern.lengths?.[track.id]?.[position];
-  return clampInt(stored ?? 1, 1, STEPS_PER_PATTERN - position, 1);
+  return clampInt(stored ?? 1, 1, length - position, 1);
 }
 
 /**
@@ -494,11 +596,12 @@ export function setStepLength(song, section, trackId, step, length) {
   const pattern = sectionPattern(song, section);
   const track = trackById(trackId);
   if (!pattern || !track) return null;
-  const position = clampInt(step, 0, STEPS_PER_PATTERN - 1, -1);
+  const steps = patternLength(pattern);
+  const position = clampInt(step, 0, steps - 1, -1);
   if (position < 0 || pattern.steps?.[track.id]?.[position] !== true) return null;
   if (!Array.isArray(pattern.lengths?.[track.id])) return null;
 
-  const next = clampInt(length, 1, STEPS_PER_PATTERN - position, 1);
+  const next = clampInt(length, 1, steps - position, 1);
   pattern.lengths[track.id][position] = next;
   return next;
 }
@@ -510,7 +613,7 @@ export function setStepLength(song, section, trackId, step, length) {
 export function stepHold(song, section, trackId, step) {
   const pattern = sectionPattern(song, section);
   const track = trackById(trackId);
-  const position = clampInt(step, 0, STEPS_PER_PATTERN - 1, -1);
+  const position = clampInt(step, 0, patternLength(pattern) - 1, -1);
   if (!pattern || !track || position < 0) return { onset: -1, length: 0, held: false };
 
   // A step with its own note owns itself, even when an earlier long note
@@ -567,7 +670,7 @@ export function setSongScale(song, scaleId) {
 
 export function clearPattern(song, section) {
   if (!isSectionValid(section) || !song || !song.patterns) return null;
-  song.patterns[section] = createPattern();
+  song.patterns[section] = createPattern(songBars(song));
   return song.patterns[section];
 }
 
@@ -741,7 +844,7 @@ export function chordMidis(chord, keyIndex = 0) {
 export function stepChord(song, section, step) {
   const pattern = sectionPattern(song, section);
   if (!pattern || !Array.isArray(pattern.chords)) return null;
-  const position = clampInt(step, 0, STEPS_PER_PATTERN - 1, -1);
+  const position = clampInt(step, 0, patternLength(pattern) - 1, -1);
   if (position < 0) return null;
   return normalizeChord(pattern.chords[position]);
 }
@@ -755,7 +858,7 @@ export function placeChord(song, section, step, chord) {
   if (!pattern || !Array.isArray(pattern.chords) || !Array.isArray(pattern.steps?.chords)) {
     return null;
   }
-  const position = clampInt(step, 0, STEPS_PER_PATTERN - 1, -1);
+  const position = clampInt(step, 0, patternLength(pattern) - 1, -1);
   if (position < 0) return null;
 
   const next = normalizeChord(chord) || defaultChord(song.scale);

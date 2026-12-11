@@ -10,6 +10,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
+  SONGS_KEY,
+  WORKING_KEY,
   askBefore,
   deletePrompt,
   discardPrompt,
@@ -27,11 +29,14 @@ import {
   writeWorking,
 } from './library.js';
 import {
+  STEPS_PER_PATTERN,
   clearPattern,
   createSong,
+  setSongBars,
   setSongMelody,
   setStepLength,
   setStepNote,
+  songBars,
   songToJSON,
   stepHold,
   stepLength,
@@ -84,6 +89,83 @@ test('a song with a lengthened note and lit tail cells comes back from storage',
   assert.deepEqual(stepHold(back, 'A', 'keys', 2), { onset: 0, length: 3, held: true });
   assert.deepEqual(stepHold(back, 'A', 'keys', 3), { onset: -1, length: 0, held: false });
   assert.equal(back.patterns.A.steps.kick[0], true);
+});
+
+test('one-bar and eight-bar songs come back from storage with their length and content', () => {
+  const storage = fakeStorage();
+
+  const short = createSong('Short loop');
+  short.id = 'song-short';
+  setSongBars(short, 1);
+  clearPattern(short, 'A');
+  toggleStep(short, 'A', 'kick', 3);
+  toggleStep(short, 'A', 'keys', 3);
+  setStepNote(short, 'A', 'keys', 3, 4);
+
+  const long = createSong('Long loop');
+  long.id = 'song-long';
+  setSongBars(long, 8);
+  clearPattern(long, 'B');
+  toggleStep(long, 'B', 'kick', 20);
+  toggleStep(long, 'B', 'keys', 30);
+  setStepLength(long, 'B', 'keys', 30, 2);
+  toggleStep(long, 'B', 'keys', 31);
+  setStepNote(long, 'B', 'keys', 31, 6);
+
+  writeLibrary(storage, upsertSong(upsertSong([], short), long));
+  writeWorking(storage, long);
+
+  // A reload reads the saved list and the working song back again.
+  const saved = readLibrary(storage);
+  const backShort = findSong(saved, 'song-short');
+  const backLong = findSong(saved, 'song-long');
+
+  assert.equal(songBars(backShort), 1);
+  assert.equal(backShort.patterns.A.steps.kick.length, 4, 'the one-bar part keeps its four steps');
+  assert.equal(backShort.patterns.A.chords.length, 4);
+  assert.equal(backShort.patterns.A.steps.kick[3], true);
+  assert.equal(stepNote(backShort, 'A', 'keys', 3), 4);
+  assert.equal(backShort.patterns.A.steps.kick[4], undefined, 'nothing past the one bar comes back');
+
+  assert.equal(songBars(backLong), 8);
+  assert.equal(backLong.patterns.B.steps.kick.length, 32);
+  assert.equal(backLong.patterns.B.steps.kick[20], true, 'a pad past slot sixteen survived');
+  assert.equal(backLong.patterns.B.steps.keys[31], true);
+  assert.equal(stepLength(backLong, 'B', 'keys', 30), 2, 'the hold past slot sixteen survived');
+  assert.equal(stepNote(backLong, 'B', 'keys', 31), 6);
+  assert.equal(songToJSON(backLong), songToJSON(long), 'nothing changed on the way back');
+
+  const working = readWorking(storage);
+  assert.equal(songBars(working), 8);
+  assert.equal(working.patterns.B.steps.kick[20], true);
+  assert.equal(songToJSON(working), songToJSON(long));
+});
+
+test('a song saved before part lengths existed opens at four bars', () => {
+  const legacySteps = Array(16).fill(false);
+  legacySteps[0] = true;
+  legacySteps[15] = true;
+  const legacy = {
+    version: 6,
+    id: 'song-old',
+    name: 'Old song',
+    tempo: 100,
+    patterns: { A: { steps: { kick: legacySteps } } },
+  };
+  const storage = fakeStorage({
+    [SONGS_KEY]: JSON.stringify([legacy]),
+    [WORKING_KEY]: JSON.stringify(legacy),
+  });
+
+  const [back] = readLibrary(storage);
+  assert.equal(songBars(back), 4);
+  assert.equal(back.patterns.A.steps.kick.length, STEPS_PER_PATTERN);
+  assert.equal(back.patterns.A.steps.kick[0], true);
+  assert.equal(back.patterns.A.steps.kick[15], true);
+
+  const working = readWorking(storage);
+  assert.equal(songBars(working), 4);
+  assert.equal(working.patterns.A.steps.kick.length, 16);
 });
 
 test('a kid can keep several songs and open an older one with its music intact', () => {

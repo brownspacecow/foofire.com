@@ -405,8 +405,9 @@ src/games/lickety-split/
 ### Beat Garden
 
 A kid-sized DAW for making and keeping songs. Seven instrument rows (kick, snare,
-hats, bass, keys, bells and chords) sit on a 16-step grid; parts A–D hold different
-ideas and the Song order shelf stacks them into a whole song. The melody piano gives
+hats, bass, keys, bells and chords) sit on a grid of one to eight bars (4–32 steps);
+parts A–D hold different ideas and the Song order shelf stacks them into a whole
+song. The melody piano gives
 every step its own note across three octaves of the scale — 15 rows in either
 pentatonic, 18 in blues, 21 in the seven-note scales — and a scale picker
 (pentatonic, major, minor, minor pentatonic, blues, dorian, mixolydian, lydian)
@@ -422,6 +423,16 @@ to hold it one beat longer or ← to shorten it, clamped to one beat at the low 
 to the end of the part at the high end, with the same message and pad name. Tapping
 one of those held beats takes the whole note away, and the length is saved with the
 song. Drum hits stay one step; notes and chords stretch.
+
+**Length** in Setup sets how many bars every part has — one, two, four (the
+starting length) or eight — so a quick four-step loop and a long eight-bar tune are
+both one pick away. Growing a part adds silent steps at its end; shrinking cuts the
+steps past the new last bar and asks first when sounds would be lost, shortening any
+note that used to hold to the old ending. The step pager, the piano columns, note
+holds and the playhead all follow the chosen length, and it is saved with the song,
+so an older save opens at four bars. Playback books steps through `schedule.js`,
+which is tested for one-, four- and eight-bar songs: each books exactly its own
+steps in order and wraps, with nothing left over from a sixteen-step part.
 
 A held note is not just scheduled longer, it is played longer: the synth keeps a
 higher sustain while it is held and releases on time, a fresh press on the same
@@ -440,8 +451,10 @@ blues fill in with sus and six chords instead of borrowing a note from outside.
 The phone layout is the whole app, at every size: a compact control bar switches
 between four full-screen editors (Beat, Piano, Songs and Setup) instead of
 scrolling one long page. On a wide screen the shell sits in a chunky console
-panel, so the pads and key names keep their size rather than stretching across
-the monitor.
+panel with room for a whole four-bar part, so sixteen steps fit on screen at
+once; a tablet shows eight and a narrow phone four, keeping every pad at least
+40px wide, and a shorter part spreads its pads over its own steps instead of
+trailing empty columns.
 
 The type scales up on a desktop: above 960px the control bar, step numbers,
 instrument names, pad labels and every list grow to 9.5–12.8px, because the
@@ -459,7 +472,9 @@ the song is stored. Starting a new song gives a real starter, so it reads
 
 The step pager lives in the control bar: Prev and Next with a live `1/2` page
 readout between them, so it is always clear which steps are on screen (portrait
-adds the full part, scale and step-range line). In landscape the bar
+adds the full part, scale and step-range line). The page size follows the
+screen: sixteen steps on a wide screen, eight on a tablet or landscape phone,
+four on the narrowest ones. In landscape the bar
 stays one row: a compact chip keeps the song name and its save state (`DRAFT`,
 `UNSAVED`, `SAVED`) and the chord shelf becomes a rail beside the pads, so all
 seven rows stay on screen with no stage or page scrolling — down to 568×320.
@@ -482,7 +497,12 @@ the music is always in view. Turn it off and the view stays exactly where it was
 put — handy for planting pads on page one while the song loops — and the switch
 catches up on its own, mid-play, when it is turned back on. The choice is
 remembered in `localStorage` (`beatGarden.follow.v1`), so a kid who likes a still
-view keeps it. No layout hides it: in landscape the switch takes the page
+view keeps it. While Follow is off and the music has moved on to another page,
+the step readout turns orange and leads with the steps that are really sounding
+(`▶ Tap 17–32 · Part A · C pentatonic · 1–16 / 32`), so a still page never plays
+steps off-screen without saying so. That orange warning is a button — tapping it
+(Enter or Space when focused) jumps straight to the page the music is on — and
+pressing Next or turning Follow back on clears it the same way. No layout hides it: in landscape the switch takes the page
 readout's place in the bar (the song chip already spells the save state out in a
 word), and on 480px-wide landscape every bar control gives a few pixels back —
 32px buttons, and the readout keeps only its save-state dot — so Follow still has

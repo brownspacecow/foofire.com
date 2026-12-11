@@ -1,11 +1,12 @@
 import {
+  BARS_CHOICES,
   MAX_CHAIN,
   MAX_TEMPO,
   MELODY_OCTAVES,
   MIN_TEMPO,
   SCALES,
   SECTION_IDS,
-  STEPS_PER_PATTERN,
+  STEPS_PER_BAR,
   TRACKS,
   addChainSection,
   chainForPlayback,
@@ -28,10 +29,12 @@ import {
   rootName,
   scaleDegreeCount,
   scaleName,
+  setSongBars,
   setSongMelody,
   setSongScale,
   setStepLength,
   setStepNote,
+  songBars,
   songMelody,
   stepChord,
   stepHold,
@@ -57,7 +60,8 @@ import {
 } from './library.js';
 import { randomSong } from './random.js';
 import { GardenAudio } from './audio.js';
-import { stepSecondsFor, stepVoices } from './voices.js';
+import { LOOKAHEAD_SECONDS, RESYNC_LAG_SECONDS, planSteps } from './schedule.js';
+import { stepVoices } from './voices.js';
 import { readMuted, writeMuted } from '../../utils/audio-prefs.js';
 
 /* ---------------------------------------------------------------- storage */
@@ -119,6 +123,7 @@ const el = {
   tempoValue: document.querySelector('#tempo-value'),
   key: document.querySelector('#key-select'),
   scale: document.querySelector('#scale-select'),
+  bars: document.querySelector('#bars-select'),
   volume: document.querySelector('#volume-range'),
   volumeValue: document.querySelector('#volume-value'),
   mute: document.querySelector('#mute-button'),
@@ -195,6 +200,7 @@ const state = {
   muted: readMuted(MUTE_KEY),
   follow: readFollow(),
   playKey: null,
+  playStep: null,
   playCells: [],
 };
 
@@ -216,6 +222,9 @@ let pianoSignature = '';
 
 /* The piano opens on the instrument the song was written on. */
 state.melodyTrack = songMelody(state.song);
+
+/* Every part is the same length; the Length picker in Setup sets it. */
+const partSteps = () => songBars(state.song) * STEPS_PER_BAR;
 
 const cellKey = (trackId, step) => `${trackId}:${step}`;
 const pianoKey = (trackId, degree, step) => `${trackId}:${degree}:${step}`;
@@ -241,11 +250,22 @@ function setMessage(text) {
  * steps and fills one viewport instead of scrolling a long page.
  */
 
-/* Four steps at a time on narrow phones, and on very narrow landscape too. */
-const stepPageSize = () =>
-  window.innerWidth < 480 || (window.innerHeight <= 540 && window.innerWidth < 520)
-    ? 4
-    : 8;
+/*
+ * How many steps sit on screen at once. A wide screen has room for a whole
+ * four-bar part — sixteen steps — while narrower screens keep fewer, bigger
+ * pads so every tap still lands. Each pad keeps at least 40px of width.
+ */
+const STEP_PAGE_SIZES = [16, 8, 4];
+const STEP_LABEL_WIDTH = 104;
+const MIN_PAD_WIDTH = 40;
+
+const stepPageSize = () => {
+  const room = window.innerWidth - 8 - STEP_LABEL_WIDTH;
+  for (const size of STEP_PAGE_SIZES) {
+    if ((room - (size - 1)) / size >= MIN_PAD_WIDTH) return size;
+  }
+  return 4;
+};
 
 let mobileStepPage = 0;
 let mobileStepPageSize = stepPageSize();
@@ -372,6 +392,7 @@ function buildGrid() {
   cellEls.clear();
   noteOpenButtons.clear();
   muteButtons.clear();
+  const length = partSteps();
 
   const head = document.createElement('div');
   head.className = 'bg-grid-head';
@@ -382,7 +403,7 @@ function buildGrid() {
   headLabel.textContent = 'Instrument';
   head.append(headLabel);
 
-  for (let step = 0; step < STEPS_PER_PATTERN; step += 1) {
+  for (let step = 0; step < length; step += 1) {
     const marker = document.createElement('div');
     marker.className = step % 4 === 0 ? 'bg-step-number is-beat' : 'bg-step-number';
     marker.dataset.step = String(step);
@@ -433,7 +454,7 @@ function buildGrid() {
     label.append(copy, muteButton);
     row.append(label);
 
-    for (let step = 0; step < STEPS_PER_PATTERN; step += 1) {
+    for (let step = 0; step < length; step += 1) {
       const cell = document.createElement('button');
       cell.type = 'button';
       cell.className = 'bg-cell';
@@ -471,10 +492,20 @@ function buildGrid() {
 
 function renderGrid() {
   const pattern = state.song.patterns[state.section];
+  const length = partSteps();
 
+  /*
+   * The pads are built once per part length. Opening a song with another
+   * length has to build its own pads: repainting alone would leave the old
+   * song's cells past the new end, or miss the pads past the old one.
+   */
+  if (cellEls.size !== TRACKS.length * length) {
+    buildGrid();
+    return;
+  }
   for (const track of TRACKS) {
     const steps = pattern.steps[track.id] || [];
-    for (let step = 0; step < STEPS_PER_PATTERN; step += 1) {
+    for (let step = 0; step < length; step += 1) {
       const cell = cellEls.get(cellKey(track.id, step));
       if (!cell) continue;
       const on = steps[step] === true;
@@ -562,7 +593,8 @@ function renderNoteSummary(track) {
 
   const pattern = state.song.patterns[state.section];
   const notes = new Set();
-  for (let step = 0; step < STEPS_PER_PATTERN; step += 1) {
+  const length = partSteps();
+  for (let step = 0; step < length; step += 1) {
     if (pattern.steps[track.id]?.[step] === true) {
       notes.add(stepNote(state.song, state.section, track.id, step));
     }
@@ -718,7 +750,7 @@ function renderMelody() {
   const track = MELODY_TRACKS.find((entry) => entry.id === state.melodyTrack) || MELODY_TRACKS[0];
   state.melodyTrack = track.id;
   const scale = SCALES.find((entry) => entry.id === state.song.scale) || SCALES[0];
-  const signature = `${state.section}|${track.id}|${scale.id}|${state.song.keyIndex}`;
+  const signature = `${state.section}|${track.id}|${scale.id}|${state.song.keyIndex}|${partSteps()}`;
 
   if (signature !== pianoSignature) {
     buildMelodyGrid(track, scale);
@@ -747,7 +779,8 @@ function buildMelodyGrid(track, scale) {
   corner.className = 'bg-melody-corner';
   corner.textContent = 'Note';
   head.append(corner);
-  for (let step = 0; step < STEPS_PER_PATTERN; step += 1) {
+  const length = partSteps();
+  for (let step = 0; step < length; step += 1) {
     const marker = document.createElement('div');
     marker.className = step % 4 === 0 ? 'bg-step-number is-beat' : 'bg-step-number';
     marker.dataset.step = String(step);
@@ -778,7 +811,7 @@ function buildMelodyGrid(track, scale) {
     key.setAttribute('aria-hidden', 'true');
     row.append(key);
 
-    for (let step = 0; step < STEPS_PER_PATTERN; step += 1) {
+    for (let step = 0; step < length; step += 1) {
       const cell = document.createElement('button');
       cell.type = 'button';
       cell.className = 'bg-melody-cell';
@@ -806,8 +839,9 @@ function buildMelodyGrid(track, scale) {
 
 function paintMelody(track, scale) {
   const pattern = state.song.patterns[state.section];
+  const length = partSteps();
   for (let degree = 0; degree < scaleDegreeCount(scale.id); degree += 1) {
-    for (let step = 0; step < STEPS_PER_PATTERN; step += 1) {
+    for (let step = 0; step < length; step += 1) {
       const cell = pianoCellEls.get(pianoKey(track.id, degree, step));
       if (!cell) continue;
       const on =
@@ -1086,12 +1120,15 @@ function applyMobileStepPage() {
     mobileStepPage = Math.floor(firstVisibleStep / nextSize);
   }
 
-  const pageCount = Math.ceil(STEPS_PER_PATTERN / mobileStepPageSize);
+  const steps = partSteps();
+  const pageCount = Math.ceil(steps / mobileStepPageSize);
   mobileStepPage = Math.min(pageCount - 1, Math.max(0, mobileStepPage));
   const start = mobileStepPage * mobileStepPageSize;
-  const end = Math.min(start + mobileStepPageSize, STEPS_PER_PATTERN);
+  const end = Math.min(start + mobileStepPageSize, steps);
 
-  el.studio.dataset.stepPageSize = String(mobileStepPageSize);
+  // Pads only spread over the steps this part really has: a one-bar part must
+  // not leave empty columns trailing after its four pads.
+  el.studio.dataset.stepCols = String(Math.min(mobileStepPageSize, steps));
   for (const root of [el.grid, el.melodyGrid]) {
     for (const cell of root.querySelectorAll('[data-step]')) {
       const step = Number(cell.dataset.step);
@@ -1099,14 +1136,7 @@ function applyMobileStepPage() {
     }
   }
 
-  const scale = SCALES.find((entry) => entry.id === state.song.scale) || SCALES[0];
-  const track = MELODY_TRACKS.find((entry) => entry.id === state.melodyTrack) || MELODY_TRACKS[0];
-  const scaleLabel = keyName(state.song.keyIndex, scale.id);
-  const subject =
-    el.studio.dataset.mobileView === 'piano'
-      ? `${track.name} · ${scaleLabel}`
-      : `Part ${state.section} · ${scaleLabel}`;
-  el.mobilePageLabel.textContent = `${subject} · ${start + 1}–${end} / ${STEPS_PER_PATTERN}`;
+  renderPageReadout();
   if (el.mobilePageCountText) {
     el.mobilePageCountText.textContent = `${mobileStepPage + 1}/${pageCount}`;
   }
@@ -1121,11 +1151,90 @@ function applyMobileStepPage() {
 
   const first = start + 1;
   const last = end;
+  const scale = SCALES.find((entry) => entry.id === state.song.scale) || SCALES[0];
+  const track = MELODY_TRACKS.find((entry) => entry.id === state.melodyTrack) || MELODY_TRACKS[0];
+  const scaleLabel = keyName(state.song.keyIndex, scale.id);
   el.grid.setAttribute('aria-label', `Step grid for part ${state.section}, steps ${first} to ${last}`);
   el.melodyGrid.setAttribute(
     'aria-label',
     `Melody piano for ${track.name}, part ${state.section}, ${scaleLabel}, ${MELODY_OCTAVES} octaves, steps ${first} to ${last}`
   );
+}
+
+/*
+ * The step readout names the visible steps. When Follow is off the music can
+ * move to another page by itself, so the readout also names the steps that are
+ * really sounding — nothing plays off-screen without saying so.
+ */
+function renderPageReadout() {
+  if (!el.mobilePageLabel) return;
+
+  const steps = partSteps();
+  const start = mobileStepPage * mobileStepPageSize;
+  const end = Math.min(start + mobileStepPageSize, steps);
+  const scale = SCALES.find((entry) => entry.id === state.song.scale) || SCALES[0];
+  const track = MELODY_TRACKS.find((entry) => entry.id === state.melodyTrack) || MELODY_TRACKS[0];
+  const scaleLabel = keyName(state.song.keyIndex, scale.id);
+  const subject =
+    el.studio.dataset.mobileView === 'piano'
+      ? `${track.name} · ${scaleLabel}`
+      : `Part ${state.section} · ${scaleLabel}`;
+
+  const away = offscreenPlayhead(start, steps);
+  const readout = `${subject} · ${start + 1}–${end} / ${steps}`;
+  const text = away ? `▶ Tap ${away.from}–${away.to} · ${readout}` : readout;
+
+  /* The loop paints every step, so only touch the DOM when the readout changes. */
+  if (text === el.mobilePageLabel.textContent) return;
+
+  el.mobilePageLabel.textContent = text;
+  el.mobilePageLabel.dataset.offscreen = String(Boolean(away));
+  el.mobilePageLabel.title = away
+    ? `The music is playing steps ${away.from}–${away.to}. Tap here to jump to them, or turn Follow on to keep up.`
+    : `Steps ${start + 1}–${end} of ${steps}`;
+
+  /* The warning is also the door: while it shows, the readout is a jump button. */
+  if (away) {
+    el.mobilePageLabel.setAttribute('role', 'button');
+    el.mobilePageLabel.tabIndex = 0;
+    el.mobilePageLabel.setAttribute(
+      'aria-label',
+      `The music is playing steps ${away.from}–${away.to}. Jump to those steps.`
+    );
+  } else {
+    el.mobilePageLabel.removeAttribute('role');
+    el.mobilePageLabel.removeAttribute('tabindex');
+    el.mobilePageLabel.removeAttribute('aria-label');
+  }
+
+  renderFollow();
+  if (away) {
+    el.follow.title = `The music is on steps ${away.from}–${away.to} — turn Follow on to watch`;
+  }
+}
+
+/* Stand the view on the page the playhead is really on. */
+function jumpToPlayingPage() {
+  if (!transport.playing || state.playStep === null) return;
+
+  const steps = partSteps();
+  const pageCount = Math.max(1, Math.ceil(steps / mobileStepPageSize));
+  mobileStepPage = Math.min(pageCount - 1, Math.floor(state.playStep / mobileStepPageSize));
+  applyMobileStepPage();
+
+  const first = mobileStepPage * mobileStepPageSize + 1;
+  const last = Math.min(first + mobileStepPageSize - 1, steps);
+  setMessage(
+    `Showing steps ${first}–${last} — turn Follow on to keep up with the music.`
+  );
+}
+
+/* Which page the playhead is on, when the kid asked the view to stay put. */
+function offscreenPlayhead(start, steps) {
+  if (state.follow || !transport.playing || state.playStep === null) return null;
+  if (state.playStep >= start && state.playStep < start + mobileStepPageSize) return null;
+  const from = Math.floor(state.playStep / mobileStepPageSize) * mobileStepPageSize + 1;
+  return { from, to: Math.min(from + mobileStepPageSize - 1, steps) };
 }
 
 /*
@@ -1152,7 +1261,7 @@ function syncToastTop() {
 }
 
 function changeMobileStepPage(delta) {
-  const pageCount = Math.ceil(STEPS_PER_PATTERN / mobileStepPageSize);
+  const pageCount = Math.ceil(partSteps() / mobileStepPageSize);
   mobileStepPage = Math.min(pageCount - 1, Math.max(0, mobileStepPage + delta));
   applyMobileStepPage();
 }
@@ -1188,6 +1297,18 @@ function restartPartLoop(section) {
   transport.nextStepTime = audio.ctx.currentTime + 0.06;
   state.playKey = null;
   el.transportStatus.textContent = `Looping part ${section}`;
+}
+
+/*
+ * A new part length starts the loop again, so the steps already booked at the
+ * old length are dropped instead of sounding against the new pads.
+ */
+function restartLoopAtStart() {
+  if (!transport.playing || !audio.ctx) return;
+  transport.stepIndex = 0;
+  transport.scheduled = [];
+  transport.nextStepTime = audio.ctx.currentTime + 0.06;
+  state.playKey = null;
 }
 
 /* ----------------------------------------------------------------- order */
@@ -1610,12 +1731,12 @@ async function discardDraft() {
 
 /* -------------------------------------------------------------- transport */
 
-const stepDuration = () => stepSecondsFor(state.song.tempo);
-
+/* Start every voice planted on one step, and hand back what sounded. */
 function triggerStep(sectionId, localStep, when) {
-  if (!state.song.patterns[sectionId]) return;
+  if (!state.song.patterns[sectionId]) return [];
 
-  for (const voice of stepVoices(state.song, sectionId, localStep)) {
+  const voices = stepVoices(state.song, sectionId, localStep);
+  for (const voice of voices) {
     if (voice.kind === 'drum') {
       audio.playDrum(voice.sound, when);
     } else {
@@ -1629,34 +1750,67 @@ function triggerStep(sectionId, localStep, when) {
       );
     }
   }
+  return voices;
+}
+
+/*
+ * The loop's own log. A page can set `window.__beatGardenTrace = []` before it
+ * presses play, and every step the scheduler hands to the audio engine lands
+ * here with its part, step and exact time — the evidence a test reads instead
+ * of guessing from labels. Nothing records when no one asks.
+ */
+function traceStep(event, voices) {
+  if (typeof window === 'undefined') return;
+  const trace = window.__beatGardenTrace;
+  if (!Array.isArray(trace)) return;
+  trace.push({
+    stepIndex: event.stepIndex,
+    sectionId: event.sectionId,
+    localStep: event.localStep,
+    when: event.when,
+    bars: songBars(state.song),
+    stepsPerPart: event.stepsPerPart,
+    voices: voices.map((voice) => ({
+      trackId: voice.trackId,
+      kind: voice.kind,
+      sound: voice.sound,
+      midi: voice.midi ?? null,
+      beats: voice.beats ?? null,
+    })),
+  });
 }
 
 function schedule() {
   if (!transport.playing || !audio.ctx) return;
 
   const now = audio.ctx.currentTime;
-  if (transport.nextStepTime < now - 0.3) {
+  // A tab that was asleep catches up now instead of firing a burst of late notes.
+  if (transport.nextStepTime < now - RESYNC_LAG_SECONDS) {
     transport.nextStepTime = now + 0.03;
   }
 
-  const horizon = now + 0.15;
-  let guard = 0;
+  const plan = planSteps({
+    sequence: transport.sequence,
+    bars: songBars(state.song),
+    tempo: state.song.tempo,
+    startIndex: transport.stepIndex,
+    startTime: transport.nextStepTime,
+    until: now + LOOKAHEAD_SECONDS,
+  });
 
-  while (transport.nextStepTime < horizon && guard < 40) {
-    const sequenceIndex = Math.floor(transport.stepIndex / STEPS_PER_PATTERN) % transport.sequence.length;
-    const sectionId = transport.sequence[sequenceIndex];
-    const localStep = transport.stepIndex % STEPS_PER_PATTERN;
-    const when = transport.nextStepTime;
-
-    triggerStep(sectionId, localStep, when);
-    transport.scheduled.push({ time: when, stepIndex: transport.stepIndex, sectionId });
-    if (transport.scheduled.length > 96) transport.scheduled.shift();
-
-    transport.stepIndex += 1;
-    transport.nextStepTime += stepDuration();
-    guard += 1;
+  for (const event of plan.events) {
+    const voices = triggerStep(event.sectionId, event.localStep, event.when);
+    traceStep(event, voices);
+    transport.scheduled.push({
+      time: event.when,
+      stepIndex: event.stepIndex,
+      sectionId: event.sectionId,
+    });
   }
+  while (transport.scheduled.length > 96) transport.scheduled.shift();
 
+  transport.stepIndex = plan.nextStepIndex;
+  transport.nextStepTime = plan.nextStepTime;
   paintPlayheadFromClock();
 }
 
@@ -1688,12 +1842,13 @@ async function startPlayback(mode) {
   transport.scheduled = [];
   transport.nextStepTime = audio.ctx.currentTime + 0.08;
 
+  // Clear the old paint before the first tick, or it wipes the step that tick paints.
+  state.playKey = null;
+  clearPlayheadPaint();
+
   window.clearInterval(transport.timer);
   transport.timer = window.setInterval(schedule, 25);
   schedule();
-
-  state.playKey = null;
-  clearPlayheadPaint();
   // Name the song while it plays, so a renamed song is recognisable here too.
   const name = state.song.name;
   el.transportStatus.textContent =
@@ -1741,6 +1896,8 @@ function updateTransportButtons() {
 function clearPlayheadPaint() {
   for (const cell of state.playCells) cell.classList.remove('is-playing');
   state.playCells = [];
+  state.playStep = null;
+  renderPageReadout();
 
   for (const tab of el.partTabs.querySelectorAll('.bg-part-tab')) {
     tab.classList.remove('is-playing');
@@ -1805,6 +1962,9 @@ function paintPlayhead(localStep, sectionId, sequenceIndex) {
     }
   }
 
+  state.playStep = localStep;
+  renderPageReadout();
+
   for (const cell of state.playCells) cell.classList.remove('is-playing');
   state.playCells = [];
 
@@ -1854,9 +2014,9 @@ function paintPlayheadFromClock() {
 
   if (entry && entry.stepIndex !== state.playKey) {
     state.playKey = entry.stepIndex;
-    const sequenceIndex =
-      Math.floor(entry.stepIndex / STEPS_PER_PATTERN) % transport.sequence.length;
-    paintPlayhead(entry.stepIndex % STEPS_PER_PATTERN, entry.sectionId, sequenceIndex);
+    const steps = partSteps();
+    const sequenceIndex = Math.floor(entry.stepIndex / steps) % transport.sequence.length;
+    paintPlayhead(entry.stepIndex % steps, entry.sectionId, sequenceIndex);
   }
 }
 
@@ -1870,6 +2030,11 @@ function renderTempo() {
 function renderKey() {
   el.key.value = String(state.song.keyIndex);
   el.scale.value = state.song.scale;
+}
+
+function renderLength() {
+  if (!el.bars) return;
+  el.bars.value = String(songBars(state.song));
 }
 
 function renderVolume() {
@@ -1900,6 +2065,7 @@ function renderFollow() {
 function renderAll() {
   renderTempo();
   renderKey();
+  renderLength();
   renderVolume();
   updateMuteButton();
   renderFollow();
@@ -1927,10 +2093,22 @@ el.mobileNewSong.addEventListener('click', startNewSong);
 el.randomSong.addEventListener('click', startRandomSong);
 el.mobilePagePrev.addEventListener('click', () => changeMobileStepPage(-1));
 el.mobilePageNext.addEventListener('click', () => changeMobileStepPage(1));
+
+/* While the warning shows, its readout is a button that jumps to the music. */
+el.mobilePageLabel.addEventListener('click', () => {
+  if (el.mobilePageLabel.dataset.offscreen === 'true') jumpToPlayingPage();
+});
+el.mobilePageLabel.addEventListener('keydown', (event) => {
+  if (el.mobilePageLabel.dataset.offscreen !== 'true') return;
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  event.preventDefault();
+  jumpToPlayingPage();
+});
 el.follow.addEventListener('click', () => {
   state.follow = !state.follow;
   writeText(FOLLOW_KEY, state.follow ? '1' : '0');
   renderFollow();
+  renderPageReadout();
   setMessage(
     state.follow
       ? 'Following the playhead again: the steps turn the page with the music.'
@@ -1983,6 +2161,68 @@ function clearCurrentPart() {
 
 el.clearPart.addEventListener('click', clearCurrentPart);
 el.mobileClearPart.addEventListener('click', clearCurrentPart);
+
+/*
+ * A new part length has to rebuild the pads (there are more or fewer steps),
+ * and it asks first when shortening would drop sounds a kid planted.
+ */
+function countSoundsBeyond(song, steps) {
+  let total = 0;
+  for (const section of SECTION_IDS) {
+    const pattern = song.patterns[section];
+    if (!pattern) continue;
+    for (const track of TRACKS) {
+      const row = pattern.steps[track.id] || [];
+      for (let index = steps; index < row.length; index += 1) {
+        if (row[index] === true) total += 1;
+      }
+    }
+  }
+  return total;
+}
+
+/* Rebuild the pads after a length change; the pager re-clamps its own page. */
+function drawPartOfLength() {
+  pianoSignature = '';
+  buildGrid();
+  renderMelody();
+  renderPartTabs();
+}
+
+function changePartLength(rawBars) {
+  const current = songBars(state.song);
+  const next = Math.round(Number(rawBars));
+  if (!Number.isFinite(next) || next === current) {
+    renderLength();
+    return;
+  }
+
+  const steps = next * STEPS_PER_BAR;
+  const dropped = next < current ? countSoundsBeyond(state.song, steps) : 0;
+  if (
+    dropped > 0 &&
+    !window.confirm(
+      `Make every part ${next} bar${next === 1 ? '' : 's'}? ${dropped} sound${
+        dropped === 1 ? '' : 's'
+      } after step ${steps} will be removed.`
+    )
+  ) {
+    renderLength();
+    return;
+  }
+
+  const applied = setSongBars(state.song, next);
+  if (applied === null) return;
+  restartLoopAtStart();
+  drawPartOfLength();
+  markChanged();
+  const appliedSteps = applied * STEPS_PER_BAR;
+  setMessage(
+    `Every part is now ${applied} bar${applied === 1 ? '' : 's'} — ${appliedSteps} steps.`
+  );
+}
+
+el.bars.addEventListener('change', () => changePartLength(el.bars.value));
 
 el.tempo.addEventListener('input', () => {
   const value = Number(el.tempo.value);
@@ -2108,6 +2348,10 @@ for (const section of SECTION_IDS) {
 }
 for (const track of MELODY_TRACKS) {
   el.mobileMelody.add(new Option(track.name, track.id));
+}
+
+for (const bars of BARS_CHOICES) {
+  el.bars.add(new Option(`${bars} bar${bars === 1 ? '' : 's'}`, String(bars)));
 }
 
 buildAddButtons();

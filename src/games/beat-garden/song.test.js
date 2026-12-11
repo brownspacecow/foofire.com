@@ -1,9 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  DEFAULT_BARS,
+  MAX_BARS,
   MAX_LIBRARY,
+  MIN_BARS,
   SCALES,
   SECTION_IDS,
+  STEPS_PER_BAR,
   STEPS_PER_PATTERN,
   TRACKS,
   addChainSection,
@@ -11,6 +15,7 @@ import {
   chordLabel,
   chordMidis,
   chordPalette,
+  clampBars,
   clearPattern,
   countSteps,
   createPattern,
@@ -27,15 +32,18 @@ import {
   normalizeSongList,
   noteNameFor,
   noteToMidi,
+  patternLength,
   placeChord,
   removeChainSection,
   rootName,
   scaleDegreeCount,
   scaleName,
+  setSongBars,
   setSongMelody,
   setSongScale,
   setStepLength,
   setStepNote,
+  songBars,
   songFromJSON,
   songMelody,
   songToJSON,
@@ -43,6 +51,7 @@ import {
   stepHold,
   stepLength,
   stepNote,
+  stepsForBars,
   toggleStep,
   toggleTrackMute,
 } from './song.js';
@@ -83,6 +92,101 @@ test('a new song has four parts, seven tracks and a starter beat', () => {
   assert.equal(countSteps(song.patterns.A) > 0, true);
   assert.equal(isPatternEmpty(song.patterns.B), true);
   assert.equal(countSteps(song.patterns.B), 0);
+});
+
+test('a part is four bars by default and the model knows its length', () => {
+  const song = createSong('Bars');
+  assert.equal(DEFAULT_BARS, 4);
+  assert.equal(STEPS_PER_BAR, 4);
+  assert.equal(song.bars, 4);
+  assert.equal(songBars(song), 4);
+  assert.equal(stepsForBars(4), 16);
+  assert.equal(stepsForBars(1), 4);
+  assert.equal(createPattern(2).steps.kick.length, 8);
+  assert.equal(patternLength(song.patterns.A), 16);
+
+  // Nothing in a part can be indexed past its own last step.
+  assert.equal(toggleStep(song, 'B', 'kick', 99), true);
+  assert.equal(song.patterns.B.steps.kick[15], true);
+});
+
+test('parts can grow and shrink, keeping the sounds that still fit', () => {
+  const song = createSong('Growing');
+  assert.equal(setSongBars(song, 8), 8);
+  assert.equal(song.bars, 8);
+
+  for (const section of SECTION_IDS) {
+    const pattern = song.patterns[section];
+    for (const track of TRACKS) {
+      assert.equal(pattern.steps[track.id].length, 32);
+      if (track.kind === 'melodic') assert.equal(pattern.notes[track.id].length, 32);
+    }
+    assert.equal(pattern.chords.length, 32);
+    assert.equal(patternLength(pattern), 32);
+  }
+
+  // The starter groove and its chords survive, and new steps are empty.
+  assert.equal(song.patterns.A.steps.kick[12], true);
+  assert.equal(song.patterns.A.steps.kick[20], false);
+  assert.deepEqual(song.patterns.A.chords[8], { root: 5, quality: 'major' });
+  assert.equal(song.patterns.A.chords[20], null);
+
+  // Shrinking drops the steps past the new end but keeps the start.
+  assert.equal(setSongBars(song, 1), 1);
+  assert.equal(song.patterns.A.steps.kick.length, 4);
+  assert.equal(song.patterns.A.chords.length, 4);
+  assert.equal(song.patterns.A.steps.kick[0], true);
+  assert.equal(song.patterns.A.steps.kick[3], false);
+
+  // Clearing a part respects the part length.
+  assert.equal(clearPattern(song, 'D').steps.kick.length, 4);
+  assert.equal(song.patterns.D.chords.length, 4);
+
+  // Lengths clamp to one bar and eight bars.
+  assert.equal(setSongBars(song, 0), MIN_BARS);
+  assert.equal(setSongBars(song, 99), MAX_BARS);
+  assert.equal(clampBars('nope'), DEFAULT_BARS);
+  assert.equal(songBars(null), DEFAULT_BARS);
+  assert.equal(setSongBars(null, 4), null);
+});
+
+test('shrinking a part shortens the notes that used to reach its end', () => {
+  const song = createSong('Holds');
+  clearPattern(song, 'B');
+  assert.equal(toggleStep(song, 'B', 'keys', 2), true);
+  assert.equal(setStepLength(song, 'B', 'keys', 2, 99), 14);
+
+  assert.equal(setSongBars(song, 1), 1);
+  assert.equal(stepLength(song, 'B', 'keys', 2), 2);
+  assert.equal(song.patterns.B.steps.keys[2], true);
+  assert.equal(setStepLength(song, 'B', 'keys', 2, 5), 2);
+
+  assert.equal(setSongBars(song, 2), 2);
+  assert.equal(song.patterns.B.lengths.keys[2], 2);
+});
+
+test('a saved song keeps its part length and older saves stay four bars', () => {
+  const song = createSong('Saved length');
+  setSongBars(song, 8);
+
+  const restored = songFromJSON(songToJSON(song));
+  assert.equal(songBars(restored), 8);
+  assert.equal(restored.patterns.A.steps.hat.length, 32);
+
+  // Saves from before parts could change length have sixteen steps: four bars.
+  const old = normalizeSong({ version: 6, name: 'Old save' });
+  assert.equal(songBars(old), 4);
+  assert.equal(old.patterns.A.steps.kick.length, STEPS_PER_PATTERN);
+
+  // A save that claims more bars than it holds grows with empty steps.
+  const longer = normalizeSong({ name: 'Half', bars: 8, patterns: { A: createPattern(2) } });
+  assert.equal(longer.patterns.A.steps.kick.length, 32);
+  assert.equal(longer.patterns.A.steps.kick[20], false);
+
+  // Junk lengths become the default; the rest stay inside one to eight bars.
+  assert.equal(songBars(normalizeSong({ name: 'Junk', bars: 'nope' })), DEFAULT_BARS);
+  assert.equal(songBars(normalizeSong({ name: 'Junk', bars: 99 })), MAX_BARS);
+  assert.equal(songBars(normalizeSong({ name: 'Junk', bars: -3 })), MIN_BARS);
 });
 
 test('toggling a step flips only that cell', () => {
