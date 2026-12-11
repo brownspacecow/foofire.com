@@ -237,6 +237,15 @@ export const games = [
     path: './src/games/ashveil/index.html',
   },
   {
+    id: 'beat-garden',
+    category: 'music',
+    title: 'Beat Garden',
+    description:
+      'A kid-sized song studio: tap colourful pads to plant drums, notes and chords, use the melody piano to give every step its own pitch, and pick chords that always fit the pentatonic, major or minor scale. Build parts A to D, stack them in Song order, and save your songs in the browser.',
+    image: './public/screenshots/beat-garden.svg',
+    path: './src/games/beat-garden/index.html',
+  },
+  {
     id: 'deep-diver',
     category: 'adventure',
     title: 'Deep Diver Aquarium',
@@ -246,5 +255,14 @@ export const games = [
     path: './src/games/deep-diver/index.html',
     /** Tracks the collection, so its board shows progress, not a best. */
     progress: { total: 59, unit: 'discoveries' },
+  },
+  {
+    id: 'tiny-trigger',
+    category: 'arcade',
+    title: 'Tiny Trigger',
+    description:
+      'A thumb-sized first-person free-for-all in a giant bedroom. Five bot snipers patrol the furniture, telegraph their shots with a red laser, and respawn as fast as you can drop them. Climb the books, hide behind the soda can, scope in, and score by eliminations before the two-minute clock runs out.',
+    image: './public/screenshots/tiny-trigger.svg',
+    path: './src/games/tiny-trigger/index.html',
   },
 ];

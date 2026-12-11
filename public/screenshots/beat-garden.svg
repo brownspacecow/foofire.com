@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" role="img" aria-label="Beat Garden song studio with a colourful step sequencer, song parts and a sprouting leaf">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b1a58" />
+      <stop offset="0.6" stop-color="#160c31" />
+      <stop offset="1" stop-color="#080414" />
+    </linearGradient>
+    <radialGradient id="glowGreen" cx="0.12" cy="0.14" r="0.55">
+      <stop offset="0" stop-color="#3ddc84" stop-opacity="0.32" />
+      <stop offset="1" stop-color="#3ddc84" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glowPink" cx="0.88" cy="0.8" r="0.55">
+      <stop offset="0" stop-color="#ff2e63" stop-opacity="0.28" />
+      <stop offset="1" stop-color="#ff2e63" stop-opacity="0" />
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#a855f7" stroke-opacity="0.14" />
+    </pattern>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10" />
+    </filter>
+  </defs>
+
+  <rect width="1200" height="750" fill="url(#bg)" />
+  <rect width="1200" height="750" fill="url(#grid)" />
+  <rect width="1200" height="750" fill="url(#glowGreen)" />
+  <rect width="1200" height="750" fill="url(#glowPink)" />
+
+  <g transform="translate(96 74)">
+    <circle cx="20" cy="40" r="22" fill="#3ddc84" />
+    <path d="M40 66 C58 30 92 22 116 26 C110 54 82 78 46 78 Z" fill="#3ddc84" opacity="0.75" />
+    <path d="M46 78 C48 58 54 44 68 34" stroke="#0a0518" stroke-width="4" fill="none" stroke-linecap="round" />
+    <text x="146" y="50" font-family="'Courier New', monospace" font-size="42" font-weight="700" fill="#fff8e7" letter-spacing="2">BEAT GARDEN</text>
+    <text x="148" y="80" font-family="'Courier New', monospace" font-size="15" fill="#bcacf0" letter-spacing="4">KID-SIZED SONG STUDIO</text>
+  </g>
+
+  <g transform="translate(96 190)">
+    <rect width="1008" height="420" rx="10" fill="#1a0f3a" stroke="#0a0518" stroke-width="8" />
+    <rect x="22" y="22" width="964" height="58" rx="6" fill="#24164d" stroke="#0a0518" stroke-width="4" />
+
+    <circle cx="52" cy="51" r="14" fill="#ff2e63" />
+    <circle cx="88" cy="51" r="14" fill="#ffd93d" />
+    <circle cx="124" cy="51" r="14" fill="#3ddc84" />
+
+    <rect x="166" y="34" width="176" height="34" rx="4" fill="#120a24" stroke="#0a0518" stroke-width="3" />
+    <text x="180" y="57" font-family="'Courier New', monospace" font-size="17" fill="#ffd93d">MY SONG · 96</text>
+
+    <rect x="772" y="34" width="196" height="34" rx="4" fill="#120a24" stroke="#0a0518" stroke-width="3" />
+    <text x="788" y="57" font-family="'Courier New', monospace" font-size="14" fill="#bcacf0">A A B A · LOOPING</text>
+
+    <g transform="translate(22 100)">
+      <text x="4" y="14" font-family="'Courier New', monospace" font-size="13" fill="#ffd93d">1</text>
+      <text x="64" y="14" font-family="'Courier New', monospace" font-size="13" fill="#ffd93d">2</text>
+      <text x="124" y="14" font-family="'Courier New', monospace" font-size="13" fill="#ffd93d">3</text>
+      <text x="184" y="14" font-family="'Courier New', monospace" font-size="13" fill="#ffd93d">4</text>
+      <text x="244" y="14" font-family="'Courier New', monospace" font-size="13" fill="#8a79c9">5</text>
+      <text x="304" y="14" font-family="'Courier New', monospace" font-size="13" fill="#8a79c9">6</text>
+      <text x="364" y="14" font-family="'Courier New', monospace" font-size="13" fill="#8a79c9">7</text>
+      <text x="424" y="14" font-family="'Courier New', monospace" font-size="13" fill="#8a79c9">8</text>
+      <text x="484" y="14" font-family="'Courier New', monospace" font-size="13" fill="#ffd93d">9</text>
+      <text x="544" y="14" font-family="'Courier New', monospace" font-size="13" fill="#8a79c9">10</text>
+      <text x="604" y="14" font-family="'Courier New', monospace" font-size="13" fill="#8a79c9">11</text>
+      <text x="664" y="14" font-family="'Courier New', monospace" font-size="13" fill="#8a79c9">12</text>
+      <text x="724" y="14" font-family="'Courier New', monospace" font-size="13" fill="#ffd93d">13</text>
+      <text x="784" y="14" font-family="'Courier New', monospace" font-size="13" fill="#8a79c9">14</text>
+      <text x="844" y="14" font-family="'Courier New', monospace" font-size="13" fill="#8a79c9">15</text>
+      <text x="904" y="14" font-family="'Courier New', monospace" font-size="13" fill="#8a79c9">16</text>
+
+      <g transform="translate(0 28)">
+        <rect x="0" y="0" width="52" height="46" rx="5" fill="#1d1140" stroke="#3ddc84" stroke-width="3" />
+        <text x="10" y="30" font-size="20">🐻</text>
+        <rect x="64" y="0" width="46" height="46" rx="5" fill="#ff2e63" stroke="#0a0518" stroke-width="3" />
+        <rect x="244" y="0" width="46" height="46" rx="5" fill="#ff2e63" stroke="#0a0518" stroke-width="3" />
+        <rect x="424" y="0" width="46" height="46" rx="5" fill="#ff2e63" stroke="#0a0518" stroke-width="3" />
+        <rect x="604" y="0" width="46" height="46" rx="5" fill="#ff2e63" stroke="#0a0518" stroke-width="3" />
+      </g>
+
+      <g transform="translate(0 82)">
+        <rect x="0" y="0" width="52" height="46" rx="5" fill="#1d1140" stroke="#2ec4ff" stroke-width="3" />
+        <text x="10" y="30" font-size="20">🎹</text>
+        <rect x="124" y="0" width="46" height="46" rx="5" fill="#2ec4ff" stroke="#0a0518" stroke-width="3" />
+        <rect x="484" y="0" width="46" height="46" rx="5" fill="#2ec4ff" stroke="#0a0518" stroke-width="3" />
+        <rect x="784" y="0" width="46" height="46" rx="5" fill="#2ec4ff" stroke="#0a0518" stroke-width="3" />
+      </g>
+
+      <g transform="translate(0 136)">
+        <rect x="0" y="0" width="52" height="46" rx="5" fill="#1d1140" stroke="#c084fc" stroke-width="3" />
+        <text x="10" y="30" font-size="20">🔔</text>
+        <rect x="184" y="0" width="46" height="46" rx="5" fill="#c084fc" stroke="#0a0518" stroke-width="3" />
+        <rect x="664" y="0" width="46" height="46" rx="5" fill="#c084fc" stroke="#0a0518" stroke-width="3" />
+        <rect x="844" y="0" width="46" height="46" rx="5" fill="#c084fc" stroke="#0a0518" stroke-width="3" />
+      </g>
+    </g>
+
+    <g transform="translate(22 336)">
+      <rect width="964" height="64" rx="6" fill="#120a24" stroke="#0a0518" stroke-width="4" />
+      <text x="18" y="26" font-family="'Courier New', monospace" font-size="12" fill="#bcacf0" letter-spacing="2">SONG ORDER</text>
+      <g transform="translate(18 34)">
+        <rect width="44" height="24" rx="3" fill="#ffd93d" stroke="#0a0518" stroke-width="2" />
+        <text x="16" y="17" font-family="'Courier New', monospace" font-size="13" fill="#0a0518">A</text>
+        <rect x="54" width="44" height="24" rx="3" fill="#2a1a58" stroke="#ffd93d" stroke-width="2" stroke-dasharray="4 3" />
+        <text x="70" y="17" font-family="'Courier New', monospace" font-size="13" fill="#ffd93d">A</text>
+        <rect x="108" width="44" height="24" rx="3" fill="#2a1a58" stroke="#ffd93d" stroke-width="2" stroke-dasharray="4 3" />
+        <text x="124" y="17" font-family="'Courier New', monospace" font-size="13" fill="#ffd93d">B</text>
+        <rect x="162" width="44" height="24" rx="3" fill="#2a1a58" stroke="#ffd93d" stroke-width="2" stroke-dasharray="4 3" />
+        <text x="178" y="17" font-family="'Courier New', monospace" font-size="13" fill="#ffd93d">A</text>
+      </g>
+      <rect x="760" y="18" width="184" height="30" rx="4" fill="#ffd93d" stroke="#0a0518" stroke-width="3" />
+      <text x="780" y="38" font-family="'Courier New', monospace" font-size="13" fill="#0a0518">SAVE SONG</text>
+    </g>
+  </g>
+
+  <g transform="translate(96 648)">
+    <rect width="1008" height="52" rx="6" fill="#120a24" stroke="#5b3aa6" stroke-width="3" />
+    <text x="20" y="32" font-family="'Courier New', monospace" font-size="15" fill="#bcacf0">MY SONGS</text>
+    <rect x="144" y="12" width="214" height="28" rx="4" fill="#21144a" stroke="#5b3aa6" stroke-width="2" />
+    <rect x="372" y="12" width="214" height="28" rx="4" fill="#21144a" stroke="#5b3aa6" stroke-width="2" />
+    <rect x="600" y="12" width="214" height="28" rx="4" fill="#21144a" stroke="#5b3aa6" stroke-width="2" />
+    <text x="844" y="32" font-family="'Courier New', monospace" font-size="13" fill="#3ddc84">SAVED HERE</text>
+  </g>
+</svg>

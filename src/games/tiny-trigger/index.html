@@ -1,0 +1,1287 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tiny Trigger | Foofire Games</title>
+    <meta
+      name="description"
+      content="A tiny first-person shooter in a giant bedroom. You are thumb-sized, five bots have rifles, and the soda can is the size of a tower. Out-shoot them in a two-minute free-for-all."
+    />
+    <meta property="og:title" content="Tiny Trigger | Foofire Games" />
+    <meta
+      property="og:description"
+      content="Thumb-sized soldiers, giant furniture, and five bots who shoot back. A two-minute first-person free-for-all."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://foofire.com/src/games/tiny-trigger/index.html" />
+    <meta property="og:site_name" content="Foofire Games" />
+    <meta property="og:image" content="https://foofire.com/public/screenshots/tiny-trigger.svg" />
+    <meta name="theme-color" content="#120a2a" />
+    <link rel="stylesheet" href="../../../styles.css" />
+    <style>
+      .tt-game {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 1rem 3.5rem;
+      }
+
+      #game-container {
+        position: relative;
+        width: 100%;
+        height: clamp(500px, 78vh, 820px);
+        overflow: hidden;
+        background: #1a1030;
+        border: 4px solid var(--ink);
+        box-shadow: var(--shadow-hard);
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      #game-container:focus,
+      #game-container:focus-visible {
+        outline: none;
+      }
+
+      #game-container:fullscreen {
+        height: 100vh;
+        border: none;
+        box-shadow: none;
+      }
+
+      .game-canvas {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        cursor: crosshair;
+      }
+
+      /* ------------------------------------------------------------ HUD */
+
+      .hud {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        color: var(--text);
+        font-family: var(--font-body);
+        pointer-events: none;
+      }
+
+      .hud-top {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 6;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 0.5rem;
+        padding: 0.7rem 0.75rem;
+      }
+
+      .hud-stat {
+        padding: 0.32rem 0.55rem 0.36rem;
+        background: rgba(10, 5, 24, 0.66);
+        border: 2px solid rgba(255, 248, 231, 0.14);
+        border-left: 3px solid var(--accent-soft);
+        backdrop-filter: blur(4px);
+      }
+
+      .hud-stat > span {
+        display: block;
+        color: var(--muted);
+        font-family: var(--font-pixel);
+        font-size: 0.36rem;
+        letter-spacing: 0.1em;
+        line-height: 1.7;
+        text-transform: uppercase;
+      }
+
+      .hud-stat strong {
+        display: block;
+        font-size: 1rem;
+        font-style: italic;
+        font-weight: 900;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .health-panel {
+        width: clamp(7rem, 16vw, 10.5rem);
+        border-left-color: var(--green);
+      }
+
+      .health-line {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+
+      .health-track {
+        height: 0.55rem;
+        margin: 0.2rem 0 0.05rem;
+        background: #0a0518;
+        border: 2px solid rgba(255, 248, 231, 0.2);
+      }
+
+      .health-track span {
+        display: block;
+        height: 100%;
+        width: 100%;
+        background: linear-gradient(90deg, var(--green), #b8ffce);
+        transition: width 0.12s linear, background 0.2s linear;
+      }
+
+      .health-panel.is-low {
+        border-left-color: var(--accent);
+      }
+
+      .health-panel.is-low .health-track span {
+        background: linear-gradient(90deg, var(--accent), var(--orange));
+      }
+
+      .hud-centre {
+        display: flex;
+        gap: 0.5rem;
+        margin-left: auto;
+      }
+
+      .timer strong {
+        color: var(--accent-soft);
+      }
+
+      .timer.is-urgent strong {
+        color: var(--accent);
+      }
+
+      .score strong {
+        color: #fff;
+      }
+
+      .score em {
+        display: block;
+        margin-top: 0.1rem;
+        color: var(--muted);
+        font-family: var(--font-pixel);
+        font-size: 0.34rem;
+        font-style: normal;
+        letter-spacing: 0.05em;
+        line-height: 1.6;
+      }
+
+      .hud-actions {
+        display: flex;
+        gap: 0.3rem;
+        pointer-events: auto;
+      }
+
+      .hud-actions button {
+        display: inline-flex;
+        width: 2.2rem;
+        height: 2.2rem;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border: 2px solid rgba(255, 248, 231, 0.22);
+        background: rgba(10, 5, 24, 0.72);
+        color: var(--text);
+        font-family: var(--font-body);
+        font-size: 0.95rem;
+        line-height: 1;
+        cursor: pointer;
+        backdrop-filter: blur(4px);
+      }
+
+      .hud-actions button:hover {
+        background: rgba(51, 35, 107, 0.92);
+      }
+
+      .hud-actions button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+
+      .hud-actions button:active {
+        transform: translateY(1px);
+      }
+
+      /* -------------------------------------------------------- crosshair */
+
+      .crosshair {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        z-index: 2;
+        width: 28px;
+        height: 28px;
+        margin: -14px 0 0 -14px;
+        opacity: 0.92;
+        transition: transform 0.08s ease, opacity 0.1s ease;
+      }
+
+      .crosshair i {
+        position: absolute;
+        display: block;
+        background: rgba(255, 248, 231, 0.92);
+        box-shadow: 0 0 0 1px rgba(10, 5, 24, 0.55);
+      }
+
+      .crosshair i:nth-child(1),
+      .crosshair i:nth-child(2) {
+        left: 50%;
+        width: 2px;
+        height: 8px;
+        margin-left: -1px;
+      }
+
+      .crosshair i:nth-child(1) {
+        top: 0;
+      }
+
+      .crosshair i:nth-child(2) {
+        bottom: 0;
+      }
+
+      .crosshair i:nth-child(3),
+      .crosshair i:nth-child(4) {
+        top: 50%;
+        width: 8px;
+        height: 2px;
+        margin-top: -1px;
+      }
+
+      .crosshair i:nth-child(3) {
+        left: 0;
+      }
+
+      .crosshair i:nth-child(4) {
+        right: 0;
+      }
+
+      .crosshair::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 3px;
+        height: 3px;
+        margin: -1.5px 0 0 -1.5px;
+        border-radius: 50%;
+        background: var(--accent-soft);
+      }
+
+      .crosshair.is-hit i {
+        background: #fff;
+      }
+
+      .crosshair.is-hit {
+        transform: scale(1.25);
+      }
+
+      .crosshair.is-head i {
+        background: var(--accent-soft);
+      }
+
+      #hud.is-scoped .crosshair {
+        opacity: 0;
+      }
+
+      /* ------------------------------------------------------------ scope */
+
+      .scope {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        display: none;
+        background: radial-gradient(
+          circle at 50% 50%,
+          rgba(4, 2, 10, 0) 0 26%,
+          rgba(4, 2, 10, 0.72) 27.5%,
+          #04020a 31% 100%
+        );
+        pointer-events: none;
+      }
+
+      #hud.is-scoped .scope {
+        display: block;
+      }
+
+      .scope-ring {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: min(53vh, 53vw);
+        height: min(53vh, 53vw);
+        transform: translate(-50%, -50%);
+        border: 2px solid rgba(255, 248, 231, 0.22);
+        border-radius: 50%;
+        box-shadow: inset 0 0 30px rgba(10, 5, 24, 0.65);
+      }
+
+      .scope-line {
+        position: absolute;
+        background: rgba(255, 248, 231, 0.55);
+      }
+
+      .scope-line.h {
+        top: 50%;
+        left: 50%;
+        width: 100%;
+        height: 1px;
+        transform: translate(-50%, -50%);
+      }
+
+      .scope-line.v {
+        top: 50%;
+        left: 50%;
+        width: 1px;
+        height: 100%;
+        transform: translate(-50%, -50%);
+      }
+
+      .scope-tick {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 9px;
+        height: 9px;
+        margin: -4.5px 0 0 -4.5px;
+        border: 2px solid rgba(255, 248, 231, 0.85);
+        border-radius: 50%;
+      }
+
+      /* ------------------------------------------------------------ ammo */
+
+      .ammo {
+        position: absolute;
+        right: 0.85rem;
+        bottom: 0.85rem;
+        z-index: 5;
+        min-width: 6.6rem;
+        padding: 0.35rem 0.55rem 0.4rem;
+        background: rgba(10, 5, 24, 0.7);
+        border: 2px solid rgba(255, 248, 231, 0.16);
+        border-left: 3px solid var(--blue);
+        text-align: right;
+        backdrop-filter: blur(4px);
+      }
+
+      .ammo > span {
+        display: block;
+        color: var(--muted);
+        font-family: var(--font-pixel);
+        font-size: 0.34rem;
+        letter-spacing: 0.08em;
+        line-height: 1.7;
+        text-transform: uppercase;
+      }
+
+      .pips {
+        display: flex;
+        justify-content: flex-end;
+        gap: 3px;
+        margin: 0.18rem 0 0.12rem;
+      }
+
+      .pip {
+        width: 1.05rem;
+        height: 0.45rem;
+        background: var(--accent-soft);
+        border: 1px solid var(--ink);
+        box-shadow: 0 0 6px rgba(255, 217, 61, 0.4);
+      }
+
+      .pip.is-spent {
+        background: rgba(255, 248, 231, 0.13);
+        box-shadow: none;
+      }
+
+      .weapon-state {
+        font-family: var(--font-pixel);
+        font-size: 0.34rem;
+        letter-spacing: 0.06em;
+        line-height: 1.65;
+        color: var(--muted);
+      }
+
+      .weapon-state.is-reloading {
+        color: var(--accent-soft);
+      }
+
+      /* ----------------------------------------------------------- feed */
+
+      .kill-feed {
+        position: absolute;
+        top: 4.35rem;
+        z-index: 5;
+        right: 0.8rem;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.2rem;
+        max-width: 46%;
+        z-index: 2;
+      }
+
+      .feed-line {
+        padding: 0.2rem 0.5rem;
+        background: rgba(10, 5, 24, 0.66);
+        border-left: 3px solid var(--accent);
+        color: var(--text);
+        font-size: 0.74rem;
+        font-weight: 700;
+        line-height: 1.4;
+        animation: tt-feed-in 0.16s ease-out;
+      }
+
+      @keyframes tt-feed-in {
+        from {
+          transform: translateX(8px);
+          opacity: 0;
+        }
+      }
+
+      .banner {
+        position: absolute;
+        top: 22%;
+        left: 50%;
+        z-index: 6;
+        margin: 0;
+        transform: translate(-50%, -6px) scale(0.92);
+        color: var(--accent-soft);
+        font-family: var(--font-pixel);
+        font-size: clamp(0.68rem, 2.5vw, 1.05rem);
+        letter-spacing: 0.07em;
+        line-height: 1.7;
+        text-align: center;
+        white-space: nowrap;
+        text-shadow: 3px 3px 0 var(--ink);
+        opacity: 0;
+        transition: opacity 0.14s ease, transform 0.14s ease;
+        pointer-events: none;
+      }
+
+      .banner.is-visible {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+      }
+
+      .banner.is-danger {
+        color: var(--accent);
+      }
+
+      .banner.is-good {
+        color: var(--green);
+      }
+
+      .damage-vignette {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        background: radial-gradient(circle at 50% 50%, transparent 32%, rgba(255, 46, 99, 0.62) 100%);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+      }
+
+      .damage-vignette.is-hurt {
+        opacity: 1;
+        transition: opacity 0.04s linear;
+      }
+
+      .look-hint {
+        position: absolute;
+        left: 50%;
+        bottom: 1rem;
+        z-index: 5;
+        margin: 0;
+        padding: 0.3rem 0.6rem;
+        transform: translateX(-50%);
+        background: rgba(10, 5, 24, 0.72);
+        border: 1px solid rgba(255, 248, 231, 0.24);
+        color: var(--muted);
+        font-size: 0.72rem;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+        pointer-events: none;
+      }
+
+      .look-hint.is-visible {
+        opacity: 1;
+      }
+
+      .death-card {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        z-index: 7;
+        width: min(19rem, 80%);
+        padding: 1rem 1.2rem;
+        transform: translate(-50%, -50%);
+        background: rgba(10, 5, 24, 0.9);
+        border: 3px solid var(--accent);
+        box-shadow: 5px 5px 0 var(--ink);
+        text-align: center;
+      }
+
+      .death-card[hidden] {
+        display: none;
+      }
+
+      .death-card h2 {
+        margin: 0 0 0.35rem;
+        color: var(--accent);
+        font-family: var(--font-pixel);
+        font-size: clamp(0.68rem, 2.4vw, 0.9rem);
+        line-height: 1.7;
+        text-shadow: 2px 2px 0 var(--ink);
+      }
+
+      .death-card p {
+        margin: 0;
+        color: var(--text);
+        font-size: 0.9rem;
+      }
+
+      .death-card strong {
+        color: var(--accent-soft);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* ---------------------------------------------------------- touch */
+
+      .touch-ui {
+        position: absolute;
+        inset: 0;
+        display: none;
+        pointer-events: none;
+        z-index: 8;
+      }
+
+      .has-touch .touch-ui {
+        display: block;
+      }
+
+      .joystick {
+        position: absolute;
+        left: 1rem;
+        bottom: 1rem;
+        width: 112px;
+        height: 112px;
+        border: 2px solid rgba(255, 248, 231, 0.42);
+        border-radius: 50%;
+        background: rgba(10, 5, 24, 0.34);
+        pointer-events: auto;
+        touch-action: none;
+      }
+
+      .joystick-knob {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 50px;
+        height: 50px;
+        margin: -25px 0 0 -25px;
+        border: 3px solid var(--ink);
+        border-radius: 50%;
+        background: rgba(255, 248, 231, 0.82);
+        box-shadow: 0 3px 0 rgba(10, 5, 24, 0.5);
+        will-change: transform;
+      }
+
+      .touch-button {
+        position: absolute;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 3px solid var(--ink);
+        border-radius: 50%;
+        color: var(--ink);
+        font-family: var(--font-pixel);
+        line-height: 1.4;
+        cursor: pointer;
+        pointer-events: auto;
+        touch-action: none;
+        -webkit-tap-highlight-color: transparent;
+        box-shadow: 3px 3px 0 var(--ink);
+      }
+
+      .touch-button:active {
+        transform: translate(2px, 2px);
+        box-shadow: 1px 1px 0 var(--ink);
+      }
+
+      .touch-button.fire {
+        right: 1rem;
+        bottom: 1rem;
+        width: 86px;
+        height: 86px;
+        background: linear-gradient(180deg, var(--accent), #b81745);
+        color: #fff;
+        font-size: 0.5rem;
+      }
+
+      .touch-button.jump {
+        right: 6.9rem;
+        bottom: 1.35rem;
+        width: 62px;
+        height: 62px;
+        background: linear-gradient(180deg, var(--blue), #1489bd);
+        color: var(--ink);
+        font-size: 0.42rem;
+      }
+
+      .touch-button.reload {
+        right: 1.25rem;
+        bottom: 7.1rem;
+        width: 54px;
+        height: 54px;
+        background: linear-gradient(180deg, var(--accent-soft), #f4b400);
+        color: var(--ink);
+        font-size: 0.38rem;
+      }
+
+      .touch-button.zoom {
+        right: 5.6rem;
+        bottom: 7.4rem;
+        width: 54px;
+        height: 54px;
+        background: linear-gradient(180deg, var(--violet), #7a2fd0);
+        color: #fff;
+        font-size: 0.38rem;
+      }
+
+      .touch-button.is-on {
+        filter: brightness(1.2);
+        outline: 3px solid #fff;
+      }
+
+      .has-touch .ammo {
+        bottom: 8.6rem;
+      }
+
+      .has-touch .look-hint {
+        display: none;
+      }
+
+      /* -------------------------------------------------------- overlays */
+
+      .overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1rem;
+        overflow-y: auto;
+        background: radial-gradient(circle at 50% 34%, rgba(18, 10, 42, 0.55), rgba(10, 5, 24, 0.93));
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 0.22s ease, visibility 0.22s;
+      }
+
+      .overlay.is-open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+
+      .overlay-card {
+        width: min(100%, 42rem);
+        margin: auto;
+        padding: clamp(1.05rem, 3vw, 1.8rem);
+        background: linear-gradient(170deg, rgba(42, 29, 88, 0.98), rgba(18, 10, 42, 0.98));
+        border: 3px solid var(--ink);
+        box-shadow: 7px 7px 0 var(--ink), inset 0 0 0 2px rgba(255, 248, 231, 0.08);
+        text-align: center;
+      }
+
+      .overlay-kicker {
+        margin: 0 0 0.4rem;
+        color: var(--accent);
+        font-family: var(--font-pixel);
+        font-size: 0.42rem;
+        letter-spacing: 0.14em;
+        line-height: 1.7;
+        text-transform: uppercase;
+      }
+
+      .overlay-card h2 {
+        margin: 0 0 0.45rem;
+        color: var(--accent-soft);
+        font-family: var(--font-pixel);
+        font-size: clamp(1.1rem, 4.4vw, 1.9rem);
+        line-height: 1.55;
+        text-shadow: 3px 3px 0 var(--ink);
+      }
+
+      .overlay-lead {
+        max-width: 35rem;
+        margin: 0 auto 0.9rem;
+        color: var(--text);
+        font-size: 0.94rem;
+        line-height: 1.55;
+      }
+
+      .control-list {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.4rem;
+        margin: 0 0 0.95rem;
+        padding: 0;
+      }
+
+      .control-list > div {
+        padding: 0.42rem 0.4rem;
+        background: rgba(255, 248, 231, 0.06);
+        border: 1px solid rgba(255, 248, 231, 0.12);
+      }
+
+      .control-list dt {
+        color: var(--muted);
+        font-size: 0.6rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .control-list dd {
+        margin: 0.14rem 0 0;
+        color: var(--text);
+        font-family: var(--font-pixel);
+        font-size: 0.44rem;
+        line-height: 1.8;
+      }
+
+      .touch-tip {
+        display: none;
+        margin: 0 0 0.9rem;
+        color: var(--text);
+        font-size: 0.86rem;
+        line-height: 1.55;
+      }
+
+      .touch-tip strong {
+        color: var(--accent-soft);
+      }
+
+      .has-touch .touch-tip {
+        display: block;
+      }
+
+      .has-touch .control-list {
+        display: none;
+      }
+
+      .play-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 3rem;
+        padding: 0.75rem 1.5rem;
+        border: 3px solid var(--ink);
+        background: linear-gradient(180deg, var(--accent-soft), #ffb703);
+        box-shadow: 4px 4px 0 var(--ink);
+        color: var(--ink);
+        font-family: var(--font-pixel);
+        font-size: 0.62rem;
+        line-height: 1.7;
+        letter-spacing: 0.02em;
+        cursor: pointer;
+      }
+
+      .play-button:hover {
+        filter: brightness(1.06);
+        transform: translate(-1px, -1px);
+        box-shadow: 5px 5px 0 var(--ink);
+      }
+
+      .play-button:active {
+        transform: translate(2px, 2px);
+        box-shadow: 2px 2px 0 var(--ink);
+      }
+
+      .overlay-note {
+        margin: 0.7rem 0 0;
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+
+      .overlay-note strong {
+        color: var(--accent-soft);
+      }
+
+      .result-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.45rem;
+        margin: 1rem 0;
+      }
+
+      .result-grid > div {
+        padding: 0.5rem 0.4rem;
+        background: rgba(255, 248, 231, 0.06);
+        border: 1px solid rgba(255, 248, 231, 0.12);
+      }
+
+      .result-grid dt {
+        color: var(--muted);
+        font-size: 0.64rem;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      .result-grid dd {
+        margin: 0.12rem 0 0;
+        color: var(--accent-soft);
+        font-family: var(--font-pixel);
+        font-size: 0.66rem;
+        line-height: 1.7;
+      }
+
+      .rank {
+        margin: 0 0 1rem;
+        color: var(--green);
+        font-family: var(--font-pixel);
+        font-size: 0.5rem;
+        line-height: 1.8;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+
+      .finish-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.8rem 1rem;
+      }
+
+      .text-link {
+        color: var(--text);
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-decoration: underline;
+      }
+
+      .fallback {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+        background: #120a2a;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      .fallback[hidden] {
+        display: none;
+      }
+
+      .tt-sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
+      }
+
+      /* ---------------------------------------------------------- footer */
+
+      .tt-footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.6rem 1.2rem;
+        padding: 0.9rem 0.2rem 0;
+      }
+
+      .tt-tip {
+        max-width: 48rem;
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      .tt-tip kbd {
+        padding: 0.1rem 0.3rem;
+        border: 1px solid var(--border);
+        background: var(--panel);
+        color: var(--text);
+        font-family: var(--font-body);
+        font-size: 0.78rem;
+        font-weight: 700;
+      }
+
+      .back-link {
+        color: var(--text);
+        font-weight: 600;
+        text-decoration: underline;
+      }
+
+      @media (max-width: 700px) {
+        .tt-game {
+          padding: 0 0.55rem 2rem;
+        }
+
+        #game-container {
+          height: clamp(440px, 72vh, 640px);
+        }
+
+        .hud-top {
+          padding: 0.5rem;
+          gap: 0.35rem;
+        }
+
+        .hud-stat {
+          padding: 0.24rem 0.4rem 0.28rem;
+        }
+
+        .hud-stat > span {
+          font-size: 0.3rem;
+        }
+
+        .hud-stat strong {
+          font-size: 0.85rem;
+        }
+
+        .health-panel {
+          width: 6.4rem;
+        }
+
+        .hud-centre {
+          gap: 0.35rem;
+        }
+
+        .hud-actions button {
+          width: 1.95rem;
+          height: 1.95rem;
+          font-size: 0.8rem;
+        }
+
+        .score em {
+          display: none;
+        }
+
+        .kill-feed {
+          top: 3.9rem;
+          max-width: 62%;
+        }
+
+        .feed-line {
+          font-size: 0.66rem;
+        }
+
+        .banner {
+          top: 20%;
+        }
+
+        .ammo {
+          min-width: 5.6rem;
+          right: 0.6rem;
+          bottom: 0.6rem;
+        }
+
+        .pip {
+          width: 0.8rem;
+          height: 0.4rem;
+        }
+
+        .overlay {
+          padding: 0.6rem;
+        }
+
+        .overlay-card {
+          padding: 0.9rem 0.8rem 1rem;
+        }
+
+        .overlay-lead {
+          font-size: 0.84rem;
+          margin-bottom: 0.65rem;
+        }
+
+        .touch-tip {
+          font-size: 0.8rem;
+          margin-bottom: 0.7rem;
+        }
+
+        .result-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 0.35rem;
+          margin: 0.8rem 0;
+        }
+
+        .result-grid dd {
+          font-size: 0.58rem;
+        }
+
+        .play-button {
+          min-height: 2.7rem;
+          padding: 0.65rem 1rem;
+          font-size: 0.54rem;
+        }
+      }
+
+      @media (max-width: 430px) {
+        .health-panel {
+          width: 5.4rem;
+        }
+
+        .touch-button.fire {
+          width: 76px;
+          height: 76px;
+        }
+
+        .touch-button.jump {
+          right: 6.1rem;
+          width: 56px;
+          height: 56px;
+        }
+
+        .touch-button.reload {
+          bottom: 6.5rem;
+          width: 48px;
+          height: 48px;
+        }
+
+        .touch-button.zoom {
+          right: 4.9rem;
+          bottom: 6.8rem;
+          width: 48px;
+          height: 48px;
+        }
+
+        .has-touch .ammo {
+          bottom: 7.8rem;
+        }
+      }
+
+      @media (pointer: coarse) {
+        #game-container {
+          height: clamp(360px, 74vh, 720px);
+          height: clamp(360px, 74dvh, 720px);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .overlay,
+        .banner,
+        .crosshair,
+        .look-hint,
+        .feed-line {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+        }
+      }
+    </style>
+    <link rel="icon" href="../../../public/favicon.svg" type="image/svg+xml" />
+    <script src="../../utils/mobile-play.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="../../../index.html" class="logo">Foofire Games</a>
+        <nav class="nav-links">
+          <a href="../../../index.html">Home</a>
+          <a href="../../../games.html">Games</a>
+          <a href="../../../scores.html">Scores</a>
+          <a href="../../../disclaimer.html">Legal</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="page-header">
+        <h1>Tiny Trigger</h1>
+        <p>
+          You are two centimetres tall in a bedroom the size of a city. Five tiny bots are out
+          there with rifles, and the soda can is a skyscraper. A two-minute free-for-all — aim
+          carefully, use the furniture, and do not stand still.
+        </p>
+      </section>
+
+      <section class="tt-game" aria-label="Tiny Trigger game">
+        <div
+          id="game-container"
+          tabindex="0"
+          role="application"
+          aria-label="Tiny Trigger first-person shooter. Move with W A S D, look with the mouse, click to shoot, right-click to scope, Space to jump, R to reload, and P to pause."
+        >
+          <div class="hud" id="hud">
+            <div class="hud-top">
+              <div class="hud-stat health-panel" id="health-panel">
+                <span>Vitals</span>
+                <div class="health-line">
+                  <div class="health-track"><span id="health-fill"></span></div>
+                  <strong id="health-value">100</strong>
+                </div>
+              </div>
+
+              <div class="hud-centre">
+                <div class="hud-stat timer" id="timer-panel">
+                  <span>Time</span>
+                  <strong id="timer-value">2:00</strong>
+                </div>
+                <div class="hud-stat score">
+                  <span>Elims</span>
+                  <strong id="score-value">0</strong>
+                  <em id="score-best">BEST 0</em>
+                </div>
+              </div>
+
+              <div class="hud-actions">
+                <button id="pause-button" type="button" aria-label="Pause game">❚❚</button>
+                <button id="mute-button" type="button" aria-label="Mute sounds">🔊</button>
+                <button id="fullscreen-button" type="button" aria-label="Play in full screen" aria-pressed="false">
+                  ⛶
+                </button>
+              </div>
+            </div>
+
+            <div class="kill-feed" id="kill-feed" aria-live="polite"></div>
+            <p class="banner" id="banner" role="status" aria-live="polite"></p>
+
+            <div class="scope" aria-hidden="true">
+              <div class="scope-ring"></div>
+              <div class="scope-line h"></div>
+              <div class="scope-line v"></div>
+              <div class="scope-tick"></div>
+            </div>
+
+            <div class="crosshair" id="crosshair" aria-hidden="true">
+              <i></i><i></i><i></i><i></i>
+            </div>
+
+            <div class="ammo">
+              <span>Ammo</span>
+              <div class="pips" id="ammo-pips"></div>
+              <span class="weapon-state" id="weapon-state">BOLT READY</span>
+            </div>
+
+            <div class="damage-vignette" id="damage-vignette" aria-hidden="true"></div>
+
+            <div class="death-card" id="death-card" hidden>
+              <h2>POPPED!</h2>
+              <p>Back on your feet in <strong id="death-seconds">3</strong>…</p>
+            </div>
+
+            <p class="look-hint" id="look-hint">Click to look around</p>
+
+            <div class="touch-ui" aria-label="Touch controls">
+              <div class="joystick" id="joystick" aria-hidden="true">
+                <span class="joystick-knob" id="joystick-knob"></span>
+              </div>
+              <button class="touch-button fire" id="fire-button" type="button" aria-label="Shoot">FIRE</button>
+              <button class="touch-button jump" id="jump-button" type="button" aria-label="Jump">JUMP</button>
+              <button class="touch-button reload" id="reload-button" type="button" aria-label="Reload">RELOAD</button>
+              <button class="touch-button zoom" id="scope-button" type="button" aria-label="Toggle scope">ZOOM</button>
+            </div>
+          </div>
+
+          <div class="overlay is-open" id="start-overlay">
+            <div class="overlay-card">
+              <p class="overlay-kicker">Thumb-sized warfare</p>
+              <h2>TINY TRIGGER</h2>
+              <p class="overlay-lead">
+                A giant bedroom. Five bot snipers. One very small you. Use the books, the soda can
+                and the laundry basket for cover, and out-score the squad before the two minutes
+                are up. Bots respawn — so keep moving.
+              </p>
+              <dl class="control-list">
+                <div><dt>Move</dt><dd>WASD / arrows</dd></div>
+                <div><dt>Look</dt><dd>Mouse</dd></div>
+                <div><dt>Shoot</dt><dd>Click</dd></div>
+                <div><dt>Aim</dt><dd>Right-click / Q</dd></div>
+                <div><dt>Jump</dt><dd>Space</dd></div>
+                <div><dt>Reload</dt><dd>R</dd></div>
+                <div><dt>Sprint</dt><dd>Shift</dd></div>
+                <div><dt>Pause</dt><dd>P</dd></div>
+                <div><dt>Full screen</dt><dd>⛶</dd></div>
+              </dl>
+              <p class="touch-tip">
+                Touch: stick to move, drag to look, <strong>FIRE</strong> to shoot, and use
+                <strong>JUMP</strong>, <strong>RELOAD</strong> and <strong>ZOOM</strong>. Tap a bot
+                twice for the kill — once in the head if you can.
+              </p>
+              <button class="play-button" id="start-button" type="button">Drop in</button>
+              <p class="overlay-note">Best score <strong id="start-best">0</strong></p>
+            </div>
+          </div>
+
+          <div class="overlay" id="end-overlay">
+            <div class="overlay-card">
+              <p class="overlay-kicker" id="end-kicker">Round over</p>
+              <h2 id="end-title">THAT WAS CHAOS</h2>
+              <p class="overlay-lead" id="end-lead">
+                Two minutes in a bedroom with five angry thumb-people. Not bad.
+              </p>
+              <p class="rank" id="end-rank">Fresh recruit</p>
+              <dl class="result-grid">
+                <div><dt>Elims</dt><dd id="end-kills">0</dd></div>
+                <div><dt>Deaths</dt><dd id="end-deaths">0</dd></div>
+                <div><dt>Headshots</dt><dd id="end-headshots">0</dd></div>
+                <div><dt>Accuracy</dt><dd id="end-accuracy">0%</dd></div>
+                <div><dt>Best streak</dt><dd id="end-streak">0</dd></div>
+                <div><dt>Best score</dt><dd id="end-best">0</dd></div>
+              </dl>
+              <div class="finish-actions">
+                <button class="play-button" id="again-button" type="button">Play again</button>
+                <a class="text-link" href="../../../games.html">All games</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="fallback" id="fallback" hidden>
+            <p>
+              This game needs WebGL. Try a newer browser, or turn on hardware acceleration and
+              reload.
+            </p>
+          </div>
+        </div>
+
+        <p class="tt-sr" id="status" role="status" aria-live="polite">
+          Tiny Trigger is ready. Press Drop in to play.
+        </p>
+
+        <div class="tt-footer">
+          <p class="tt-tip">
+            Bots telegraph their shot with a red laser — step out of it. Headshots drop a bot in
+            one hit; body shots take two. Health comes back if you stay out of trouble for a few
+            seconds. <kbd>P</kbd> pauses, <kbd>R</kbd> reloads, <kbd>Q</kbd> scopes.
+          </p>
+          <a class="back-link" href="../../../games.html">&larr; Back to games</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        Foofire Games is a hobby project built for kids — free to play, with no ads and no accounts.
+      </p>
+      <a href="../../../disclaimer.html">Legal disclaimer</a>
+    </footer>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://esm.sh/three@0.168.0"
+        }
+      }
+    </script>
+    <script type="module" src="game.js"></script>
+  </body>
+</html>

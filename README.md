@@ -7,7 +7,7 @@ Tagline: **Games for kids.**
 ## Features
 
 - Three.js games that run entirely in the browser
-- Game portal with a library of 25 playable games, with search and category filters
+- Game portal with a library of 28 playable games, with search and category filters
 - Dark, mobile-first responsive UI
 - Local high scores saved in the browser (top five per game)
 - Dedicated legal disclaimer page
@@ -18,7 +18,7 @@ Tagline: **Games for kids.**
 src/
   main.js          # Portal: latest games + Games-page search/filter
   scores.js        # High-scores page
-  data/games.js    # The 26 games: id, category, title, description, image, path
+  data/games.js    # The 28 games: id, category, title, description, image, path
   utils/           # Shared scores, audio prefs, auto-pause, reduced-motion helpers
   vendor/
     three.module.js  # Shared Three.js r169, used by Earwarts + Keep.
@@ -48,9 +48,11 @@ src/
     spark-curfew/   # Spark Curfew: backyard fireworks before curfew
     the-grin/       # The Grin: four-stage bullet-hell boss fight
     phrase-pad/     # Phrase Pad: pocket touch synth, no wrong notes
+    beat-garden/    # Beat Garden: kid-sized song studio with saved songs
     rhythm-break/   # Soft Reset: two-minute rhythm break
     drum-quest/     # Drum Quest: kid-sized 3D drum kit, Free Play, Learn with Jack
     deep-diver/     # Deep Diver Aquarium: dive the reef, run the aquarium shop
+    tiny-trigger/   # Tiny Trigger: giant-bedroom first-person bot shooter
 public/
   data/
     muddle-keep/   # rooms, creatures, spells, traps, heroes, levels (JSON)
@@ -317,6 +319,213 @@ src/games/deep-diver/
   index.html
   content.js   # rarities, finds, coral, sea friends, shop upgrades and balance
   game.js      # dive loop, ocean, aquarium view, shop panels and saves
+```
+
+### Tiny Trigger
+
+A tiny first-person free-for-all in a giant bedroom. You are thumb-sized, five
+bot snipers are patrolling the furniture, and everything — the bed, the books,
+the soda can — is enormous. Bots telegraph each shot with a red laser and
+respawn, so the two-minute round is about staying mobile, using cover and
+taking headshots (one-shot) instead of body shots (two).
+
+- **A giant bedroom arena.** A bed, desk, bookshelf, soda can, laundry basket,
+  cardboard tunnel, toy-block tower and a sleeping cat, all with collision and
+  walkable perches. The stacked books and toy blocks are a climbing route to
+  high ground.
+- **A bolt-action sniper.** Four rounds, a scope, movement spread, recoil and a
+  bolt cycle. Scoped shots are pinpoint; hip fire is for panic.
+- **Bots that shoot back.** They strafe, keep their distance, respect line of
+  sight and paint a laser before firing, giving you time to break the beam.
+  Headshots drop a bot in one hit; body shots take two.
+- **A real match.** Two minutes on the clock, respawns, health regeneration, a
+  kill feed, streaks, accuracy and a personal best in localStorage. No gore.
+
+Plain HTML, CSS and ES modules with three.js from the shared import map — no
+build step. Serve the repo root as above and open:
+
+```text
+http://localhost:8080/src/games/tiny-trigger/
+```
+
+Controls: WASD or the arrow keys to move, the mouse to look, click to shoot,
+right-click or Q to scope, Space to jump, Shift to sprint, R to reload and P to
+pause. Touch: the left stick to move, drag to look, and the FIRE / JUMP /
+RELOAD / ZOOM buttons. The best score is saved in localStorage.
+
+Folder layout:
+
+```text
+src/games/tiny-trigger/
+  index.html
+  room.js   # the giant bedroom: geometry, colliders, spawns and dust
+  game.js   # movement, rifle, bot AI, match flow, HUD and sound
+```
+
+### Beat Garden
+
+A kid-sized DAW for making and keeping songs. Seven instrument rows (kick, snare,
+hats, bass, keys, bells and chords) sit on a grid of one to eight bars (4–32 steps);
+parts A–D hold different ideas and the Song order shelf stacks them into a whole
+song. The melody piano gives
+every step its own note across three octaves of the scale — 15 rows in either
+pentatonic, 18 in blues, 21 in the seven-note scales — and a scale picker
+(pentatonic, major, minor, minor pentatonic, blues, dorian, mixolydian, lydian)
+offers only notes that fit, so nothing sounds wrong. Changing scale keeps the tune:
+a note the new scale does not have moves to its closest note. Three octaves do not always fit
+on screen, so the piano opens on its lowest note and swipes up through the higher
+octaves (the step numbers stay pinned at the top); a tall screen fits all of them.
+A note can last longer than a step: drag a lit pad's right edge sideways and it holds
+across the next beats (the tail glows in the same colour, a `×3` badge on the pad says
+how many beats it lasts, the drag tells you how many beats it now holds, and playback
+sustains it that long). The same works from the keyboard: focus a lit pad and press →
+to hold it one beat longer or ← to shorten it, clamped to one beat at the low end and
+to the end of the part at the high end, with the same message and pad name. Tapping
+one of those held beats takes the whole note away, and the length is saved with the
+song. Drum hits stay one step; notes and chords stretch.
+
+**Length** in Setup sets how many bars every part has — one, two, four (the
+starting length) or eight — so a quick four-step loop and a long eight-bar tune are
+both one pick away. Growing a part adds silent steps at its end; shrinking cuts the
+steps past the new last bar and asks first when sounds would be lost, shortening any
+note that used to hold to the old ending. The step pager, the piano columns, note
+holds and the playhead all follow the chosen length, and it is saved with the song,
+so an older save opens at four bars. Playback books steps through `schedule.js`,
+which is tested for one-, four- and eight-bar songs: each books exactly its own
+steps in order and wraps, with nothing left over from a sixteen-step part.
+
+A held note is not just scheduled longer, it is played longer: the synth keeps a
+higher sustain while it is held and releases on time, a fresh press on the same
+instrument and pitch takes over from the voice still ringing, and pressing Stop
+releases every voice instead of leaving one hanging.
+
+Every pad prints its note with the octave (`D3`, `G5`, `A6`). The instrument a melody
+was written on is saved with the song, so reopening it — in this tab, another tab or
+after a refresh — puts the piano back on those rows. The chord shelf plays a whole
+three-note chord on any step, always in the song's key, and every chord it offers is
+built from the scale itself: five or six chords per scale, each one using only notes
+that scale has. Major, minor and the modes show their own triads (lydian's second
+chord is D major, because F natural is not in lydian), while the pentatonics and
+blues fill in with sus and six chords instead of borrowing a note from outside.
+
+The phone layout is the whole app, at every size: a compact control bar switches
+between four full-screen editors (Beat, Piano, Songs and Setup) instead of
+scrolling one long page. On a wide screen the shell sits in a chunky console
+panel with room for a whole four-bar part, so sixteen steps fit on screen at
+once; a tablet shows eight and a narrow phone four, keeping every pad at least
+40px wide, and a shorter part spreads its pads over its own steps instead of
+trailing empty columns.
+
+The type scales up on a desktop: above 960px the control bar, step numbers,
+instrument names, pad labels and every list grow to 9.5–12.8px, because the
+phone-sized 6–9px labels read as a smudge at arm's length. The tall stage
+absorbs the extra line height, the instrument column widens so the longer names
+still fit on one line, and every tap target stays at least 44px. The step pager
+becomes a filled segmented row up there — wide Prev and Next buttons with the
+step readout boxed between them — instead of two buttons marooned at the edges,
+and the saved-song pager sits in a cluster at the right of the My Songs heading.
+
+The save chip under the song name says `Draft` for a starter nobody has touched,
+`Unsaved changes` once there is work that is not in My Songs, and `Saved` when
+the song is stored. Starting a new song gives a real starter, so it reads
+`Draft` rather than looking like work in progress.
+
+The step pager lives in the control bar: Prev and Next with a live `1/2` page
+readout between them, so it is always clear which steps are on screen (portrait
+adds the full part, scale and step-range line). The page size follows the
+screen: sixteen steps on a wide screen, eight on a tablet or landscape phone,
+four on the narrowest ones. In landscape the bar
+stays one row: a compact chip keeps the song name and its save state (`DRAFT`,
+`UNSAVED`, `SAVED`) and the chord shelf becomes a rail beside the pads, so all
+seven rows stay on screen with no stage or page scrolling — down to 568×320.
+Below about 640px wide in landscape, Piano gives up the song chip for the melody
+picker; on 480px-wide landscape the chip leaves the row (screen readers still get
+it) and a small colour-coded dot in the page readout's place carries the save
+state, the controls shrink to 32px, the grid pages four steps at a time and the
+melody picker hides (tap a melodic pad in Beat to switch tracks), so the bar
+never clips and no control is dropped. Songs and Setup have no
+pager, so there the dot gives way to a short state word (`DRAFT`, `UNSAVED`,
+`SAVED`) in the bar. Status messages ride in the 16px step-number strip at the top
+of the stage — the one band with no controls — and ignore pointer events, so a
+message never covers or swallows a tap; Songs and Setup show no floating message
+because they have no step strip.
+
+**Follow** sits in the step pager beside Prev and Next, and it is on until a kid
+says otherwise: while the song plays, the steps turn their own page, the grid
+slides sideways to the playing step and the piano lifts to the playing note, so
+the music is always in view. Turn it off and the view stays exactly where it was
+put — handy for planting pads on page one while the song loops — and the switch
+catches up on its own, mid-play, when it is turned back on. The choice is
+remembered in `localStorage` (`beatGarden.follow.v1`), so a kid who likes a still
+view keeps it. While Follow is off and the music has moved on to another page,
+the step readout turns orange and leads with the steps that are really sounding
+(`▶ Tap 17–32 · Part A · C pentatonic · 1–16 / 32`), so a still page never plays
+steps off-screen without saying so. That orange warning is a button — tapping it
+(Enter or Space when focused) jumps straight to the page the music is on — and
+pressing Next or turning Follow back on clears it the same way. No layout hides it: in landscape the switch takes the page
+readout's place in the bar (the song chip already spells the save state out in a
+word), and on 480px-wide landscape every bar control gives a few pixels back —
+32px buttons, and the readout keeps only its save-state dot — so Follow still has
+its slot with nothing clipped. The switch is part of the step pager, so Songs and
+Setup, which have no steps, do not show it; turning it on or off and coming back
+to Beat or Piano finds it just as it was left.
+
+Songs live in `localStorage` and **My Songs** is a real little library: **Save
+song** puts a named copy there, newest first, with the song you have open marked
+**Now open**. Tap another song to open it, **New song** starts a fresh one named
+`My song 1`, `My song 2` … (save it again under a new name to rename it), and the
+bin button deletes one, after a dialog that names it and can be cancelled.
+**Random song** deals a surprise tune from one of seven genres — disco, hip hop,
+rock, dance, lullaby, reggae or arcade — with its own tempo, key, scale, chords,
+bass line and melody, sometimes with a second part, and it asks before it
+replaces unsaved work. The dice live in `random.js`, take their randomness as an
+argument so `random.test.js` can pin a seed, and every genre stays inside the
+song's own scale and chord shelf. A
+phone shows two songs per page with Prev/Next; a wide screen shows six and the
+list wraps, with a `1–6 / 8` readout and paging buttons rewritten as songs go
+away — deleting the last song on a page folds back to the first page, so the
+pager never points at a song that is gone. Renaming a saved song (save it again
+under a new name) updates its card, the song chip and the playing song, and
+pressing Play names the song in the step-strip message. With nothing saved, a
+desktop My Songs fills the whole list with an invitation — a sprout, a line of
+help and a **Make a song** button — instead of a short note over a dead panel;
+the phone keeps its compact note. The current song autosaves, so a reload —
+or
+a second tab — opens the song you were last working on with every step, note,
+octave, note length, tempo, mute and song-order slot intact, and every saved song
+keeps its own copy of all of that.
+
+Nothing is thrown away by surprise. Opening another song or starting a new one
+while the current song has changes you have not saved asks first, in a dialog that
+names both songs; cancelling — or pressing Escape — really cancels, and the edits
+stay exactly where they were. A just-planted note counts as a change. Deleting
+asks first too, and deleting the song you have open leaves its music on screen as
+an unsaved song until you save it again. The pure part of this — reading and
+writing the library, the next friendly name, and the guard that goes through an
+injected storage and question — lives in `library.js` and is covered by
+`library.test.js` against a fake `localStorage`, including a song with lengthened
+notes and lit tail cells. Loading a song always selects the instrument it was
+written on; a save from before that field existed opens on Keys instead of
+breaking. The model in `song.js` normalises every save, so a broken or
+hand-edited entry cannot break the studio.
+
+Plain HTML, CSS and ES modules with Web Audio synthesis — no build step and no
+external assets. Serve the repo root as above and open:
+
+```text
+http://localhost:8080/src/games/beat-garden/
+```
+
+Folder layout:
+
+```text
+src/games/beat-garden/
+  index.html
+  styles.css
+  game.js       # grid, transport, song library and UI wiring
+  song.js       # song model, normalising, song order and note maths
+  song.test.js  # node --test coverage for the model
+  audio.js      # synthesised drums and melodic voices
 ```
 
 ## Adding a New Game
