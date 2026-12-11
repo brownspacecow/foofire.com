@@ -3,7 +3,6 @@ import { getBest } from './utils/scores.js';
 
 const gamesGrid = document.querySelector('#games-grid');
 const gameCards = document.querySelector('#game-cards');
-const libraryCount = document.querySelector('#library-count');
 const searchInput = document.querySelector('#game-search');
 const filterButtons = document.querySelectorAll('[data-category-filter]');
 const filterCount = document.querySelector('#filter-count');
@@ -143,10 +142,6 @@ const init = () => {
     initLibraryFilter();
   } else {
     renderGameList(gameCards, games);
-  }
-
-  if (libraryCount) {
-    libraryCount.textContent = `${games.length} games, all free and in your browser.`;
   }
 };
 

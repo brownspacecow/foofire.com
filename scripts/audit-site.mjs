@@ -159,6 +159,14 @@ for (const page of ROOT_PAGES) {
   }
 }
 
+/* Pages that draw their content with JavaScript must say so when it is off. */
+for (const page of ['index.html', 'games.html', 'scores.html']) {
+  const html = await read(page);
+  if (!/<noscript>/.test(html)) {
+    fail(page, 'no <noscript> note for a visitor with JavaScript turned off');
+  }
+}
+
 /* ---------------------------------------------------- game page meta tags */
 
 /**

@@ -203,19 +203,14 @@ h3,
   font-size: clamp(0.92rem, 3.6vw, 1.5rem);
   line-height: 1.55;
   color: #fff;
-  text-shadow: 4px 4px 0 var(--ink), 8px 8px 0 rgba(255, 46, 99, 0.55);
+  /* One shadow only: a second, larger offset ate the small pixel glyphs on phones. */
+  text-shadow: 4px 4px 0 var(--ink);
 }
 
 .page-header p {
   margin: 0;
   max-width: 62ch;
   color: var(--muted);
-}
-
-.page-header .library-count {
-  margin-top: 0.5rem;
-  font-size: 0.85rem;
-  color: var(--accent-soft);
 }
 
 .game-library,
@@ -718,7 +713,7 @@ h1 {
   font-size: clamp(1.05rem, 4.6vw, 2.25rem);
   line-height: 1.55;
   color: #fff;
-  text-shadow: 4px 4px 0 var(--ink), 8px 8px 0 rgba(255, 46, 99, 0.6);
+  text-shadow: 4px 4px 0 var(--ink);
 }
 
 .subheadline {

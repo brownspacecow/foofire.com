@@ -39,7 +39,6 @@
       <section class="page-header">
         <h1>All Games</h1>
         <p>Pick a game to start playing.</p>
-        <p class="library-count" id="library-count"></p>
       </section>
 
       <section class="game-library" aria-labelledby="library-heading">
@@ -64,6 +63,11 @@
           <p class="filter-count" id="filter-count" aria-live="polite"></p>
         </div>
         <div class="game-cards" id="game-cards"></div>
+        <noscript>
+          <p class="empty-state">
+            The game list needs JavaScript. Turn on JavaScript in your browser, then reload this page.
+          </p>
+        </noscript>
         <p class="empty-state" id="no-results" hidden>
           No games match that search yet — try a different word, or tap All to see everything.
         </p>
