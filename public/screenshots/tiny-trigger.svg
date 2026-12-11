@@ -1,0 +1,218 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-label="Tiny Trigger: two thumb-sized soldiers with sniper rifles fight across a giant bedroom rug, dwarfed by a bed, a lamp and an enormous soda can, seen through a first-person crosshair">
+  <defs>
+    <linearGradient id="tt-wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3a2457"/>
+      <stop offset="100%" stop-color="#241536"/>
+    </linearGradient>
+    <linearGradient id="tt-floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7c5234"/>
+      <stop offset="100%" stop-color="#432a1c"/>
+    </linearGradient>
+    <linearGradient id="tt-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5fbdf7"/>
+      <stop offset="62%" stop-color="#b8e4ff"/>
+      <stop offset="100%" stop-color="#ffe8c2"/>
+    </linearGradient>
+    <radialGradient id="tt-lamp" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffe6a8" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#ffe6a8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="tt-window-light" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#9fdcff" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#9fdcff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tt-can" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#7d8797"/>
+      <stop offset="30%" stop-color="#e7edf4"/>
+      <stop offset="62%" stop-color="#aab6c6"/>
+      <stop offset="100%" stop-color="#6b7483"/>
+    </linearGradient>
+    <radialGradient id="tt-vignette" cx="50%" cy="46%" r="72%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="62%" stop-color="#000000" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#05020c" stop-opacity="0.86"/>
+    </radialGradient>
+    <linearGradient id="tt-rug" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2f8f88"/>
+      <stop offset="100%" stop-color="#1c615d"/>
+    </linearGradient>
+    <linearGradient id="tt-laser" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff2e63" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#ff2e63" stop-opacity="0.1"/>
+    </linearGradient>
+    <filter id="tt-soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="675" fill="url(#tt-wall)"/>
+  <path d="M0 470 L1200 470 L1200 675 L0 675 Z" fill="url(#tt-floor)"/>
+
+  <!-- floorboards in perspective -->
+  <g stroke="#5d3c26" stroke-width="3" opacity="0.6">
+    <path d="M-40 675 L250 470"/>
+    <path d="M110 675 L360 470"/>
+    <path d="M280 675 L480 470"/>
+    <path d="M450 675 L600 470"/>
+    <path d="M690 675 L720 470"/>
+    <path d="M920 675 L850 470"/>
+    <path d="M1130 675 L970 470"/>
+    <path d="M1290 675 L1100 470"/>
+  </g>
+  <g stroke="#8a5c3a" stroke-width="2" opacity="0.45">
+    <path d="M0 520 L1200 520"/>
+    <path d="M0 574 L1200 574"/>
+    <path d="M0 632 L1200 632"/>
+  </g>
+
+  <!-- window -->
+  <g>
+    <rect x="706" y="66" width="382" height="300" rx="4" fill="#101a2b" stroke="#f7ecd6" stroke-width="12"/>
+    <rect x="720" y="80" width="354" height="272" fill="url(#tt-sky)"/>
+    <path d="M760 92 q 46 -18 92 0 t 92 0 t 92 0 v 36 h -276 z" fill="#ffffff" opacity="0.5"/>
+    <path d="M828 176 q 56 -22 112 0 t 112 0 v 44 h -224 z" fill="#ffffff" opacity="0.35"/>
+    <circle cx="1012" cy="128" r="34" fill="#fff4c4" opacity="0.9"/>
+    <rect x="892" y="80" width="8" height="272" fill="#f7ecd6"/>
+    <rect x="720" y="208" width="354" height="8" fill="#f7ecd6"/>
+    <path d="M1090 66 h 34 q -10 160 -34 300 z" fill="#a855f7"/>
+    <path d="M706 66 h -34 q 10 160 34 300 z" fill="#a855f7"/>
+  </g>
+  <ellipse cx="900" cy="230" rx="260" ry="220" fill="url(#tt-window-light)"/>
+
+  <!-- bed -->
+  <g>
+    <rect x="44" y="168" width="386" height="150" rx="10" fill="#5a3822"/>
+    <rect x="58" y="206" width="360" height="210" rx="14" fill="#f3e5c8"/>
+    <rect x="58" y="206" width="360" height="62" rx="14" fill="#ffffff" opacity="0.7"/>
+    <rect x="44" y="330" width="386" height="132" rx="10" fill="#7fd1c0"/>
+    <rect x="44" y="330" width="386" height="22" fill="#a3e4d6"/>
+    <rect x="88" y="248" width="140" height="66" rx="18" fill="#fffbf0"/>
+    <rect x="246" y="254" width="120" height="58" rx="18" fill="#f4ecdd"/>
+    <rect x="44" y="440" width="386" height="38" rx="8" fill="#4d301c"/>
+    <rect x="76" y="478" width="30" height="60" fill="#3a2416"/>
+    <rect x="368" y="478" width="30" height="60" fill="#3a2416"/>
+  </g>
+
+  <!-- nightstand and lamp -->
+  <g>
+    <rect x="458" y="348" width="132" height="140" rx="6" fill="#8a5a3a"/>
+    <rect x="450" y="330" width="148" height="24" rx="4" fill="#a06c42"/>
+    <rect x="470" y="388" width="108" height="8" fill="#5b3a22"/>
+    <rect x="470" y="440" width="108" height="8" fill="#5b3a22"/>
+    <circle cx="524" cy="424" r="7" fill="#ffd93d"/>
+    <circle cx="524" cy="424" r="3" fill="#5b3a22"/>
+    <ellipse cx="524" cy="286" rx="160" ry="140" fill="url(#tt-lamp)"/>
+    <rect x="512" y="286" width="24" height="46" fill="#5a3d22"/>
+    <path d="M478 246 h 92 l 20 40 h -132 z" fill="#ffe4a8" stroke="#c9a35c" stroke-width="5"/>
+    <rect x="496" y="330" width="56" height="12" rx="6" fill="#5a3d22"/>
+    <circle cx="524" cy="300" r="26" fill="#ffe9b0" opacity="0.55" filter="url(#tt-soft)"/>
+  </g>
+
+  <!-- rug -->
+  <path d="M420 486 L1120 462 L1180 648 L352 660 Z" fill="url(#tt-rug)" stroke="#f0e2bd" stroke-width="10"/>
+  <path d="M456 504 L1084 484 L1132 622 L398 632 Z" fill="none" stroke="#d9a441" stroke-width="9"/>
+  <path d="M496 522 L1048 504 L1082 600 L442 606 Z" fill="none" stroke="#1f6561" stroke-width="8"/>
+
+  <!-- giant soda can -->
+  <g>
+    <ellipse cx="884" cy="554" rx="86" ry="22" fill="#0c0718" opacity="0.45"/>
+    <rect x="810" y="288" width="148" height="268" rx="20" fill="url(#tt-can)"/>
+    <rect x="810" y="356" width="148" height="74" fill="#e23b52"/>
+    <rect x="810" y="368" width="148" height="10" fill="#ffd93d"/>
+    <text x="884" y="408" text-anchor="middle" font-family="'Trebuchet MS', sans-serif" font-weight="bold" font-size="30" fill="#fff8e7" letter-spacing="3">POP</text>
+    <ellipse cx="884" cy="288" rx="74" ry="16" fill="#c4cedb"/>
+    <ellipse cx="884" cy="288" rx="58" ry="10" fill="#8b96a6"/>
+    <rect x="898" y="278" width="40" height="10" rx="4" fill="#68717f"/>
+    <rect x="824" y="304" width="18" height="232" rx="9" fill="#ffffff" opacity="0.32"/>
+  </g>
+
+  <!-- book steps -->
+  <g>
+    <rect x="196" y="566" width="252" height="38" rx="6" fill="#2ec4ff"/>
+    <rect x="206" y="572" width="232" height="20" fill="#f7f2e4"/>
+    <rect x="236" y="522" width="192" height="38" rx="6" fill="#ff8a00"/>
+    <rect x="246" y="528" width="172" height="20" fill="#f7f2e4"/>
+    <rect x="270" y="482" width="134" height="36" rx="6" fill="#3ddc84"/>
+    <rect x="280" y="488" width="114" height="18" fill="#f7f2e4"/>
+  </g>
+
+  <!-- tiny bot in the crosshair, plus its laser -->
+  <g>
+    <line x1="734" y1="474" x2="938" y2="608" stroke="url(#tt-laser)" stroke-width="4"/>
+    <circle cx="938" cy="608" r="7" fill="#ff2e63"/>
+    <circle cx="938" cy="608" r="18" fill="#ff2e63" opacity="0.25" filter="url(#tt-soft)"/>
+    <g transform="translate(700 434)">
+      <ellipse cx="26" cy="64" rx="30" ry="7" fill="#0c0718" opacity="0.35"/>
+      <rect x="10" y="38" width="10" height="26" rx="3" fill="#c43a3a"/>
+      <rect x="28" y="38" width="10" height="26" rx="3" fill="#c43a3a"/>
+      <rect x="6" y="20" width="38" height="26" rx="6" fill="#ff6b6b"/>
+      <rect x="10" y="24" width="30" height="10" rx="3" fill="#33212b"/>
+      <circle cx="25" cy="12" r="11" fill="#f2c49a"/>
+      <path d="M13 10 a 13 13 0 0 1 24 0 z" fill="#a83434"/>
+      <rect x="15" y="11" width="20" height="5" rx="2" fill="#101a26"/>
+      <rect x="39" y="28" width="40" height="5" rx="2" fill="#394457"/>
+      <rect x="70" y="26" width="12" height="4" rx="2" fill="#20293a"/>
+    </g>
+  </g>
+
+  <!-- second tiny bot far away -->
+  <g transform="translate(1048 500) scale(0.8)">
+    <ellipse cx="26" cy="64" rx="28" ry="6" fill="#0c0718" opacity="0.3"/>
+    <rect x="10" y="38" width="10" height="26" rx="3" fill="#2f8f88"/>
+    <rect x="28" y="38" width="10" height="26" rx="3" fill="#2f8f88"/>
+    <rect x="6" y="20" width="38" height="26" rx="6" fill="#4ecdc4"/>
+    <rect x="10" y="24" width="30" height="10" rx="3" fill="#20363a"/>
+    <circle cx="25" cy="12" r="11" fill="#f2c49a"/>
+    <path d="M13 10 a 13 13 0 0 1 24 0 z" fill="#2b7a74"/>
+    <rect x="15" y="11" width="20" height="5" rx="2" fill="#101a26"/>
+    <rect x="39" y="28" width="38" height="5" rx="2" fill="#394457"/>
+  </g>
+
+  <!-- crosshair -->
+  <g stroke="#fff8e7" stroke-width="4" stroke-linecap="round">
+    <path d="M724 400 L724 420"/>
+    <path d="M724 486 L724 466"/>
+    <path d="M690 443 L710 443"/>
+    <path d="M758 443 L738 443"/>
+  </g>
+  <circle cx="724" cy="443" r="7" fill="#ffd93d"/>
+
+  <!-- title -->
+  <g>
+    <text x="52" y="86" font-family="'Press Start 2P', 'Courier New', monospace" font-size="42" fill="#ffd93d" stroke="#0a0518" stroke-width="8" paint-order="stroke">TINY TRIGGER</text>
+    <text x="56" y="126" font-family="'Trebuchet MS', sans-serif" font-weight="bold" font-size="24" letter-spacing="4" fill="#fff8e7" opacity="0.85">ROOM-SIZED WARFARE</text>
+  </g>
+
+  <!-- HUD chips -->
+  <g>
+    <rect x="52" y="150" width="220" height="66" rx="6" fill="#0a0518" opacity="0.8" stroke="#3ddc84" stroke-width="3"/>
+    <text x="68" y="174" font-family="'Press Start 2P', 'Courier New', monospace" font-size="12" fill="#bcacf0">VITALS</text>
+    <rect x="68" y="184" width="160" height="14" rx="2" fill="#1c1030"/>
+    <rect x="70" y="186" width="118" height="10" fill="#3ddc84"/>
+    <text x="236" y="200" font-family="'Press Start 2P', 'Courier New', monospace" font-size="14" fill="#fff8e7">78</text>
+  </g>
+  <g>
+    <rect x="900" y="392" width="240" height="54" rx="6" fill="#0a0518" opacity="0.8" stroke="#2ec4ff" stroke-width="3"/>
+    <text x="916" y="414" font-family="'Press Start 2P', 'Courier New', monospace" font-size="11" fill="#bcacf0">AMMO</text>
+    <rect x="916" y="424" width="30" height="10" fill="#ffd93d"/>
+    <rect x="952" y="424" width="30" height="10" fill="#ffd93d"/>
+    <rect x="988" y="424" width="30" height="10" fill="#ffd93d"/>
+    <rect x="1024" y="424" width="30" height="10" fill="#3a2c58"/>
+    <text x="1080" y="434" font-family="'Press Start 2P', 'Courier New', monospace" font-size="10" fill="#ffd93d">3/4</text>
+  </g>
+  <g>
+    <rect x="1000" y="46" width="150" height="62" rx="6" fill="#0a0518" opacity="0.8" stroke="#ffd93d" stroke-width="3"/>
+    <text x="1016" y="70" font-family="'Press Start 2P', 'Courier New', monospace" font-size="11" fill="#bcacf0">TIME</text>
+    <text x="1016" y="96" font-family="'Press Start 2P', 'Courier New', monospace" font-size="20" fill="#ffd93d">1:24</text>
+  </g>
+
+  <!-- kill feed -->
+  <g opacity="0.92">
+    <rect x="820" y="456" width="200" height="30" rx="4" fill="#0a0518" opacity="0.82"/>
+    <rect x="820" y="456" width="5" height="30" fill="#ff2e63"/>
+    <text x="836" y="477" font-family="'Trebuchet MS', sans-serif" font-weight="bold" font-size="18" fill="#fff8e7">Pip was popped</text>
+  </g>
+
+  <rect width="1200" height="675" fill="url(#tt-vignette)"/>
+  <rect width="1200" height="675" fill="none" stroke="#0a0518" stroke-width="18" opacity="0.6"/>
+</svg>

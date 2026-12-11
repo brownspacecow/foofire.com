@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Lickety Split | Foofire Games</title>
+    <meta
+      name="description"
+      content="Lickety Split is a one-button jungle swing game. Pip the chameleon licks vines, swings through the canopy and gobbles fireflies while the mist creeps up. Hold, release, repeat."
+    />
+    <meta property="og:title" content="Lickety Split | Foofire Games" />
+    <meta
+      property="og:description"
+      content="A tiny chameleon, a very long tongue, and a jungle full of fireflies. Hold to lick a vine, release to fly."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://foofire.com/src/games/lickety-split/index.html" />
+    <meta property="og:site_name" content="Foofire Games" />
+    <meta property="og:image" content="https://foofire.com/public/screenshots/lickety-split.svg" />
+    <meta name="theme-color" content="#0a2823" />
+    <link rel="stylesheet" href="../../../styles.css" />
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="icon" href="../../../public/favicon.svg" type="image/svg+xml" />
+    <script src="../../utils/mobile-play.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="../../../index.html" class="logo">Foofire Games</a>
+        <nav class="nav-links">
+          <a href="../../../index.html">Home</a>
+          <a href="../../../games.html">Games</a>
+          <a href="../../../scores.html">Scores</a>
+          <a href="../../../disclaimer.html">Legal</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="page-header">
+        <h1>Lickety Split</h1>
+        <p>
+          A tiny chameleon, a very long tongue, and a whole jungle of fireflies. Lick a vine, swing
+          out over the mist, and let go at exactly the wrong-right moment. One button, one more go.
+        </p>
+      </section>
+
+      <section class="ls-game" aria-label="Lickety Split game">
+        <div
+          id="game-container"
+          tabindex="0"
+          role="application"
+          aria-label="Lickety Split. Hold the mouse button, Space, or your finger to lick a vine and swing. Release to fly. Collect fireflies and keep out of the mist."
+        >
+          <canvas id="game-canvas" class="game-canvas" aria-hidden="true"></canvas>
+
+          <div class="ls-hud" id="hud">
+            <div class="ls-stats">
+              <div class="ls-stat ls-distance">
+                <span>Distance</span>
+                <div class="ls-value-row">
+                  <strong id="distance-value">0</strong>
+                  <small>m</small>
+                </div>
+              </div>
+              <div class="ls-stat ls-flies">
+                <span>Fireflies</span>
+                <div class="ls-value-row">
+                  <i aria-hidden="true"></i>
+                  <strong id="flies-value">0</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="ls-actions">
+              <button id="pause-button" type="button" aria-label="Pause game" disabled>❚❚</button>
+              <button id="mute-button" type="button" aria-label="Mute sounds">🔊</button>
+              <button
+                id="fullscreen-button"
+                type="button"
+                aria-label="Play in full screen"
+                aria-pressed="false"
+              >
+                ⛶
+              </button>
+            </div>
+
+            <div class="ls-combo" id="combo-badge" hidden>
+              <strong id="combo-value">×2</strong>
+              <span class="ls-combo-track" aria-hidden="true"><i id="combo-fill"></i></span>
+            </div>
+
+            <p class="ls-hint" id="hint" aria-live="polite"></p>
+            <p class="ls-banner" id="banner" role="status" aria-live="polite"></p>
+          </div>
+
+          <div class="ls-overlay is-open" id="start-overlay" aria-hidden="false">
+            <div class="ls-card ls-start-card" role="dialog" aria-modal="true" aria-labelledby="start-title">
+              <p class="ls-kicker">A tiny canopy caper</p>
+              <h2 id="start-title">Lickety Split</h2>
+              <p class="ls-lead">
+                Pip is a very small chameleon with a very long tongue, and the jungle is full of
+                fireflies. Lick a vine, swing, and let go at the top of the arc. The mist is patient.
+              </p>
+
+              <div class="ls-chips" aria-hidden="true">
+                <span><b>Hold</b> to lick</span>
+                <span><b>Release</b> to fly</span>
+                <span><b>Gobble</b> fireflies</span>
+              </div>
+
+              <dl class="ls-controls">
+                <div><dt>Mouse / touch</dt><dd>Hold &amp; release</dd></div>
+                <div><dt>Keyboard</dt><dd>Space</dd></div>
+                <div><dt>Lean</dt><dd>A / D or ← →</dd></div>
+              </dl>
+
+              <button class="ls-play" id="start-button" type="button">Let’s swing</button>
+              <p class="ls-best">Best <strong id="start-best">0</strong></p>
+              <p class="ls-note">
+                On a phone, hold anywhere on the jungle, then let go. Pause with P or Esc, mute
+                with M.
+                <span class="ls-note-small">Runs save in this browser.</span>
+              </p>
+            </div>
+          </div>
+
+          <div class="ls-overlay" id="end-overlay" aria-hidden="true">
+            <div class="ls-card" role="dialog" aria-modal="true" aria-labelledby="end-title">
+              <p class="ls-kicker">Into the mist</p>
+              <h2 id="end-title">What a swing!</h2>
+              <p class="ls-rank" id="end-rank">Vine tourist</p>
+
+              <dl class="ls-results">
+                <div><dt>Distance</dt><dd><span id="end-distance">0</span> m</dd></div>
+                <div><dt>Fireflies</dt><dd id="end-flies">0</dd></div>
+                <div><dt>Score</dt><dd id="end-score">0</dd></div>
+                <div><dt>Best</dt><dd id="end-best">0</dd></div>
+              </dl>
+
+              <p class="ls-note" id="end-note"></p>
+
+              <div class="ls-end-actions">
+                <button class="ls-play" id="again-button" type="button">Swing again</button>
+                <a class="ls-text-link" href="../../../games.html">All games</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="fallback" id="fallback" hidden>
+            <p>This game needs a browser with canvas support. Try a newer browser and reload.</p>
+          </div>
+        </div>
+
+        <p class="sr-only" id="status" role="status" aria-live="polite">
+          Lickety Split is ready. Choose Let’s swing to start.
+        </p>
+
+        <div class="ls-footer">
+          <p class="ls-tip">
+            Keep your swing alive with <kbd>A</kbd> / <kbd>D</kbd>, grab fireflies in a row for a
+            combo, and aim for the pink <strong>bloom vines</strong> — they fling you extra far.
+            Spiky vines sting, so keep clear. They cannot be licked.
+          </p>
+          <a class="ls-back" href="../../../games.html">&larr; Back to games</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        Foofire Games is a hobby project built for kids — free to play, with no ads and no accounts.
+      </p>
+      <a href="../../../disclaimer.html">Legal disclaimer</a>
+    </footer>
+
+    <script type="module" src="./game.js"></script>
+  </body>
+</html>

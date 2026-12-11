@@ -256,4 +256,22 @@ export const games = [
     /** Tracks the collection, so its board shows progress, not a best. */
     progress: { total: 59, unit: 'discoveries' },
   },
+  {
+    id: 'tiny-trigger',
+    category: 'arcade',
+    title: 'Tiny Trigger',
+    description:
+      'A thumb-sized first-person free-for-all in a giant bedroom. Five bot snipers patrol the furniture, telegraph their shots with a red laser, and respawn as fast as you can drop them. Climb the books, hide behind the soda can, scope in, and score by eliminations before the two-minute clock runs out.',
+    image: './public/screenshots/tiny-trigger.svg',
+    path: './src/games/tiny-trigger/index.html',
+  },
+  {
+    id: 'lickety-split',
+    category: 'arcade',
+    title: 'Lickety Split',
+    description:
+      'Pip is a tiny chameleon with a very long tongue and a jungle full of fireflies. Hold to lick a vine, release to fly, and chain gobbled fireflies for a combo while the mist waits below. Pink bloom vines fling you further, thorny vines refuse the tongue, and every run turns from gold to moonlit dusk.',
+    image: './public/screenshots/lickety-split.svg',
+    path: './src/games/lickety-split/index.html',
+  },
 ];

@@ -7,7 +7,7 @@ Tagline: **Games for kids.**
 ## Features
 
 - Three.js games that run entirely in the browser
-- Game portal with a library of 27 playable games, with search and category filters
+- Game portal with a library of 29 playable games, with search and category filters
 - Dark, mobile-first responsive UI
 - Local high scores saved in the browser (top five per game)
 - Dedicated legal disclaimer page
@@ -18,7 +18,7 @@ Tagline: **Games for kids.**
 src/
   main.js          # Portal: latest games + Games-page search/filter
   scores.js        # High-scores page
-  data/games.js    # The 27 games: id, category, title, description, image, path
+  data/games.js    # The 29 games: id, category, title, description, image, path
   utils/           # Shared scores, audio prefs, auto-pause, reduced-motion helpers
   vendor/
     three.module.js  # Shared Three.js r169, used by Earwarts + Keep.
@@ -52,6 +52,8 @@ src/
     rhythm-break/   # Soft Reset: two-minute rhythm break
     drum-quest/     # Drum Quest: kid-sized 3D drum kit, Free Play, Learn with Jack
     deep-diver/     # Deep Diver Aquarium: dive the reef, run the aquarium shop
+    tiny-trigger/   # Tiny Trigger: giant-bedroom first-person bot shooter
+    lickety-split/  # Lickety Split: one-button jungle swing game
 public/
   data/
     muddle-keep/   # rooms, creatures, spells, traps, heroes, levels (JSON)
@@ -318,6 +320,86 @@ src/games/deep-diver/
   index.html
   content.js   # rarities, finds, coral, sea friends, shop upgrades and balance
   game.js      # dive loop, ocean, aquarium view, shop panels and saves
+```
+
+### Tiny Trigger
+
+A tiny first-person free-for-all in a giant bedroom. You are thumb-sized, five
+bot snipers are patrolling the furniture, and everything — the bed, the books,
+the soda can — is enormous. Bots telegraph each shot with a red laser and
+respawn, so the two-minute round is about staying mobile, using cover and
+taking headshots (one-shot) instead of body shots (two).
+
+- **A giant bedroom arena.** A bed, desk, bookshelf, soda can, laundry basket,
+  cardboard tunnel, toy-block tower and a sleeping cat, all with collision and
+  walkable perches. The stacked books and toy blocks are a climbing route to
+  high ground.
+- **A bolt-action sniper.** Four rounds, a scope, movement spread, recoil and a
+  bolt cycle. Scoped shots are pinpoint; hip fire is for panic.
+- **Bots that shoot back.** They strafe, keep their distance, respect line of
+  sight and paint a laser before firing, giving you time to break the beam.
+  Headshots drop a bot in one hit; body shots take two.
+- **A real match.** Two minutes on the clock, respawns, health regeneration, a
+  kill feed, streaks, accuracy and a personal best in localStorage. No gore.
+
+Plain HTML, CSS and ES modules with three.js from the shared import map — no
+build step. Serve the repo root as above and open:
+
+```text
+http://localhost:8080/src/games/tiny-trigger/
+```
+
+Controls: WASD or the arrow keys to move, the mouse to look, click to shoot,
+right-click or Q to scope, Space to jump, Shift to sprint, R to reload and P to
+pause. Touch: the left stick to move, drag to look, and the FIRE / JUMP /
+RELOAD / ZOOM buttons. The best score is saved in localStorage.
+
+Folder layout:
+
+```text
+src/games/tiny-trigger/
+  index.html
+  room.js   # the giant bedroom: geometry, colliders, spawns and dust
+  game.js   # movement, rifle, bot AI, match flow, HUD and sound
+```
+
+### Lickety Split
+
+A one-button endless swing game. Pip is a tiny chameleon in a very large dusk
+jungle, and the only way forward is to lick a vine overhead, swing out over the
+mist and let go at the top of the arc. The canopy is generated as you travel,
+with fireflies to gobble, pink bloom vines that fling you further, thorny vines
+that sting if you swing into them, and a sky that turns from gold to dusk to
+moonlight the deeper you get.
+
+- **One input.** Hold the mouse, Space or a finger to latch onto the next vine;
+  release to fly. A/D or the arrow keys lean the swing.
+- **A combo in the canopy.** Fireflies chain for up to ×5, golden beetles are
+  worth a pocketful, and every run is scored on distance plus what you ate.
+- **A living jungle.** Seeded vines, hanging leaves, drifting motes, wind after
+  250 m, and a warm generative soundscape synthesised in Web Audio. Distance
+  marks: wind at 250 m, dusk at 260 m, moonrise at 780 m.
+- **A personal best.** The top-five scores stay in this browser with the rest of
+  the site's games.
+
+Plain HTML, CSS, canvas and ES modules — no build step, no libraries and no
+external assets. Serve the repo root as above and open:
+
+```text
+http://localhost:8080/src/games/lickety-split/
+```
+
+Controls: hold the mouse button, Space or a finger to lick a vine, release to
+fly. A/D or the arrow keys lean the swing, P or Esc pauses, M mutes and the ⛶
+button goes full screen. The best score is saved in localStorage.
+
+Folder layout:
+
+```text
+src/games/lickety-split/
+  index.html
+  styles.css  # the game page, HUD, overlays and phone layout
+  game.js     # swing physics, procedural level, art, sound and score flow
 ```
 
 ### Beat Garden
