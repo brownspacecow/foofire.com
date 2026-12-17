@@ -7,7 +7,7 @@ Tagline: **Games for kids.**
 ## Features
 
 - Three.js games that run entirely in the browser
-- Game portal with a library of 28 playable games, with search and category filters
+- Game portal with a library of 29 playable games, with search and category filters
 - Dark, mobile-first responsive UI
 - Local high scores saved in the browser (top five per game)
 - Dedicated legal disclaimer page
@@ -18,7 +18,7 @@ Tagline: **Games for kids.**
 src/
   main.js          # Portal: latest games + Games-page search/filter
   scores.js        # High-scores page
-  data/games.js    # The 28 games: id, category, title, description, image, path
+  data/games.js    # The 29 games: id, category, title, description, image, path
   utils/           # Shared scores, audio prefs, auto-pause, reduced-motion helpers
   vendor/
     three.module.js  # Shared Three.js r169, used by Earwarts + Keep.
@@ -53,6 +53,7 @@ src/
     drum-quest/     # Drum Quest: kid-sized 3D drum kit, Free Play, Learn with Jack
     deep-diver/     # Deep Diver Aquarium: dive the reef, run the aquarium shop
     tiny-trigger/   # Tiny Trigger: giant-bedroom first-person bot shooter
+    zoo-sling/      # Zoo Sling: slingshot zoo feeding, ice-cream bonuses and upgrades
 public/
   data/
     muddle-keep/   # rooms, creatures, spells, traps, heroes, levels (JSON)
@@ -526,6 +527,41 @@ src/games/beat-garden/
   song.js       # song model, normalising, song order and note maths
   song.test.js  # node --test coverage for the model
   audio.js      # synthesised drums and melodic voices
+```
+
+### Zoo Sling
+
+A bright slingshot game for kids. The zoo map leads to four habitats — Arctic,
+Aquatics, Safari and Jungle — each with three hungry animals in a drawn natural
+setting. Pick the snack an animal asks for, drag back on the picture, follow the
+dotted aim line and let go to land it in an open mouth. Each finished habitat
+gets a one-to-three-star rating.
+
+Sometimes a smaller ice-cream truck or parlor appears on the map. When it is
+open, it teleports you to a timed bonus round: serve a line of customers in
+order by shooting strawberry, chocolate or vanilla scoops into the open mouth at
+the front. Coins from feeding and bonus rounds buy upgrades for launch power,
+extra snacks, a longer dotted guide, bigger mouths, more bonus time and bigger
+tips. Coins, stars, upgrades and the best total earnings are saved in
+localStorage, and the best earnings also go to the shared high-score board.
+
+Plain HTML, CSS, canvas and ES modules — no build step and no external assets.
+Serve the repo root as above and open:
+
+```text
+http://localhost:8080/src/games/zoo-sling/
+```
+
+Folder layout:
+
+```text
+src/games/zoo-sling/
+  index.html
+  styles.css   # page, map, HUD and overlay styling
+  game.js      # map, rounds, slingshot physics, bonus, shop and input
+  art.js       # canvas habitats, animals, customers, food, scoops and map art
+  audio.js     # synthesised Web Audio sound effects
+  content.js   # zones, animals, upgrades, tuning and save helpers
 ```
 
 ## Adding a New Game
