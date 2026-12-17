@@ -1,0 +1,207 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-label="Zoo Sling gameplay: a slingshot launches a fish toward a polar bear with a dotted aim line, while a penguin and walrus wait on ice floes in the Arctic habitat.">
+  <defs>
+    <linearGradient id="zsShotSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a2a66"/><stop offset=".36" stop-color="#4b57aa"/><stop offset=".62" stop-color="#8fd2e8"/><stop offset="1" stop-color="#d7f0f2"/>
+    </linearGradient>
+    <linearGradient id="zsShotSea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b94c8"/><stop offset="1" stop-color="#155a91"/>
+    </linearGradient>
+    <linearGradient id="zsShotSnow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbfeff"/><stop offset="1" stop-color="#c5e6f2"/>
+    </linearGradient>
+    <pattern id="zsShotLawn" width="48" height="48" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="12" r="3" fill="#8ec97a" opacity=".55"/><circle cx="34" cy="36" r="2" fill="#e8f8d5" opacity=".7"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="675" fill="#c4e5a8"/>
+  <!-- map peek at left edge -->
+  <rect x="0" y="0" width="1200" height="675" fill="#bfe2a1"/>
+  <rect x="0" y="0" width="1200" height="675" fill="url(#zsShotLawn)"/>
+  <path d="M0 360 C 150 250 260 310 330 400" fill="none" stroke="#f7e5b9" stroke-width="52" stroke-linecap="round"/>
+  <!-- top bar -->
+  <rect x="0" y="0" width="1200" height="62" fill="#1f3b2c"/>
+  <rect x="0" y="58" width="1200" height="5" fill="#13271d"/>
+  <text x="30" y="39" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="21" fill="#ffe066" letter-spacing="2">ZOO SLING</text>
+  <rect x="920" y="13" width="104" height="36" rx="18" fill="#fff3bf" stroke="#10241a" stroke-width="3"/>
+  <text x="950" y="38" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="18" fill="#3d2b00">🪙 86</text>
+  <rect x="1038" y="13" width="132" height="36" rx="10" fill="#ffd7e2" stroke="#10241a" stroke-width="3"/>
+  <text x="1104" y="37" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="16" fill="#1c2a24">🛠️ Upgrades</text>
+
+  <!-- gameplay window -->
+  <g transform="translate(28 84)">
+    <clipPath id="zsShotFrame"><rect width="1144" height="492" rx="22"/></clipPath>
+    <g clip-path="url(#zsShotFrame)">
+      <rect width="1144" height="492" fill="url(#zsShotSky)"/>
+      <!-- stars and aurora -->
+      <g fill="#fff" opacity=".75">
+        <circle cx="150" cy="42" r="2"/><circle cx="310" cy="28" r="1.6"/><circle cx="470" cy="52" r="2"/><circle cx="640" cy="32" r="1.6"/><circle cx="810" cy="58" r="2"/><circle cx="980" cy="36" r="1.6"/>
+      </g>
+      <path d="M-20 70 Q 90 20 200 68 T 440 62 T 700 76 T 960 60 T 1180 74" fill="none" stroke="#7dffd0" stroke-opacity=".42" stroke-width="26" stroke-linecap="round"/>
+      <path d="M-20 112 Q 120 54 250 104 T 560 98 T 880 112 T 1180 96" fill="none" stroke="#b28cff" stroke-opacity=".32" stroke-width="18" stroke-linecap="round"/>
+      <path d="M-20 140 Q 140 92 300 134 T 650 128 T 980 140 T 1180 126" fill="none" stroke="#ff9de2" stroke-opacity=".24" stroke-width="12" stroke-linecap="round"/>
+      <circle cx="1064" cy="72" r="30" fill="#fff3bd"/>
+      <!-- mountains -->
+      <polygon points="110,330 270,138 430,330" fill="#7288c9"/>
+      <polygon points="238,180 270,138 306,190 278,212 260,188" fill="#eef8ff"/>
+      <polygon points="470,330 660,96 846,330" fill="#6479bc"/>
+      <polygon points="614,152 660,96 710,166 672,190 648,160" fill="#eef8ff"/>
+      <polygon points="760,330 880,182 1010,330" fill="#6e83c4"/>
+      <polygon points="856,212 880,182 908,218 886,232" fill="#eef8ff"/>
+      <!-- sea -->
+      <rect y="328" width="1144" height="164" fill="url(#zsShotSea)"/>
+      <g fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="4" stroke-linecap="round">
+        <path d="M40 354 q 24 -8 48 0 t 48 0 t 48 0 t 48 0 t 48 0"/>
+        <path d="M600 366 q 24 -8 48 0 t 48 0 t 48 0 t 48 0 t 48 0"/>
+        <path d="M180 392 q 24 -8 48 0 t 48 0 t 48 0 t 48 0"/>
+        <path d="M820 394 q 24 -8 48 0 t 48 0 t 48 0"/>
+      </g>
+      <!-- icebergs -->
+      <polygon points="60,346 112,250 160,226 206,272 252,322 262,356 48,356" fill="#f4fbff" stroke="#20312b" stroke-width="4" stroke-linejoin="round"/>
+      <polygon points="160,226 176,316 252,322 206,272" fill="#b9e3f3"/>
+      <polygon points="620,354 650,294 702,270 738,312 760,358 606,358" fill="#eaf8ff" stroke="#20312b" stroke-width="4" stroke-linejoin="round"/>
+      <polygon points="930,346 960,296 1000,280 1034,318 1044,352 920,352" fill="#f4fbff" stroke="#20312b" stroke-width="4" stroke-linejoin="round"/>
+      <!-- snow foreground -->
+      <path d="M0 438 Q 240 414 470 434 T 860 438 T 1144 426 L1144 492 L0 492Z" fill="url(#zsShotSnow)" stroke="#8dbbd3" stroke-width="4"/>
+      <!-- HUD pills -->
+      <rect x="22" y="20" width="132" height="38" rx="19" fill="#11221b" fill-opacity=".86" stroke="#fff" stroke-opacity=".4" stroke-width="2"/>
+      <text x="88" y="45" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="16" fill="#fff8e7">Fed 1 / 3</text>
+
+      <!-- perches -->
+      <ellipse cx="360" cy="448" rx="74" ry="17" fill="#b3dceb" stroke="#20312b" stroke-width="4"/>
+      <rect x="286" y="444" width="148" height="22" rx="11" fill="#e9f8fc" stroke="#20312b" stroke-width="4"/>
+      <ellipse cx="360" cy="444" rx="74" ry="15" fill="#fff" stroke="#20312b" stroke-width="4"/>
+      <ellipse cx="636" cy="452" rx="86" ry="18" fill="#b3dceb" stroke="#20312b" stroke-width="4"/>
+      <rect x="550" y="448" width="172" height="22" rx="11" fill="#e9f8fc" stroke="#20312b" stroke-width="4"/>
+      <ellipse cx="636" cy="448" rx="86" ry="16" fill="#fff" stroke="#20312b" stroke-width="4"/>
+      <ellipse cx="916" cy="450" rx="74" ry="17" fill="#b3dceb" stroke="#20312b" stroke-width="4"/>
+      <rect x="842" y="446" width="148" height="22" rx="11" fill="#e9f8fc" stroke="#20312b" stroke-width="4"/>
+      <ellipse cx="916" cy="446" rx="74" ry="15" fill="#fff" stroke="#20312b" stroke-width="4"/>
+
+      <!-- penguin (fed, happy) facing left -->
+      <g transform="translate(372 432) scale(-1.18 1.18)">
+        <ellipse cx="-13" cy="0" rx="17" ry="8" fill="#ff9d2e" stroke="#20312b" stroke-width="3"/>
+        <ellipse cx="15" cy="1" rx="17" ry="8" fill="#ff9d2e" stroke="#20312b" stroke-width="3"/>
+        <ellipse cx="-28" cy="-55" rx="14" ry="31" transform="rotate(-16 -28 -55)" fill="#243044" stroke="#20312b" stroke-width="3"/>
+        <ellipse cx="0" cy="-58" rx="40" ry="56" fill="#243044" stroke="#20312b" stroke-width="3"/>
+        <ellipse cx="6" cy="-49" rx="27" ry="43" fill="#fffdf5"/>
+        <ellipse cx="17" cy="-86" rx="25" ry="23" fill="#fffdf5"/>
+        <circle cx="29" cy="-68" r="6" fill="#ff9db0" opacity=".6"/>
+        <path d="M6 -91 q 6 -9 12 0 M22 -90 q 6 -9 12 0" fill="none" stroke="#20312b" stroke-width="4" stroke-linecap="round"/>
+        <path d="M25 -82 L56 -76 L25 -63Z" fill="#ff9d2e" stroke="#20312b" stroke-width="3" stroke-linejoin="round"/>
+      </g>
+
+      <!-- polar bear facing left -->
+      <g transform="translate(642 426) scale(-1.28 1.28)">
+        <rect x="-54" y="-20" width="34" height="24" rx="12" fill="#f7f3e8" stroke="#20312b" stroke-width="3"/>
+        <rect x="-2" y="-16" width="36" height="22" rx="11" fill="#f7f3e8" stroke="#20312b" stroke-width="3"/>
+        <ellipse cx="-38" cy="-63" rx="18" ry="29" transform="rotate(23 -38 -63)" fill="#f7f3e8" stroke="#20312b" stroke-width="3"/>
+        <ellipse cx="-6" cy="-58" rx="54" ry="46" fill="#f7f3e8" stroke="#20312b" stroke-width="3"/>
+        <ellipse cx="16" cy="-94" rx="25" ry="15" fill="#4fb8e8" stroke="#20312b" stroke-width="3"/>
+        <rect x="-12" y="-82" width="17" height="52" rx="8" fill="#3b9ed4" stroke="#20312b" stroke-width="3"/>
+        <circle cx="0" cy="-147" r="14" fill="#f7f3e8" stroke="#20312b" stroke-width="3"/><circle cx="0" cy="-147" r="6" fill="#8fb9d0"/>
+        <circle cx="44" cy="-150" r="14" fill="#f7f3e8" stroke="#20312b" stroke-width="3"/><circle cx="44" cy="-150" r="6" fill="#8fb9d0"/>
+        <circle cx="27" cy="-112" r="38" fill="#f7f3e8" stroke="#20312b" stroke-width="3"/>
+        <ellipse cx="55" cy="-104" rx="22" ry="17" fill="#fffdf5" stroke="#20312b" stroke-width="3"/>
+        <ellipse cx="73" cy="-110" rx="9" ry="6.5" fill="#25313d"/>
+        <circle cx="28" cy="-122" r="5" fill="#fff" stroke="#20312b" stroke-width="2.2"/><circle cx="29" cy="-122" r="2.7" fill="#20312b"/>
+        <circle cx="46" cy="-123" r="5" fill="#fff" stroke="#20312b" stroke-width="2.2"/><circle cx="47" cy="-123" r="2.7" fill="#20312b"/>
+        <ellipse cx="59" cy="-92" rx="11" ry="9" fill="#5a1f2d" stroke="#20312b" stroke-width="2.4"/>
+        <ellipse cx="59" cy="-88" rx="5.5" ry="4.4" fill="#ff8698"/>
+      </g>
+
+      <!-- walrus facing left -->
+      <g transform="translate(922 430) scale(-1.18 1.18)">
+        <ellipse cx="-44" cy="-16" rx="24" ry="15" fill="#8a5c3b" stroke="#20312b" stroke-width="3"/>
+        <ellipse cx="12" cy="-8" rx="28" ry="14" fill="#8a5c3b" stroke="#20312b" stroke-width="3"/>
+        <ellipse cx="0" cy="-48" rx="62" ry="44" fill="#9a6a45" stroke="#20312b" stroke-width="3"/>
+        <ellipse cx="2" cy="-44" rx="46" ry="29" fill="#b9865d"/>
+        <circle cx="36" cy="-86" r="34" fill="#b9865d" stroke="#20312b" stroke-width="3"/>
+        <ellipse cx="60" cy="-74" rx="25" ry="19" fill="#e4b990" stroke="#20312b" stroke-width="3"/>
+        <ellipse cx="76" cy="-84" rx="9" ry="6.5" fill="#3a2a24"/>
+        <circle cx="34" cy="-98" r="5" fill="#fff" stroke="#20312b" stroke-width="2.2"/><circle cx="35" cy="-98" r="2.7" fill="#20312b"/>
+        <circle cx="52" cy="-95" r="5" fill="#fff" stroke="#20312b" stroke-width="2.2"/><circle cx="53" cy="-95" r="2.7" fill="#20312b"/>
+        <path d="M64 -72 L88 -78 M64 -68 L88 -68 M64 -64 L88 -58" stroke="#6f4a32" stroke-width="2" stroke-linecap="round"/>
+        <path d="M48 -64 Q 48 -34 54 -30 Q 58 -36 56 -64Z" fill="#fff6dc" stroke="#20312b" stroke-width="2.4"/>
+        <path d="M66 -62 Q 68 -32 74 -28 Q 78 -36 74 -62Z" fill="#fff6dc" stroke="#20312b" stroke-width="2.4"/>
+        <ellipse cx="62" cy="-66" rx="12" ry="9" fill="#5a1f2d" stroke="#20312b" stroke-width="2.4"/>
+      </g>
+
+      <!-- slingshot -->
+      <g transform="translate(130 458)">
+        <ellipse cx="0" cy="8" rx="42" ry="13" fill="#20312b" opacity=".2"/>
+        <!-- pulled bands to pouch -->
+        <path d="M-23 -104 Q -60 -58 -104 -44" fill="none" stroke="#20312b" stroke-width="10" stroke-linecap="round"/>
+        <path d="M-23 -104 Q -60 -58 -104 -44" fill="none" stroke="#c8455f" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M-6 4 L-8 -48 L-23 -104 M-8 -42 L21 -112" fill="none" stroke="#20312b" stroke-width="27" stroke-linecap="round"/>
+        <path d="M-6 4 L-8 -48 L-23 -104 M-8 -42 L21 -112" fill="none" stroke="#a86a34" stroke-width="18" stroke-linecap="round"/>
+        <path d="M-10 2 L-12 -46 L-26 -102 M-12 -40 L17 -110" fill="none" stroke="#cc8b4c" stroke-width="4" stroke-linecap="round"/>
+        <path d="M-13 -14 L12 -18 M-13 -26 L12 -30 M-13 -38 L12 -42" stroke="#6f4222" stroke-width="5" stroke-linecap="round"/>
+        <!-- fish loaded at the pulled pouch -->
+        <g transform="translate(-108 -44) rotate(-22)">
+          <polygon points="-9,0 -24,-12 -24,12" fill="#3f98d2" stroke="#20312b" stroke-width="3" stroke-linejoin="round"/>
+          <ellipse cx="2" cy="0" rx="18" ry="11" fill="#5ab5ea" stroke="#20312b" stroke-width="3"/>
+          <polygon points="-2,-9 3,-18 9,-8" fill="#3f98d2" stroke="#20312b" stroke-width="2.6" stroke-linejoin="round"/>
+          <circle cx="10" cy="-2" r="3.4" fill="#fff"/><circle cx="11" cy="-2" r="1.8" fill="#20312b"/>
+        </g>
+        <rect x="-122" y="-32" width="28" height="14" rx="7" fill="#7a4a2c" stroke="#20312b" stroke-width="2.6"/>
+        <path d="M21 -112 Q -44 -54 -102 -42" fill="none" stroke="#20312b" stroke-width="10" stroke-linecap="round"/>
+        <path d="M21 -112 Q -44 -54 -102 -42" fill="none" stroke="#c8455f" stroke-width="5.5" stroke-linecap="round"/>
+      </g>
+
+      <!-- dotted predicted aim line -->
+      <g fill="#fff" stroke="#20312b" stroke-width="2.2">
+        <circle cx="18" cy="414" r="5.2"/><circle cx="52" cy="374" r="5.2"/><circle cx="90" cy="336" r="5.2"/><circle cx="132" cy="300" r="5.2"/><circle cx="178" cy="266" r="5.2"/><circle cx="228" cy="236" r="5.2"/><circle cx="282" cy="208" r="5.2"/><circle cx="340" cy="184" r="5.2"/>
+      </g>
+      <circle cx="340" cy="184" r="15" fill="none" stroke="#ffe066" stroke-width="4"/>
+
+      <!-- speech bubbles -->
+      <g font-family="Inter, Arial, sans-serif" font-weight="900" font-size="17" fill="#20312b">
+        <g transform="translate(296 92)">
+          <path d="M124 38 L130 54 L140 38Z" fill="#fff8dc" stroke="#20312b" stroke-width="3.4" stroke-linejoin="round"/>
+          <rect width="144" height="42" rx="21" fill="#fff8dc" stroke="#20312b" stroke-width="3.4"/>
+          <text x="40" y="28" font-size="22">💛</text><text x="66" y="28">Yum!</text>
+        </g>
+        <g transform="translate(536 66)">
+          <path d="M100 42 L108 60 L120 42Z" fill="#ffffff" stroke="#20312b" stroke-width="3.4" stroke-linejoin="round"/>
+          <rect width="150" height="46" rx="23" fill="#ffffff" stroke="#20312b" stroke-width="3.4"/>
+          <text x="18" y="31" font-size="22">🐟</text><text x="48" y="31">Fish</text>
+          <circle cx="136" cy="10" r="6" fill="#4ea9df" stroke="#20312b" stroke-width="2.4"/>
+        </g>
+        <g transform="translate(848 92)">
+          <path d="M124 42 L132 60 L144 42Z" fill="#ffffff" stroke="#20312b" stroke-width="3.4" stroke-linejoin="round"/>
+          <rect width="154" height="46" rx="23" fill="#ffffff" stroke="#20312b" stroke-width="3.4"/>
+          <text x="18" y="31" font-size="22">🦪</text><text x="50" y="31">Clams</text>
+          <circle cx="140" cy="10" r="6" fill="#e6bfa8" stroke="#20312b" stroke-width="2.4"/>
+        </g>
+      </g>
+    </g>
+    <rect width="1144" height="492" rx="22" fill="none" stroke="#0a0518" stroke-width="8"/>
+  </g>
+
+  <!-- snack controls bar -->
+  <g transform="translate(28 598)">
+    <rect width="1144" height="64" rx="16" fill="#fff3d9" stroke="#20312b" stroke-width="5"/>
+    <text x="26" y="39" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="19" fill="#3b2c19">Snack: Fish</text>
+    <g transform="translate(250 10)">
+      <rect width="206" height="44" rx="13" fill="#fffaf0" stroke="#20312b" stroke-width="4"/>
+      <text x="103" y="30" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="19" fill="#1c2a24">🍖 Meat</text>
+    </g>
+    <g transform="translate(470 10)">
+      <rect width="214" height="44" rx="13" fill="#ffe066" stroke="#20312b" stroke-width="4"/>
+      <rect x="-3" y="-3" width="220" height="50" rx="16" fill="none" stroke="#ff9a3c" stroke-width="4"/>
+      <text x="107" y="30" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="19" fill="#1c2a24">🐟 Fish</text>
+      <circle cx="210" cy="0" r="13" fill="#2f9e44" stroke="#20312b" stroke-width="3"/>
+      <text x="210" y="5" text-anchor="middle" font-family="Arial, sans-serif" font-weight="900" font-size="14" fill="#fff">✓</text>
+    </g>
+    <g transform="translate(698 10)">
+      <rect width="214" height="44" rx="13" fill="#fffaf0" stroke="#20312b" stroke-width="4"/>
+      <text x="107" y="30" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="19" fill="#1c2a24">🦪 Clams</text>
+    </g>
+    <g transform="translate(950 28)">
+      <circle cx="0" cy="0" r="7" fill="#d9ccb5" stroke="#20312b" stroke-width="3"/><circle cx="20" cy="0" r="7" fill="#d9ccb5" stroke="#20312b" stroke-width="3"/>
+      <circle cx="40" cy="0" r="7" fill="#ff8a5c" stroke="#20312b" stroke-width="3"/><circle cx="60" cy="0" r="7" fill="#ff8a5c" stroke="#20312b" stroke-width="3"/><circle cx="80" cy="0" r="7" fill="#ff8a5c" stroke="#20312b" stroke-width="3"/>
+    </g>
+    <text x="1090" y="39" text-anchor="end" font-family="Inter, Arial, sans-serif" font-weight="900" font-size="17" fill="#6b4e25">Snacks 3</text>
+  </g>
+  <rect x="0" y="0" width="1200" height="675" fill="none" stroke="#0a0518" stroke-width="12" opacity=".85"/>
+</svg>

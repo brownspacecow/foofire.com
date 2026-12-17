@@ -265,4 +265,13 @@ export const games = [
     image: './public/screenshots/tiny-trigger.svg',
     path: './src/games/tiny-trigger/index.html',
   },
+  {
+    id: 'zoo-sling',
+    category: 'arcade',
+    title: 'Zoo Sling',
+    description:
+      'Explore a colourful zoo map, then slingshot snacks into hungry mouths in the Arctic, Aquatics, Safari and Jungle habitats. Follow the dotted aim line, earn stars, find surprise ice-cream bonus rounds and spend your coins on upgrades.',
+    image: './public/screenshots/zoo-sling.svg',
+    path: './src/games/zoo-sling/index.html',
+  },
 ];
