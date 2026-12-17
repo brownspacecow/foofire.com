@@ -7,6 +7,7 @@ const container = document.querySelector('#scoreboards');
 const COLLECTION_HINTS = {
   plushies: 'Nothing caught yet — play to start filling your Plushie Dex.',
   ornaments: 'Nothing collected yet — play to start filling your ornament album.',
+  foos: 'Nothing caught yet — play Foos to start filling your Foos Journal.',
 };
 
 const formatDate = (at) => {

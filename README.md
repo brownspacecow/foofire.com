@@ -7,7 +7,7 @@ Tagline: **Games for kids.**
 ## Features
 
 - Three.js games that run entirely in the browser
-- Game portal with a library of 29 playable games, with search and category filters
+- Game portal with a library of 30 playable games, with search and category filters
 - Dark, mobile-first responsive UI
 - Local high scores saved in the browser (top five per game)
 - Dedicated legal disclaimer page
@@ -18,7 +18,7 @@ Tagline: **Games for kids.**
 src/
   main.js          # Portal: latest games + Games-page search/filter
   scores.js        # High-scores page
-  data/games.js    # The 29 games: id, category, title, description, image, path
+  data/games.js    # The 30 games: id, category, title, description, image, path
   utils/           # Shared scores, audio prefs, auto-pause, reduced-motion helpers
   vendor/
     three.module.js  # Shared Three.js r169, used by Earwarts + Keep.
@@ -54,6 +54,7 @@ src/
     deep-diver/     # Deep Diver Aquarium: dive the reef, run the aquarium shop
     tiny-trigger/   # Tiny Trigger: giant-bedroom first-person bot shooter
     zoo-sling/      # Zoo Sling: slingshot zoo feeding, ice-cream bonuses and upgrades
+    foos/           # Foos: 8-bit monster-catching saga with 12 original Foos
 public/
   data/
     muddle-keep/   # rooms, creatures, spells, traps, heroes, levels (JSON)
@@ -562,6 +563,35 @@ src/games/zoo-sling/
   art.js       # canvas habitats, animals, customers, food, scoops and map art
   audio.js     # synthesised Web Audio sound effects
   content.js   # zones, animals, upgrades, tuning and save helpers
+```
+
+### Foos
+
+A small 8-bit monster-catching saga. Choose Cindkit, Dewfin or Mossprig, then explore Hearthmere, Mosswild Path, Mistmere Marsh and Cinder Peak. Wild Foos live in tall grass and fight in turn-based battles: weaken one, then throw a Lumen Jar or Moon Jar to befriend it. Ember beats Moss, Moss beats Tide, and Tide beats Ember.
+
+Your party holds four Foos, and extra catches rest in the Roost. Level up to learn moves, evolve the three starters at level 9, and register all 12 original Foos in the Foos Journal. Three Wardens guard the gates on the way to Cinder Beacon, where the Gloam waits. Shrines and waystones heal the whole party for free.
+
+The game is plain HTML, CSS, canvas and ES modules with original pixel sprites drawn in code and original chiptune sound made with Web Audio — no build step and no external art or sound assets. Saves live in localStorage, and the shared scores page tracks Journal progress.
+
+```text
+http://localhost:8080/src/games/foos/
+```
+
+Controls: arrow keys or WASD to move, Enter / Space / E to talk or interact, and Esc to open the menu. On phones and tablets, use the on-screen direction pad, Talk and Pack buttons. Battle choices are buttons.
+
+Folder layout:
+
+```text
+src/games/foos/
+  index.html
+  styles.css
+  game.js      # screens, world, battles, menus, input and saves
+  content.js   # species, moves, items, maps, Wardens and encounters
+  logic.js     # battle, catching, growth, party and save rules
+  logic.test.js
+  sprites.js   # original 16 x 16 pixel sprites
+  art.js       # pixel-art scenes, tiles, title and battle backdrops
+  audio.js     # original chiptune music and sound effects
 ```
 
 ## Adding a New Game

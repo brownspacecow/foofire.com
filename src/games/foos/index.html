@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Foos | Foofire Games</title>
+    <meta
+      name="description"
+      content="Play Foos, a free 8-bit monster-catching adventure for kids. Explore three wild paths, battle wild Foos in turn-based fights, throw Lumen Jars to befriend them, and relight the valley before the Gloam takes it."
+    />
+    <meta property="og:title" content="Foos | Foofire Games" />
+    <meta
+      property="og:description"
+      content="Catch light-touched monsters in a small 8-bit saga. Battle wild Foos, beat three Wardens and face the Gloam at Cinder Beacon."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://foofire.com/src/games/foos/index.html" />
+    <meta property="og:image" content="https://foofire.com/public/screenshots/foos.svg" />
+    <meta property="og:site_name" content="Foofire Games" />
+    <meta name="theme-color" content="#0a0c1e" />
+    <link rel="stylesheet" href="../../../styles.css" />
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="icon" href="../../../public/favicon.svg" type="image/svg+xml" />
+    <script src="../../utils/mobile-play.js" defer></script>
+  </head>
+  <body class="foos-page">
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="../../../index.html" class="logo">Foofire Games</a>
+        <nav class="nav-links">
+          <a href="../../../index.html">Home</a>
+          <a href="../../../games.html">Games</a>
+          <a href="../../../scores.html">Scores</a>
+          <a href="../../../disclaimer.html">Legal</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="page-header foos-header">
+        <p class="foos-kicker">An 8-bit monster-catching saga</p>
+        <h1>Foos</h1>
+        <p>
+          The beacon has gone dark. Choose a Foo, explore three wild paths, catch new friends and
+          climb Cinder Peak to face the Gloam.
+        </p>
+      </section>
+
+      <section class="foos-shell" aria-label="Foos game">
+        <div
+          id="game-container"
+          class="fo-app"
+          data-mode="title"
+          tabindex="-1"
+          role="application"
+          aria-label="Foos. A pixel-art monster-catching game. Walk with the arrow keys or WASD, talk with Enter, and choose actions in battle with the on-screen buttons."
+        >
+          <header class="fo-topbar">
+            <div class="fo-brand">
+              <span class="fo-brand-star" aria-hidden="true">✦</span>
+              <span class="fo-brand-name">FOOS</span>
+              <span class="fo-loc" id="fo-loc">Hearthmere</span>
+            </div>
+            <div class="fo-top-actions">
+              <button class="fo-top-btn" id="fo-journal-btn" type="button" aria-label="Open the Foos Journal" title="Foos Journal">
+                <span class="fo-top-icon" aria-hidden="true">📖</span><span class="fo-top-label">Journal</span>
+              </button>
+              <button class="fo-top-btn" id="fo-pack-btn" type="button" aria-label="Open your pack" title="Pack and party">
+                <span class="fo-top-icon" aria-hidden="true">🎒</span><span class="fo-top-label">Pack</span>
+              </button>
+              <button class="fo-top-btn" id="fo-menu-btn" type="button" aria-label="Open the game menu" title="Menu">
+                <span class="fo-top-icon" aria-hidden="true">☰</span><span class="fo-top-label">Menu</span>
+              </button>
+              <button class="fo-icon-btn" id="fo-mute" type="button" aria-label="Turn sound off" aria-pressed="false">🔊</button>
+              <button class="fo-icon-btn" id="fo-fullscreen" type="button" aria-label="Play in full screen" title="Play in full screen">⛶</button>
+            </div>
+          </header>
+
+          <div class="fo-stage">
+            <div class="fo-view" id="fo-view">
+              <canvas
+                id="fo-canvas"
+                role="img"
+                aria-label="Pixel-art view of the Foos world. The scene changes between the village map and turn-based battles."
+              ></canvas>
+
+              <div class="fo-world-hud" id="fo-world-hud" hidden>
+                <div class="fo-objective" id="fo-objective"></div>
+                <div class="fo-nearby" id="fo-nearby" hidden></div>
+              </div>
+
+              <div class="fo-keys-hint" aria-hidden="true">
+                <span><b>WASD / Arrows</b> Move</span>
+                <span><b>Enter / Space</b> Talk</span>
+                <span><b>Esc</b> Menu</span>
+              </div>
+
+              <div class="fo-touch" id="fo-touch" hidden aria-label="Touch controls">
+                <div class="fo-dpad" role="group" aria-label="Move">
+                  <button type="button" class="fo-dpad-btn fo-dpad-up" data-dir="up" aria-label="Walk up">▲</button>
+                  <button type="button" class="fo-dpad-btn fo-dpad-left" data-dir="left" aria-label="Walk left">◀</button>
+                  <span class="fo-dpad-hub" aria-hidden="true"></span>
+                  <button type="button" class="fo-dpad-btn fo-dpad-right" data-dir="right" aria-label="Walk right">▶</button>
+                  <button type="button" class="fo-dpad-btn fo-dpad-down" data-dir="down" aria-label="Walk down">▼</button>
+                </div>
+                <div class="fo-ab">
+                  <button type="button" class="fo-round-btn fo-b-btn" id="fo-touch-b" aria-label="Open pack">Pack</button>
+                  <button type="button" class="fo-round-btn fo-a-btn" id="fo-touch-a" aria-label="Talk or interact">Talk</button>
+                </div>
+              </div>
+
+              <div class="fo-battle-hud" id="fo-battle-hud" hidden>
+                <div class="fo-battle-card fo-foe-card" id="fo-foe-card">
+                  <div class="fo-battle-card-head">
+                    <strong id="fo-foe-name">Foe</strong>
+                    <span id="fo-foe-level">Lv 5</span>
+                  </div>
+                  <div class="fo-battle-card-tags" id="fo-foe-type"></div>
+                  <div class="fo-bar fo-bar-hp"><i id="fo-foe-hp-bar"></i></div>
+                  <div class="fo-battle-card-foot">
+                    <span id="fo-foe-hp-text"></span>
+                    <span class="fo-team-pips" id="fo-foe-pips" hidden></span>
+                  </div>
+                </div>
+                <div class="fo-battle-card fo-ally-card" id="fo-ally-card">
+                  <div class="fo-battle-card-head">
+                    <strong id="fo-ally-name">Foo</strong>
+                    <span id="fo-ally-level">Lv 5</span>
+                  </div>
+                  <div class="fo-battle-card-tags" id="fo-ally-type"></div>
+                  <div class="fo-bar fo-bar-hp"><i id="fo-ally-hp-bar"></i></div>
+                  <div class="fo-battle-card-foot">
+                    <span id="fo-ally-hp-text"></span>
+                    <span id="fo-ally-xp-text"></span>
+                  </div>
+                  <div class="fo-bar fo-bar-xp"><i id="fo-ally-xp-bar"></i></div>
+                </div>
+              </div>
+            </div>
+
+            <section class="fo-battle-panel" id="fo-battle-panel" hidden aria-label="Battle commands">
+              <div class="fo-battle-left">
+                <div class="fo-battle-log" id="fo-battle-log" role="log" aria-live="polite"></div>
+                <button class="fo-run-btn" id="fo-run-btn" type="button" hidden>Run</button>
+              </div>
+              <div class="fo-battle-commands" id="fo-battle-commands"></div>
+            </section>
+
+            <div class="fo-toast" id="fo-toast" role="status" aria-live="polite"></div>
+
+            <section class="fo-title" id="fo-title" aria-labelledby="fo-logo">
+              <div class="fo-title-inner">
+                <p class="fo-title-kicker">A tiny saga of light and monsters</p>
+                <h2 class="fo-logo" id="fo-logo">FOOS</h2>
+                <p class="fo-tagline">Catch the light before the Gloam takes it.</p>
+                <div class="fo-title-foos" id="fo-title-foos" aria-hidden="true"></div>
+                <div class="fo-title-actions">
+                  <button class="fo-btn fo-btn-primary fo-title-btn" id="fo-new-game" type="button">New Game</button>
+                  <button class="fo-btn fo-title-btn" id="fo-continue" type="button" hidden>Continue</button>
+                  <button class="fo-btn fo-btn-ghost fo-title-btn" id="fo-how-btn" type="button">How to play</button>
+                </div>
+                <p class="fo-title-save" id="fo-title-save"></p>
+              </div>
+            </section>
+
+            <div class="fo-overlay" id="fo-overlay" hidden>
+              <div class="fo-modal" id="fo-modal" role="dialog" aria-modal="true" aria-labelledby="fo-modal-title" tabindex="-1"></div>
+            </div>
+          </div>
+        </div>
+
+        <section class="fo-howto" aria-labelledby="fo-howto-title">
+          <h2 id="fo-howto-title">How to play Foos</h2>
+          <div class="fo-howto-grid">
+            <article class="fo-howto-card">
+              <span class="fo-howto-glyph" aria-hidden="true">🧭</span>
+              <h3>Explore the valley</h3>
+              <p>Walk with the arrow keys or WASD, or use the on-screen pad on a phone. Press Enter or Talk near people, signs, shrines and waystones.</p>
+            </article>
+            <article class="fo-howto-card">
+              <span class="fo-howto-glyph" aria-hidden="true">◉</span>
+              <h3>Catch wild Foos</h3>
+              <p>Tall grass hides wild Foos. Weaken one in battle, then choose Catch and throw a Lumen Jar or Moon Jar. Lower HP means a better chance.</p>
+            </article>
+            <article class="fo-howto-card">
+              <span class="fo-howto-glyph" aria-hidden="true">⚔</span>
+              <h3>Win turn-based fights</h3>
+              <p>Ember beats Moss, Moss beats Tide and Tide beats Ember. Swap Foos, heal with salves and rest at shrines. The three Wardens guard the way to Cinder Peak.</p>
+            </article>
+            <article class="fo-howto-card">
+              <span class="fo-howto-glyph" aria-hidden="true">📖</span>
+              <h3>Fill your Journal</h3>
+              <p>There are 12 Foos to find. Your party holds four, extra friends rest in the Roost, and your progress saves in this browser. No accounts needed.</p>
+            </article>
+          </div>
+          <p class="fo-howto-tip">
+            Foos is an original game with original creatures and pixel art. It is not connected to any other game series.
+          </p>
+        </section>
+        <a class="back-link" href="../../../games.html">&larr; Back to all games</a>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        Foofire Games is a hobby project built for kids — free to play, with no ads and no accounts.
+      </p>
+      <a href="../../../disclaimer.html">Legal disclaimer</a>
+    </footer>
+
+    <script type="module" src="./game.js"></script>
+  </body>
+</html>

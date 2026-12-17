@@ -274,4 +274,15 @@ export const games = [
     image: './public/screenshots/zoo-sling.svg',
     path: './src/games/zoo-sling/index.html',
   },
+  {
+    id: 'foos',
+    category: 'adventure',
+    title: 'Foos',
+    description:
+      'Catch light-touched monsters in a small 8-bit saga. Explore Mosswild Path, Mistmere Marsh and Cinder Peak, battle wild Foos in turn-based fights, throw Lumen Jars to befriend them, and relight the valley before the Gloam takes it.',
+    image: './public/screenshots/foos.svg',
+    path: './src/games/foos/index.html',
+    /** Tracks the Foos Journal, so its board shows progress, not a best. */
+    progress: { total: 12, unit: 'foos' },
+  },
 ];
