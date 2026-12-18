@@ -182,10 +182,12 @@ function openModal(options) {
   };
   renderModal();
   refs.overlay.hidden = false;
+  refs.app.classList.add('fo-modal-open');
   try {
     const rect = refs.app.getBoundingClientRect();
-    if (rect.top < 60 || rect.bottom > window.innerHeight - 6) {
-      refs.app.scrollIntoView({ block: 'start' });
+    const topMargin = rect.height + 72 <= window.innerHeight ? 72 : 0;
+    if (rect.top < topMargin || rect.bottom > window.innerHeight - 6) {
+      window.scrollTo(0, Math.max(0, window.scrollY + rect.top - topMargin));
     }
   } catch (error) {
     /* Scrolling is a nicety. */
@@ -197,6 +199,7 @@ function closeModal() {
   const closing = modal;
   modal = null;
   refs.overlay.hidden = true;
+  refs.app.classList.remove('fo-modal-open');
   refs.modal.innerHTML = '';
   refs.modal.className = 'fo-modal';
   closing.onClose?.();
@@ -1053,6 +1056,7 @@ function renderBattleCommands() {
       cmdButton('menu-pack', '✚ Pack', 'Use a salve'),
     ].join('');
   }
+  refs.commands.dataset.screen = command.screen;
   refs.commands.innerHTML = html;
 
   const hideRun = !battle.canRun || battle.over;
