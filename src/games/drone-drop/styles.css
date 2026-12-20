@@ -1,0 +1,1350 @@
+/* ------------------------------------------------------------------ *
+ * Drone Drop — page, game shell, HUD and overlays
+ * ------------------------------------------------------------------ */
+
+.dd-page-header {
+  padding-bottom: 1rem;
+}
+
+.dd-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 1rem 3rem;
+}
+
+.dd-app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 1120px;
+  height: clamp(600px, 80vh, 780px);
+  margin: 0 auto;
+  overflow: hidden;
+  background: #0b0d2a;
+  color: var(--text);
+  border: 4px solid var(--ink);
+  box-shadow: 6px 6px 0 var(--ink);
+  font-family: var(--font-body);
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+
+.dd-app [hidden],
+.dd-shell [hidden] {
+  display: none !important;
+}
+
+.dd-app:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  border: none;
+  box-shadow: none;
+}
+
+.dd-app button:focus-visible,
+.dd-card a:focus-visible,
+.dd-howto a:focus-visible {
+  outline: 3px solid #3aa9ff;
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------- top bar */
+
+.dd-topbar {
+  flex: none;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 50px;
+  padding: 7px 10px;
+  background: linear-gradient(180deg, #1b1b56 0%, #111139 100%);
+  border-bottom: 3px solid #07081d;
+}
+
+.dd-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent-soft);
+  font-family: var(--font-pixel);
+  font-size: clamp(0.56rem, 1.3vw, 0.7rem);
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  text-shadow: 2px 2px 0 #07081d;
+  white-space: nowrap;
+}
+
+.dd-brand-icon {
+  font-size: 1.05rem;
+  line-height: 1;
+  text-shadow: none;
+}
+
+.dd-top-spacer {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 2px solid #07081d;
+  border-radius: 999px;
+  background: rgba(255, 248, 231, 0.1);
+  color: #d7d4ff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 #07081d;
+}
+
+.dd-chip-icon {
+  font-size: 0.86rem;
+  line-height: 1;
+}
+
+.dd-chip-label {
+  color: #b9b5e8;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dd-chip strong {
+  color: #fff3b0;
+  font-size: 0.94rem;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.dd-chip.is-bump {
+  animation: ddBump 0.36s ease;
+}
+
+.dd-chip-time.is-low {
+  background: #ff5d73;
+  border-color: #07081d;
+  color: #fff;
+  animation: ddLowPulse 0.6s ease-in-out infinite alternate;
+}
+
+.dd-chip-time.is-low .dd-chip-label,
+.dd-chip-time.is-low strong {
+  color: #fff;
+}
+
+.dd-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 2px solid #07081d;
+  border-radius: 10px;
+  background: #f4ecd8;
+  color: #1c1b3d;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 2px 0 #07081d;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.1s ease;
+}
+
+.dd-icon-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.dd-icon-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 #07081d;
+}
+
+.dd-icon-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+/* ---------------------------------------------------------- play area */
+
+.dd-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  background: #0d1030;
+}
+
+#dd-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#dd-canvas:focus-visible {
+  outline: none;
+}
+
+.dd-toast {
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  z-index: 12;
+  max-width: min(92%, 460px);
+  margin: 0;
+  padding: 6px 14px;
+  overflow: hidden;
+  border: 2px solid var(--accent-soft);
+  border-radius: 999px;
+  background: rgba(8, 10, 34, 0.92);
+  color: #ffe680;
+  font-size: clamp(0.74rem, 2vw, 0.88rem);
+  font-weight: 900;
+  line-height: 1.25;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 rgba(7, 8, 29, 0.7);
+  opacity: 0;
+  transform: translate(-50%, -10px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  pointer-events: none;
+}
+
+.dd-toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------------------------------------------------------- action bar */
+
+.dd-actionbar {
+  flex: none;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 310px);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 11px;
+  background: linear-gradient(180deg, #171744 0%, #0e0e2f 100%);
+  border-top: 3px solid #07081d;
+}
+
+.dd-task {
+  min-width: 0;
+}
+
+.dd-kicker {
+  margin: 0 0 3px;
+  color: #ffcf5c;
+  font-family: var(--font-pixel);
+  font-size: 0.44rem;
+  line-height: 1.6;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dd-task-title {
+  margin: 0;
+  overflow: hidden;
+  color: #fff8e7;
+  font-size: clamp(0.9rem, 2vw, 1.06rem);
+  font-weight: 900;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dd-pips {
+  display: flex;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.dd-pip {
+  width: 22px;
+  height: 9px;
+  border: 2px solid #07081d;
+  border-radius: 999px;
+  background: rgba(255, 248, 231, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition: background 0.08s linear, transform 0.08s ease;
+}
+
+.dd-pip.is-on {
+  background: #ffd93d;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 0 8px rgba(255, 217, 61, 0.45);
+  transform: scaleY(1.08);
+}
+
+.dd-action {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 60px;
+  padding: 7px 14px;
+  overflow: hidden;
+  border: 3px solid #07081d;
+  border-radius: 16px;
+  background: #ffd93d;
+  color: #14142e;
+  font-family: var(--font-body);
+  box-shadow: 0 4px 0 #07081d;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.dd-action-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 0;
+  width: calc(var(--load, 0) * 100%);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0.26));
+  opacity: 0;
+  pointer-events: none;
+  transition: width 0.08s linear;
+}
+
+.dd-action[data-phase="reload"] .dd-action-fill {
+  opacity: 1;
+}
+
+.dd-action-icon,
+.dd-action-copy {
+  position: relative;
+  z-index: 1;
+}
+
+.dd-action-icon {
+  flex: none;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.dd-action-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+  text-align: left;
+}
+
+.dd-action-copy strong {
+  font-size: 1rem;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: 0.035em;
+  white-space: nowrap;
+}
+
+.dd-action-copy small {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.25;
+  opacity: 0.82;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dd-action[data-phase="reload"] {
+  animation: ddPromptPulse 1.05s ease-in-out infinite;
+}
+
+.dd-action[data-phase="aim"] {
+  background: #ff5d73;
+  color: #fff8e7;
+  animation: ddPromptPulsePink 0.95s ease-in-out infinite;
+}
+
+.dd-action[data-phase="busy"] {
+  background: #2a2a63;
+  color: #c9c6f4;
+}
+
+.dd-action[data-phase="win"] {
+  background: #2f9e44;
+  color: #fff8e7;
+}
+
+.dd-action[data-phase="ok"] {
+  background: #237f78;
+  color: #fff8e7;
+}
+
+.dd-action[data-phase="miss"] {
+  background: #4c3b70;
+  color: #ffd9e2;
+}
+
+.dd-action:disabled {
+  cursor: default;
+  opacity: 1;
+  animation: none;
+}
+
+.dd-action:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #07081d;
+}
+
+/* ----------------------------------------------------------- overlays */
+
+.dd-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+  background: rgba(7, 8, 29, 0.6);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+.dd-card {
+  position: relative;
+  width: min(100%, 590px);
+  max-height: 100%;
+  margin: auto;
+  padding: 22px 22px 18px;
+  overflow-y: auto;
+  border: 4px solid var(--ink);
+  border-radius: 22px;
+  background: #fff8e7;
+  color: #1f2145;
+  font-family: var(--font-body);
+  text-align: center;
+  box-shadow: 6px 6px 0 #07081d;
+  user-select: text;
+  -webkit-user-select: text;
+  animation: ddCardIn 0.22s ease-out;
+}
+
+.dd-card-link {
+  position: absolute;
+  top: 11px;
+  right: 14px;
+  padding-bottom: 1px;
+  color: #7c5c3f;
+  font-family: var(--font-pixel);
+  font-size: 0.42rem;
+  line-height: 1.7;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border-bottom: 2px solid #d9bb90;
+}
+
+.dd-card-link:hover {
+  color: #b23a48;
+  border-bottom-color: #b23a48;
+}
+
+.dd-eyebrow {
+  margin: 0 0 7px;
+  color: #b23a48;
+  font-family: var(--font-pixel);
+  font-size: clamp(0.42rem, 1.5vw, 0.5rem);
+  line-height: 1.8;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.dd-card h2 {
+  margin: 0 0 8px;
+  color: #1f2145;
+  font-family: var(--font-pixel);
+  font-size: clamp(0.92rem, 3vw, 1.24rem);
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: 0.01em;
+  text-shadow: 2px 2px 0 #ffd93d;
+}
+
+.dd-lead {
+  max-width: 54ch;
+  margin: 0 auto 10px;
+  color: #4a3a2a;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.dd-steps {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 13px;
+  text-align: left;
+}
+
+.dd-step {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 9px;
+  border: 2px solid #ecd6b2;
+  border-radius: 13px;
+  background: #fffdf6;
+}
+
+.dd-step-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #ffe9a8;
+  font-size: 1.08rem;
+  line-height: 1;
+}
+
+.dd-step-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.dd-step-copy strong {
+  color: #1f2145;
+  font-size: 0.84rem;
+  font-weight: 900;
+  line-height: 1.3;
+}
+
+.dd-step-copy span {
+  color: #5e4a35;
+  font-size: 0.73rem;
+  line-height: 1.35;
+}
+
+.dd-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 20px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: #ffd93d;
+  color: #1f2145;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 0 var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.1s ease;
+}
+
+.dd-primary:hover {
+  background: #ffe98a;
+  transform: translateY(-1px);
+}
+
+.dd-primary:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.dd-overlay-tip {
+  margin: 10px 0 0;
+  color: #7c6447;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+/* Result card */
+
+.dd-result-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 2px 0 8px;
+}
+
+.dd-best-badge {
+  display: inline-block;
+  margin-bottom: 3px;
+  padding: 4px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: #ffd93d;
+  color: #1f2145;
+  font-family: var(--font-pixel);
+  font-size: 0.44rem;
+  line-height: 1.6;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 0 var(--ink);
+  animation: ddBump 0.42s ease;
+}
+
+.dd-result-score {
+  color: #1f2145;
+  font-size: clamp(2.3rem, 8vw, 3.1rem);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 2px 2px 0 #ffd93d;
+}
+
+.dd-result-unit {
+  color: #8a6a3f;
+  font-family: var(--font-pixel);
+  font-size: 0.44rem;
+  line-height: 1.6;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.dd-result-note {
+  margin-bottom: 9px;
+  font-size: 0.86rem;
+}
+
+.dd-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0 0;
+}
+
+.dd-stat {
+  padding: 7px 4px 8px;
+  border: 2px solid #ecd6b2;
+  border-radius: 12px;
+  background: #fffdf6;
+}
+
+.dd-stat dt {
+  color: #8a6a3f;
+  font-size: 0.58rem;
+  font-weight: 900;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.dd-stat dd {
+  margin: 3px 0 0;
+  color: #1f2145;
+  font-size: 1.15rem;
+  font-weight: 900;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.dd-result-extra {
+  margin: 8px 0 11px;
+  color: #7c6447;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* --------------------------------------------------------- how to play */
+
+.dd-howto {
+  max-width: 1120px;
+  margin: 1.7rem auto 0;
+  padding: 0 0.15rem;
+}
+
+.dd-howto h2 {
+  margin: 0 0 0.85rem;
+  color: var(--accent-soft);
+  font-size: clamp(0.72rem, 2vw, 0.9rem);
+  line-height: 1.7;
+  text-shadow: 3px 3px 0 var(--ink);
+}
+
+.dd-howto h2::before {
+  content: "★ ";
+  color: var(--accent);
+}
+
+.dd-howto-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.9rem;
+}
+
+.dd-howto-card {
+  padding: 1rem 1.05rem 1.05rem;
+  background: var(--panel);
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+.dd-howto-card > span {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.dd-howto-card h3 {
+  margin: 0.5rem 0 0.35rem;
+  color: #fff;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.dd-howto-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+
+.dd-howto-card strong {
+  color: #fff3b0;
+}
+
+.dd-howto-card kbd {
+  padding: 1px 5px;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  background: #fff3b0;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 0.78em;
+  font-weight: 800;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.dd-howto-tip {
+  margin: 0.9rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.dd-howto-tip strong {
+  color: var(--text);
+}
+
+.dd-howto-tip a {
+  color: var(--accent-soft);
+  font-weight: 700;
+}
+
+.dd-back {
+  display: inline-block;
+  margin-top: 1.2rem;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.dd-noscript {
+  max-width: 60ch;
+  margin: 2rem auto;
+  padding: 1rem;
+  color: var(--text);
+  text-align: center;
+}
+
+/* --------------------------------------------------------- animations */
+
+@keyframes ddPromptPulse {
+  0%,
+  100% {
+    box-shadow: 0 4px 0 #07081d, 0 0 0 0 rgba(255, 217, 61, 0.5);
+  }
+  50% {
+    box-shadow: 0 4px 0 #07081d, 0 0 0 7px rgba(255, 217, 61, 0);
+  }
+}
+
+@keyframes ddPromptPulsePink {
+  0%,
+  100% {
+    box-shadow: 0 4px 0 #07081d, 0 0 0 0 rgba(255, 93, 115, 0.55);
+  }
+  50% {
+    box-shadow: 0 4px 0 #07081d, 0 0 0 7px rgba(255, 93, 115, 0);
+  }
+}
+
+@keyframes ddBump {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.14);
+  }
+}
+
+@keyframes ddLowPulse {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes ddCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* --------------------------------------------------------- responsive */
+
+@media (max-width: 760px) {
+  body.mobile-play .dd-shell {
+    padding: 0;
+  }
+
+  body.mobile-play-fit .dd-app {
+    max-width: none;
+    border-width: 3px 0 0;
+    box-shadow: none;
+  }
+
+  body.mobile-play .site-header {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  .dd-topbar {
+    gap: 4px;
+    min-height: 44px;
+    padding: 5px 8px;
+  }
+
+  .dd-brand-text {
+    display: none;
+  }
+
+  .dd-brand-icon {
+    font-size: 1.05rem;
+  }
+
+  .dd-chip {
+    gap: 3px;
+    min-height: 32px;
+    padding: 4px 8px;
+    border-width: 2px;
+    font-size: 0.78rem;
+  }
+
+  .dd-chip-label {
+    display: none;
+  }
+
+  .dd-chip strong {
+    font-size: 0.88rem;
+  }
+
+  .dd-icon-btn {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    font-size: 0.86rem;
+  }
+
+  .dd-actionbar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .dd-task {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "title pips";
+    align-items: center;
+    column-gap: 8px;
+  }
+
+  .dd-kicker {
+    display: none;
+  }
+
+  .dd-task-title {
+    grid-area: title;
+    font-size: 0.86rem;
+  }
+
+  .dd-pips {
+    grid-area: pips;
+    gap: 4px;
+    margin-top: 0;
+  }
+
+  .dd-pip {
+    width: 14px;
+    height: 8px;
+  }
+
+  .dd-action {
+    min-height: 56px;
+    padding: 6px 12px;
+    border-radius: 14px;
+  }
+
+  .dd-action-icon {
+    font-size: 1.32rem;
+  }
+
+  .dd-action-copy strong {
+    font-size: 0.92rem;
+  }
+
+  .dd-action-copy small {
+    font-size: 0.66rem;
+  }
+
+  .dd-overlay {
+    padding: 10px;
+    align-items: center;
+  }
+
+  .dd-card {
+    padding: 17px 14px 14px;
+    border-width: 3px;
+    border-radius: 18px;
+    box-shadow: 5px 5px 0 #07081d;
+  }
+
+  .dd-card-link {
+    top: 8px;
+    right: 10px;
+    font-size: 0.38rem;
+  }
+
+  .dd-eyebrow {
+    margin-bottom: 6px;
+    font-size: 0.42rem;
+  }
+
+  .dd-card h2 {
+    margin-bottom: 6px;
+    font-size: clamp(0.86rem, 4.2vw, 1.05rem);
+  }
+
+  .dd-lead {
+    margin-bottom: 8px;
+    font-size: 0.8rem;
+    line-height: 1.45;
+  }
+
+  .dd-steps {
+    gap: 5px;
+    margin: 8px 0 10px;
+  }
+
+  .dd-step {
+    gap: 7px;
+    padding: 5px 7px;
+    border-radius: 11px;
+  }
+
+  .dd-step-icon {
+    width: 28px;
+    height: 28px;
+    font-size: 0.95rem;
+  }
+
+  .dd-step-copy strong {
+    font-size: 0.78rem;
+  }
+
+  .dd-step-copy span {
+    font-size: 0.68rem;
+    line-height: 1.3;
+  }
+
+  .dd-primary {
+    min-height: 46px;
+    padding: 9px 14px;
+    font-size: 0.88rem;
+  }
+
+  .dd-overlay-tip {
+    margin-top: 8px;
+    font-size: 0.66rem;
+  }
+
+  .dd-result-note {
+    font-size: 0.8rem;
+  }
+
+  .dd-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .dd-stat {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 8px;
+    text-align: left;
+  }
+
+  .dd-stat dt {
+    font-size: 0.56rem;
+  }
+
+  .dd-stat dd {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  .dd-result-extra {
+    margin: 7px 0 9px;
+    font-size: 0.68rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .dd-topbar {
+    gap: 3px;
+    padding: 5px 6px;
+  }
+
+  .dd-chip {
+    padding: 4px 6px;
+  }
+
+  .dd-icon-btn {
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+  }
+
+  .dd-pip {
+    width: 11px;
+  }
+
+  .dd-step-copy span {
+    font-size: 0.65rem;
+  }
+}
+
+/* Phones on their side: use every pixel, one compact control row. */
+@media (max-height: 520px) and (max-width: 1000px) and (orientation: landscape) {
+  html,
+  body.dd-page {
+    height: 100%;
+  }
+
+  body.dd-page {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  body.dd-page .site-header,
+  body.dd-page .dd-page-header,
+  body.dd-page .dd-howto,
+  body.dd-page .dd-back,
+  body.dd-page footer {
+    display: none;
+  }
+
+  body.dd-page main {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  body.dd-page .dd-shell {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    width: 100%;
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  body.dd-page .dd-app {
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    border: none;
+    box-shadow: none;
+  }
+
+  .dd-topbar {
+    gap: 5px;
+    min-height: 36px;
+    padding: 3px 8px;
+  }
+
+  .dd-brand-text,
+  .dd-chip-label {
+    display: none;
+  }
+
+  .dd-chip {
+    min-height: 28px;
+    padding: 2px 8px;
+    font-size: 0.74rem;
+  }
+
+  .dd-chip strong {
+    font-size: 0.8rem;
+  }
+
+  .dd-icon-btn {
+    width: 30px;
+    height: 30px;
+    min-height: 30px;
+    font-size: 0.8rem;
+    border-radius: 8px;
+  }
+
+  .dd-actionbar {
+    grid-template-columns: minmax(0, 1fr) minmax(190px, 260px);
+    gap: 8px;
+    padding: 5px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .dd-task {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .dd-kicker {
+    display: none;
+  }
+
+  .dd-task-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 0.78rem;
+  }
+
+  .dd-pips {
+    flex: none;
+    gap: 3px;
+    margin-top: 0;
+  }
+
+  .dd-pip {
+    width: 11px;
+    height: 7px;
+    border-width: 1.5px;
+  }
+
+  .dd-action {
+    min-height: 44px;
+    padding: 4px 10px;
+    border-width: 2px;
+    border-radius: 12px;
+    box-shadow: 0 3px 0 #07081d;
+  }
+
+  .dd-action-icon {
+    font-size: 1.12rem;
+  }
+
+  .dd-action-copy strong {
+    font-size: 0.8rem;
+  }
+
+  .dd-action-copy small {
+    font-size: 0.6rem;
+  }
+
+  .dd-overlay {
+    align-items: center;
+    padding: 4px 8px;
+    overflow: hidden;
+  }
+
+  .dd-card {
+    width: min(100%, 660px);
+    max-height: 100%;
+    padding: 8px 14px 9px;
+    border-width: 3px;
+    border-radius: 15px;
+    box-shadow: 4px 4px 0 #07081d;
+  }
+
+  .dd-card-link {
+    top: 7px;
+    right: 10px;
+    font-size: 0.34rem;
+  }
+
+  .dd-eyebrow {
+    margin-bottom: 1px;
+    font-size: 0.36rem;
+  }
+
+  .dd-card h2 {
+    margin-bottom: 3px;
+    font-size: 0.82rem;
+    line-height: 1.4;
+  }
+
+  .dd-lead {
+    margin-bottom: 4px;
+    font-size: 0.7rem;
+    line-height: 1.35;
+  }
+
+  .dd-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    margin: 4px 0 6px;
+  }
+
+  .dd-step {
+    align-items: flex-start;
+    gap: 5px;
+    padding: 5px 6px;
+    border-radius: 10px;
+  }
+
+  .dd-step-icon {
+    width: 24px;
+    height: 24px;
+    font-size: 0.82rem;
+    border-width: 1.5px;
+  }
+
+  .dd-step-copy strong {
+    font-size: 0.66rem;
+  }
+
+  .dd-step-copy span {
+    font-size: 0.58rem;
+    line-height: 1.25;
+  }
+
+  .dd-primary {
+    min-height: 36px;
+    padding: 6px 14px;
+    border-width: 2px;
+    border-radius: 11px;
+    font-size: 0.62rem;
+    box-shadow: 0 3px 0 var(--ink);
+  }
+
+  .dd-overlay-tip {
+    margin-top: 4px;
+    font-size: 0.58rem;
+  }
+
+  .dd-result-hero {
+    flex-direction: row;
+    justify-content: center;
+    gap: 8px;
+    margin: 0 0 3px;
+  }
+
+  .dd-best-badge {
+    order: 3;
+    margin-bottom: 0;
+  }
+
+  .dd-result-score {
+    font-size: 1.85rem;
+  }
+
+  .dd-result-note {
+    margin-bottom: 4px;
+    font-size: 0.68rem;
+  }
+
+  .dd-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    margin-top: 4px;
+  }
+
+  .dd-stat {
+    display: block;
+    padding: 4px 5px;
+    text-align: center;
+  }
+
+  .dd-stat dt {
+    font-size: 0.48rem;
+  }
+
+  .dd-stat dd {
+    margin-top: 2px;
+    font-size: 0.84rem;
+  }
+
+  .dd-result-extra {
+    margin: 4px 0 6px;
+    font-size: 0.58rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dd-action,
+  .dd-chip,
+  .dd-toast,
+  .dd-card,
+  .dd-best-badge,
+  .dd-primary {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}

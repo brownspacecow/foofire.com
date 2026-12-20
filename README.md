@@ -7,7 +7,7 @@ Tagline: **Games for kids.**
 ## Features
 
 - Three.js games that run entirely in the browser
-- Game portal with a library of 30 playable games, with search and category filters
+- Game portal with a library of 31 playable games, with search and category filters
 - Dark, mobile-first responsive UI
 - Local high scores saved in the browser (top five per game)
 - Dedicated legal disclaimer page
@@ -18,7 +18,7 @@ Tagline: **Games for kids.**
 src/
   main.js          # Portal: latest games + Games-page search/filter
   scores.js        # High-scores page
-  data/games.js    # The 30 games: id, category, title, description, image, path
+  data/games.js    # The 31 games: id, category, title, description, image, path
   utils/           # Shared scores, audio prefs, auto-pause, reduced-motion helpers
   vendor/
     three.module.js  # Shared Three.js r169, used by Earwarts + Keep.
@@ -55,6 +55,7 @@ src/
     tiny-trigger/   # Tiny Trigger: giant-bedroom first-person bot shooter
     zoo-sling/      # Zoo Sling: slingshot zoo feeding, ice-cream bonuses and upgrades
     foos/           # Foos: 8-bit monster-catching saga with 12 original Foos
+    drone-drop/     # Drone Drop: tap-to-load egg deliveries from drones to sky-town dots
 public/
   data/
     muddle-keep/   # rooms, creatures, spells, traps, heroes, levels (JSON)
@@ -593,6 +594,28 @@ src/games/foos/
   art.js       # pixel-art scenes, tiles, title and battle backdrops
   audio.js     # original chiptune music and sound effects
 ```
+
+### Drone Drop
+
+A bright sky-delivery arcade game for kids. Tap fast to load an egg onto a squad of three
+little drones, then the squad flies up to the sky town. Every glowing dot is a house; the big
+golden one is the main house. Move the aiming circle (ringed with plus signs) onto the main
+house and drop. Main-house hits score 100 points plus a growing streak bonus, neighbor dots
+score 30, and a 75-second clock keeps the shift moving. Every three main-house hits moves the
+delivery to a new town with more dots and a smaller golden target.
+
+Plain HTML, CSS, canvas and ES modules — no build step and no external assets. Sound is
+synthesised with Web Audio. Best scores use the shared high-score board.
+
+```text
+http://localhost:8080/src/games/drone-drop/
+```
+
+Controls: tap the big button, the picture or Space to load; move the mouse over the picture (the
+circle locks onto the nearest dot), drag on the picture with a finger, or use arrow keys / WASD
+to aim; click the picture, press DROP EGG or Space to drop. P or Escape pauses. Folder layout: `index.html`, `styles.css`, `game.js` (flow and input),
+`scene.js` (layout and render order), `art.js` (canvas artwork), `audio.js` (sound), `rules.js`
+(pure rules and round generation) and `rules.test.js`.
 
 ## Adding a New Game
 

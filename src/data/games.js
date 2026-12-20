@@ -285,4 +285,13 @@ export const games = [
     /** Tracks the Foos Journal, so its board shows progress, not a best. */
     progress: { total: 12, unit: 'foos' },
   },
+  {
+    id: 'drone-drop',
+    category: 'arcade',
+    title: 'Drone Drop',
+    description:
+      'Tap fast to load an egg onto your three-drone squad, fly up to the sky town and aim the plus-sign circle at the golden main house. Drop eggs on the dots, build a main-house streak and beat the 75-second clock.',
+    image: './public/screenshots/drone-drop.svg',
+    path: './src/games/drone-drop/index.html',
+  },
 ];
